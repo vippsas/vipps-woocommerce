@@ -8,15 +8,12 @@
         if (overlay) {
             return overlay;
         }
+        const country = String(window.VippsConfig?.country || "NO");
+        const flavour = (country == "FI" || country == "DK") ? "blue" : "orange";
 
-        const slug = String(window.VippsConfig?.paymentMethodSlug || "")
-            .toLowerCase()
-            .trim()
-            .replace(/[^a-z0-9_-]+/g, "-")
-            .replace(/^-+|-+$/g, "");
         const spinner = document.createElement("div");
         spinner.id = "floatingCirclesG";
-        spinner.className = `vippsspinner ${slug}`.trim();
+        spinner.className = `vippsspinner ${flavour}`.trim();
 
         for (let i = 1; i <= 8; i += 1) {
             const circle = document.createElement("div");
