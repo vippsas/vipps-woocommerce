@@ -145,7 +145,7 @@ export function AdminSettings(): JSX.Element {
       getOption('Ocp_Apim_Key_eCommerce') &&
       getOption('country') &&
       paymentMethod;
-    
+
     const isTestMode = truthToBool(getOption('testmode'));
 
     const hasImportantSettingsTest =
