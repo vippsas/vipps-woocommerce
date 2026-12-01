@@ -4521,6 +4521,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     }
 
     public function get_payment_method_name() {
+        // After 2027-01-12 we'll only use the name 'Vipps';
+        if (Vipps::$brand_merged) return 'Vipps';
         return $this->get_option('payment_method_name');
     }
 
