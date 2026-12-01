@@ -1073,14 +1073,14 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     // Detect default payment method based on country code NT-2024-10-15
     public function detect_default_payment_method_from_country($country_code) {
         if (Vipps::$brand_merged) {
+            $payment_method_name = 'Vipps';
+        } else {
             // Default to MobilePay
             $payment_method_name = 'MobilePay';
             // Default to Vipps if country is Norway or Sweden
             if($country_code == 'NO' || $country_code == 'SE') {
                 $payment_method_name = 'Vipps';
             }
-        } else {
-            $payment_method_name = 'Vipps';
         }
         return $payment_method_name;
     }
@@ -4521,6 +4521,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     }
 
     public function get_payment_method_name() {
+        // After 2027-01-12 we'll only use the name 'Vipps';
+        if (Vipps::$brand_merged) return 'Vipps';
         return $this->get_option('payment_method_name');
     }
 
