@@ -221,6 +221,9 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 $this->icon = plugins_url('img/vipps-smile-orange.png',__FILE__);
             }
         } else {
+            $this->method_description = __('Offer Vipps MobilePay as a payment method', 'woo-vipps');
+            $this->method_title = 'Vipps MobilePay';
+            $this->title = 'Vipps MobilePay';
             $this->icon = plugins_url('img/vmp-logo.png',__FILE__);
         } 
 
