@@ -206,6 +206,10 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         $this->testapiurl = 'https://apitest.vipps.no';
         $this->apiurl = 'https://api.vipps.no';
 
+        $this->maybe_migrate_settings();
+        $this->init_form_fields();
+        $this->init_settings();
+
         if (Vipps::$brand_merged) {
             $this->method_description = __('Offer Vipps as a payment method', 'woo-vipps');
             $this->method_title = 'Vipps';
@@ -219,11 +223,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         } else {
             $this->icon = plugins_url('img/vmp-logo.png',__FILE__);
         } 
-
-        $this->maybe_migrate_settings();
-        $this->init_form_fields();
-        $this->init_settings();
-
 
         $this->api = new VippsApi($this);
 
