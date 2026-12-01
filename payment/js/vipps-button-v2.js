@@ -1,8 +1,8 @@
 /* Local Vipps-only variant of button.js.
  * Always uses Vipps wordmark, compact logo and accessible brand name.
- * Finnish is enabled. Blue is forced when brand="mobilepay" or language is
- * "da" or "fi", or country is "DK" or "FI". Otherwise the
- * original orange/default and variant styling applies.
+ * Finnish is enabled. With no brand attribute or brand="vipps", country alone
+ * selects blue for "DK"/"FI" and orange otherwise, overriding variants.
+ * Brand="mobilepay" forces blue. Language does not affect colors.
  * No date switch: WordPress chooses which SDK file to enqueue.
  * Load only one SDK per page: both register vipps-mobilepay-button.
  */
@@ -174,17 +174,27 @@
     --vm-btn-bg-disabled: var(--vm-light-bg-disabled);
   }
 
-  /* Keep the blue market palette, including when a variant is specified. */
+  /* With no brand or Vipps, country alone selects the palette. */
+  :host(:not([brand])) button,
+  :host([brand='vipps' i]) button,
+  :host([brand='vipps' i][variant]) button {
+    --vm-btn-text: var(--vm-vipps-text);
+    --vm-btn-text-disabled: var(--vm-vipps-text-disabled);
+    --vm-btn-bg: var(--vm-vipps-bg);
+    --vm-btn-bg-hover: var(--vm-vipps-bg-hover);
+    --vm-btn-bg-active: var(--vm-vipps-bg-active);
+    --vm-btn-bg-focus: var(--vm-vipps-bg-focus);
+    --vm-btn-bg-loading: var(--vm-vipps-bg-loading);
+    --vm-btn-bg-disabled: var(--vm-vipps-bg-disabled);
+  }
+
+  /* Keep the blue palette, including when a variant is specified. */
   :host([brand='mobilepay' i]) button,
   :host([brand='mobilepay' i][variant]) button,
-  :host([language='da' i]) button,
-  :host([language='da' i][variant]) button,
-  :host([language='fi' i]) button,
-  :host([language='fi' i][variant]) button,
-  :host([country='DK' i]) button,
-  :host([country='DK' i][variant]) button,
-  :host([country='FI' i]) button,
-  :host([country='FI' i][variant]) button {
+  :host(:not([brand])[country='DK' i]) button,
+  :host(:not([brand])[country='FI' i]) button,
+  :host([brand='vipps' i][country='DK' i]) button,
+  :host([brand='vipps' i][country='FI' i]) button {
     --vm-btn-text: var(--vm-mp-text);
     --vm-btn-text-disabled: var(--vm-mp-text-disabled);
     --vm-btn-bg: var(--vm-mp-bg);
