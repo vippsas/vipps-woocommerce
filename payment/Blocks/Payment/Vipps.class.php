@@ -13,8 +13,8 @@ final class Vipps extends AbstractPaymentMethodType {
 	private static $store_api_payment_processor = null;
 	protected $name = 'vipps';
 	protected $payment_method_name = 'Vipps';
-        protected $country = '';
-        protected $brand_merged;
+    protected $country = '';
+    protected $brand_merged;
 	public $vippsJSConfig = [];
 
 	/**
