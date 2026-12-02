@@ -5118,13 +5118,7 @@ else:
             exit();
         }
 
-        $orderid = WC()->session->get('_vipps_pending_order');
-
-        $order = null;
         $gw = $this->gateway();
-
-        // Failsafe for when the session disappears IOK 2018-11-19
-        $no_session  = $orderid ? false : true;
         $limited_session = sanitize_text_field(@$_GET['ls']);
 
         // Now we *should* have a session at this point, but the session may have been deleted,
@@ -5132,7 +5126,8 @@ else:
         // If so, we will read the order id from the GET arguments and check if the auth token is correct,
         // simulating the session with that.
         // IOK 2019-11-19, changed to using GET 2023-01-23
-        if ($no_session && $limited_session) {
+        // IOK 2026-12-02 Replaced original session-handling here as superfluous - this hopefully makes debugging easier.
+        if ($limited_session) {
             $orderid = intval($_GET['id'] ?? false);
         }
         if ($orderid) {
@@ -5141,7 +5136,7 @@ else:
         }
 
         // if we came here with no session, check to see if we are allowed to do stuff with the order.
-        if ($order && $no_session) {
+        if ($order) {
             if (!$order->get_meta('_vipps_limited_session') || (!wp_check_password($limited_session, $order->get_meta('_vipps_limited_session')))) {
                 $this->log("Wrong order session id on Vipps payment return url", 'error');
                 $order = null; $orderid=0;
@@ -5154,7 +5149,6 @@ else:
                 $sessionorders= WC()->session->get('_vipps_session_orders');
                 $sessionorders[$orderid] = 1;
                 WC()->session->set('_vipps_session_orders',$sessionorders);
-                $session->set('_vipps_pending_order', $orderid);
                 WC()->session->save_data();
             }
         }

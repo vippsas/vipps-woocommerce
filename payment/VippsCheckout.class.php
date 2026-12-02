@@ -527,7 +527,6 @@ jQuery(document).ready(function () {
         $sessionorders= WC()->session->get('_vipps_session_orders');
         if (!$sessionorders) $sessionorders = array();
         $sessionorders[$order_id] = 1;
-        WC()->session->set('_vipps_pending_order',$order_id);
         WC()->session->set('_vipps_session_orders',$sessionorders);
 
         $customer_id = get_current_user_id();

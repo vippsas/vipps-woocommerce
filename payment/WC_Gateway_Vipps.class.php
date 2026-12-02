@@ -1986,22 +1986,26 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $returnurl= $Vipps->payment_return_url();
             // If we are using express checkout, use this to handle the address stuff
             // IOK 2018-11-19 also when *not* using express checkout. This allows us to pass the order-id in the return URL and use this as a password in case the sesson has been lost.
-            $authtoken = $this->generate_authtoken();
-
-            // IOK 2019-11-19 We have to do this because even though we actually store the order ID in the session, we can a) be redirected to another browser than the one with
-            // the session, and b) some plugins wipe the session for guest purchases. 
-            // So we might need to restore (enough of the) session to get to the than you page, even if the session is gone
-            // or in another castle.
-            // IOK 2023-01-23 store the limited session in the order instead and separeted it from the authtoken
-            $limited_session = $this->generate_authtoken();
-            $returnurl = add_query_arg('ls',$limited_session,$returnurl);
-            $returnurl = add_query_arg('id', $order_id, $returnurl);
 
             try {
                 // If the order was 'failed', it isnt any more! yet!
                 if ($order->get_status() == 'failed') {
                     $order->set_status('pending', __('Setting order status to pending to start payment', 'woo-vipps'));
                 }
+
+                $authtoken = $this->generate_authtoken();
+
+                // IOK 2019-11-19 We have to do this because even though we actually store the order ID in the 
+                // session, we can a) be redirected to another browser than the one with
+                // the session, and b) some plugins wipe the session for guest purchases. 
+                // So we might need to restore (enough of the) session to get to the than you page, even if the session is gone
+                // or in another castle.
+                // IOK 2023-01-23 store the limited session in the order instead and separeted it from the authtoken
+                // IOK 2026-12-02 Now replaces the _vipps_pending_order entirely
+                $limited_session = $this->generate_authtoken();
+                $returnurl = add_query_arg('ls',$limited_session,$returnurl);
+                $returnurl = add_query_arg('id', $order_id, $returnurl);
+
                 // The requestid is actually for replaying the request, but I get 402 if I retry with the same Orderid.
                 // Still, if we want to handle transient error conditions, then that needs to be extended here (timeouts, etc)
                 // Update: replaced requestid with new idempotency key, moved this into epayment_initiate_payment. LP 2026-03-13
@@ -2014,7 +2018,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 $sessionorders= WC()->session->get('_vipps_session_orders');
                 $sessionorders[$order_id] = 1;
                 WC()->session->set('_vipps_session_orders',$sessionorders);
-                WC()->session->set('_vipps_pending_order',$order_id); // Send information to the 'please confirm' screen IOK 2018-04-24
 
                 if ($authtoken) {
                     $order->update_meta_data('_vipps_authtoken',wp_hash_password($authtoken));
