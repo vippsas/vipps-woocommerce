@@ -1,4 +1,7 @@
 == Changelog ==
+= 2026-12-12 version 6.4.6  =
+Preparing for brand merge
+
 = 2026-11-25 version 6.4.5  =
 Improve error-handling for customers not returning to the store
 Lock orders to eliminate race conditions on pay-for-orders
