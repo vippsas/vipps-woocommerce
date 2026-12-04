@@ -3,8 +3,8 @@ Contributors: wphostingdev, everydayas, iverok, perwilhelmsen, nikolaidev, lasse
 Author: WP Hosting, Everyday AS
 Author URI: https://www.wp-hosting.no/
 Tags: woocommerce, vipps, mobilepay, recurring payments, subscriptions
-Version: 6.4.6
-Stable tag: 6.4.6
+Version: 6.4.7
+Stable tag: 6.4.7
 Requires at least: 6.3
 Tested up to: 7.2.0
 Requires PHP: 8.0
@@ -117,6 +117,8 @@ If you have questions, you can check our [FAQ](https://vippsmobilepay.com/vippsm
 This project is hosted on Github at: https://github.com/vippsas/vipps-woocommerce
 
 == Upgrade Notice ==
+Version 6.4.7
+Remove the "Pending Vipps Order" from session to avoid problems with multiple purchases
 Version 6.4.5
 Improve error-handling for customers not returning to the store
 Version 6.4.4
@@ -308,7 +310,10 @@ From version 1.1.13 you can also modify the javascript using the new WP hooks li
  * 'vippsStatusCheckErrorHandler' - A filter that should return function taking a statustext and an error object. It receives the default error handler, and is called when checking the order status with ajax for some reason ends up in an error.
 
 == Changelog ===
-= 2026-12-12 version 6.4.6  =
+= 2026-12-07 version 6.4.7  =
+Remove the "Pending Vipps Order" from session to avoid problems with multiple purchases
+
+= 2026-12-02 version 6.4.6  =
 Preparing for brand merge
 
 = 2026-11-25 version 6.4.5  =
