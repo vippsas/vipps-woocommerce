@@ -1,5 +1,8 @@
 == Changelog ==
-= 2026-12-12 version 6.4.6  =
+= 2026-12-07 version 6.4.7  =
+Remove the "Pending Vipps Order" from session to avoid problems with multiple purchases
+
+= 2026-12-02 version 6.4.6  =
 Preparing for brand merge
 
 = 2026-11-25 version 6.4.5  =
