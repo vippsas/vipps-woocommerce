@@ -1,6 +1,6 @@
 <!-- START_METADATA
 ---
-title: "Vipps/MobilePay for WooCommerce plugin"
+title: "Vipps/MobilePay for WooCommerce"
 sidebar_position: 1
 description: Official WooCommerce payment plugin for Vipps/MobilePay - Nordic's leading mobile payment solution with complete checkout integration.
 pagination_next: null
