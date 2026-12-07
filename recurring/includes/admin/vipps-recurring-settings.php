@@ -26,7 +26,7 @@ return apply_filters(
 			'title'       => __( 'Country', 'woo-vipps' ),
 			'type'        => 'select',
 			'description' => __( 'Select the country of your recurring Merchant Serial Number.', 'woo-vipps' ),
-			'options'     => [ '' => __( 'Select a country', 'woo-vipps' ) ] + WC_Gateway_Vipps_Recurring::country_options(),
+			'options'     => [ '' => __( 'Select a country', 'woo-vipps' ) ] + Vipps::country_options(),
 		],
 		'brand'                            => [
 			'title'       => __( 'Payment method', 'woo-vipps' ),
