@@ -12,9 +12,21 @@ return apply_filters(
 			'description' => '',
 			'default'     => 'no',
 		],
+		'default_payment_method'           => [
+			'type'        => 'checkbox',
+			'title'       => __( 'Default payment method', 'woo-vipps' ),
+			'description' => __( 'Preselect this payment method at checkout when the cart contains a subscription.', 'woo-vipps' ),
+			'default'     => 'no',
+		],
 		'title_brand'                      => [
 			'type'  => 'title',
 			'title' => __( 'Payment method settings', 'woo-vipps' ),
+		],
+		'country'                          => [
+			'title'       => __( 'Country', 'woo-vipps' ),
+			'type'        => 'select',
+			'description' => __( 'Select the country of your recurring Merchant Serial Number.', 'woo-vipps' ),
+			'options'     => [ '' => __( 'Select a country', 'woo-vipps' ) ] + WC_Gateway_Vipps_Recurring::country_options(),
 		],
 		'brand'                            => [
 			'title'       => __( 'Payment method', 'woo-vipps' ),
@@ -26,19 +38,18 @@ return apply_filters(
 				WC_Vipps_Recurring_Helper::BRAND_MOBILEPAY => __( 'MobilePay', 'woo-vipps' )
 			]
 		],
-		'auto_capture_mobilepay'           => [
-			'type'        => 'checkbox',
-			'title'       => __( 'Automatically capture payments made with MobilePay', 'woo-vipps' ),
-			'label'       => __( 'Automatically capture payments made with MobilePay', 'woo-vipps' ),
-			'description' => __( 'Automatically collect reserved MobilePay payments before the reservations expire.', 'woo-vipps' ),
-			'default'     => 'no',
+		'order_prefix'                     => [
+			'type'        => 'text',
+			'title'       => __( 'Order ID prefix', 'woo-vipps' ),
+			'label'       => __( 'Order ID prefix', 'woo-vipps' ),
+			'description' => __( 'Add letters or numbers before each payment reference to keep references unique across stores.', 'woo-vipps' ),
+			'default'     => ''
 		],
 		'description'                      => [
 			'title'       => __( 'Checkout description', 'woo-vipps' ),
-			'type'        => 'text',
-			'description' => __( 'The payment method description customers see at checkout. Use {brand} to insert Vipps or MobilePay.', 'woo-vipps' ),
-			// translators: {brand}: brand title (Vipps or MobilePay)
-			'default'     => __( 'Pay with {brand}.', 'woo-vipps' ),
+			'type'        => 'textarea',
+			'description' => __( 'The payment method description the customer sees during checkout', 'woo-vipps' ),
+			'default'     => __( 'Pay safely and easily. No fees, no matter the amount.', 'woo-vipps' ),
 		],
 		'title_express_checkout'            => [
 			'type'        => 'title',
@@ -174,19 +185,6 @@ return apply_filters(
 			'title'       => __( 'Order settings', 'woo-vipps' ),
 			'description' => __( 'Orders, renewals and status settings.', 'woo-vipps' ),
 		],
-		'order_prefix'                     => [
-			'type'        => 'text',
-			'title'       => __( 'Order ID prefix', 'woo-vipps' ),
-			'label'       => __( 'Order ID prefix', 'woo-vipps' ),
-			'description' => __( 'Add letters or numbers before each payment reference to keep references unique across stores.', 'woo-vipps' ),
-			'default'     => ''
-		],
-		'continue_shopping_link_page'      => [
-			'type'             => 'page_dropdown',
-			'title'            => __( '"Continue shopping" link', 'woo-vipps' ),
-			'description'      => __( 'The page to redirect customers to when they click "Continue shopping" after a cancelled payment.', 'woo-vipps' ),
-			'show_option_none' => __( '[Default] Shop or homepage', 'woo-vipps' )
-		],
 		'default_reserved_charge_status'   => [
 			'type'        => 'select',
 			'title'       => __( 'Order status on payment reservation', 'woo-vipps' ),
@@ -211,6 +209,19 @@ return apply_filters(
 			'label'       => __( 'Automatically complete paid renewal orders', 'woo-vipps' ),
 			'description' => sprintf( /* translators: %s: Vipps MobilePay */ __( 'Set renewal orders to "Completed" when %s confirms payment.', 'woo-vipps' ), Vipps::CompanyName() ),
 			'default'     => 'no',
+		],
+		'auto_capture_mobilepay'           => [
+			'type'        => 'checkbox',
+			'title'       => __( 'Automatically capture payments', 'woo-vipps' ),
+			'description' => __( 'Automatically capture reserved payments before the reservations expire.', 'woo-vipps' ),
+			'custom_attributes' => [ 'data-vipps-capture-by' => Vipps::$brand_merged ? 'country' : 'payment-method' ],
+			'default'     => 'no',
+		],
+		'continue_shopping_link_page'      => [
+			'type'             => 'page_dropdown',
+			'title'            => __( '"Continue shopping" link', 'woo-vipps' ),
+			'description'      => __( 'The page to redirect customers to when they click "Continue shopping" after a cancelled payment.', 'woo-vipps' ),
+			'show_option_none' => __( '[Default] Shop or homepage', 'woo-vipps' )
 		],
 		'agreement_stopped_action'         => [
 			'type'        => 'select',

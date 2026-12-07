@@ -81,10 +81,11 @@ final class WC_Vipps_Recurring_Blocks_Support extends AbstractPaymentMethodType 
 			'description' => $this->gateway()->description,
 			'logo'        => apply_filters(
 				'wc_vipps_recurring_checkout_logo_url',
-				WC_VIPPS_RECURRING_PLUGIN_URL . '/assets/images/' . $this->gateway()->brand . '-mark.svg',
+				$this->gateway()->get_brand_image_url( 'mark' ),
 				$this->gateway()->brand
 			),
 			'brand'       => $this->gateway()->brand,
+			'country'     => $this->gateway()->get_country(),
 			'language'    => Vipps::instance()->resolve_html_button_language( Vipps::instance()->get_html_button_attrs_for_context( 'checkout_gutenberg' )['language'] ?? 'store' ),
 			'expressbutton' => WC_Vipps_Recurring_Express_Checkout::get_instance()->button_html( is_cart() ? 'cart_gutenberg' : 'checkout_gutenberg' ),
 			'show_express_checkout' => WC_Vipps_Recurring_Express_Checkout::get_instance()->show_cart_button( is_cart() ? 'cart' : 'checkout' ),
