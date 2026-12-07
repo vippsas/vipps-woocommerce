@@ -1,6 +1,6 @@
 <!-- START_METADATA
 ---
-title: Vipps/MobilePay recurring payments
+title: Vipps/MobilePay recurring payments for WooCommerce
 sidebar_position: 1
 description: WooCommerce subscription plugin for Vipps/MobilePay recurring payments - automated billing and subscription management for Nordic merchants.
 pagination_next: null
