@@ -40,6 +40,15 @@ The gateway's current MSN comes from the configured live MSN or the test MSN whe
 | Login with Vipps | Payment has installation and activation UI plus settings links. Inventory related hooks and runtime dependencies before changing those entry points. Detailed coordination belongs in a later session. |
 | Frontend source | `payment/src/Blocks` builds registered editor-block assets. A second build configuration exists under `payment/src/admin/blocks`. Confirm whether it still has consumers before treating it as legacy. Blocks payment methods and classic checkout scripts have separate runtime entry points from the editor blocks. |
 
+## Checkout integration follow-up
+
+- Consider PHP constants for shared WordPress script handles such as `wc-payment-method-vipps` and `vipps-classic-checkout`. Keep existing handle values and JavaScript entry points stable. Let payment own registration and the file paths so Recurring can depend on the handles. Check registration timing and the case where the one-time gateway is disabled. This is a design note for now. [Recurring Blocks registration](recurring/includes/wc-vipps-recurring-blocks-support.php#L60) · [Recurring classic configuration](recurring/includes/wc-vipps-recurring-express-checkout.php#L112)
+- Preserve the current SDK handoff during the extraction. The Blocks controller can run its reload check on focus or when the tab becomes visible if a handoff marker exists. The Express handler in `vipps.js` tracks whether the page left the foreground first. Check whether returning to an in-progress tab can still discard the SDK context, and distinguish that from the intended refresh of an old page after app return and payment completion. Trace classic and pay-for-order behavior separately. [Blocks reload listeners](payment/Blocks/Payment/js/wc-payment-method-vipps.js#L200) · [Express foreground handling](payment/js/vipps.js#L427) · [Classic and pay-for-order README](payment/Blocks/Payment/README.md)
+
+## Fulfilments branch
+
+Iver noted that a separate branch connects independent WooCommerce order-line fulfilments to partial ePayment capture. It needs order-line bookkeeping for what was captured and what remains. This is the main reason to preserve the current restriction on manual refunds before capture. When the branch is ready, trace the exact metadata, how retries reconcile local and remote state, and how refunds and cancellation interact with an order that is only partly captured. These are merge-review items based on Iver's description of the branch. [Refund guard](payment/WC_Gateway_Vipps.class.php#L986) · [Capture entry point](payment/WC_Gateway_Vipps.class.php#L2148)
+
 ## Constraints confirmed by Iver
 
 - The initial scope is `payment/`. Recurring is primarily Marcus and Everyday's area, with integration and some settings work by Iver.
