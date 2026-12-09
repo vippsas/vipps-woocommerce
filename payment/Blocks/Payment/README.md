@@ -27,6 +27,9 @@
    `{ type: SUCCESS, redirectUrl: '' }`, completing WooCommerce checkout while
    clearing its automatic redirect. This override applies only to an active
    widget attempt; unrelated success events return `true`.
+7. A `vippsMerchantReturnUrl` means the payment is already authorized or paid.
+   The observer releases the SDK with a null session URL and lets WooCommerce
+   follow the merchant return URL to recover the existing payment.
 
 ### Why the empty redirect is required
 
@@ -73,8 +76,8 @@ Missing payment URLs return a retryable checkout error; checkout failures
 reject the waiting resolver. If the SDK is unavailable at handoff, the controller
 uses full-page navigation directly.
 
-A session-storage handoff marker refreshes stale checkout pages on history restore,
-focus, or visibility return. A per-path guard prevents repeated reloads. This is
+A session-storage handoff marker refreshes stale checkout pages on history restore.
+A per-path guard prevents repeated reloads. This is
 separate from payment confirmation; order metadata in the marker is optional.
 
 ## Express Vipps (`vippsexpress`)
@@ -120,7 +123,9 @@ The button uses the same form-submit path, so it does not bypass WooCommerce
 validation or create a second payment request.
 
 On `woocommerce-order-pay` pages it uses the existing-order Store API route rather
-than cart checkout AJAX. It localizes `VippsOrderPayConfig` before this script runs:
+than cart checkout AJAX. WooCommerce renders `VippsOrderPayConfig` on
+`before_woocommerce_pay_form` after checking order access and any guest email
+verification:
 
 ```js
 window.VippsOrderPayConfig = {

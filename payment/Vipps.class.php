@@ -40,6 +40,7 @@ class Vipps {
     /* Rest api consts. LP 2026-03-30 */
     private const REST_NAMESPACE_BASE = 'woo-vipps';
     private const REST_CURRENT_VERSION = 'v1'; // don't use this directly, use methods get_rest_namespace() and get_rest_url(). LP 2026-04-22
+    private const COUNTRY_BY_CURRENCY = ['NOK' => 'NO', 'SEK' => 'SE', 'EUR' => 'FI', 'DKK' => 'DK'];
 
     private static $instance = null;
 
@@ -291,6 +292,7 @@ class Vipps {
         add_action('wp_loaded', array($this, 'wp_register_scripts'));
         add_action('wp_enqueue_scripts', array($this, 'wp_enqueue_scripts'));
         add_action('wp_enqueue_scripts', array($this, 'enqueue_classic_checkout_scripts'), 20);
+        add_action('before_woocommerce_pay_form', array($this, 'print_order_pay_config'));
 
         // Remove the possibility of restarting failed orders etc. This will be fixed in the future. IOK 2023-05-26
         add_filter('woocommerce_my_account_my_orders_actions', array($this,'woocommerce_my_account_my_orders_actions'), 10, 2);
@@ -1343,20 +1345,21 @@ EOF;
                 true                                                                                                                                      
                 );        
 
-        if ( is_checkout_pay_page() ) {
-            $order = wc_get_order( absint( get_query_var( 'order-pay' ) ) );
-            wp_add_inline_script( VippsCheckoutAssets::CLASSIC_CHECKOUT_SCRIPT, 'window.VippsOrderPayConfig = ' . wp_json_encode( array(
-                            'orderId'         => $order ? $order->get_id() : 0,
-                            'orderKey'        => $order ? $order->get_order_key() : '',
-                            'billingEmail'    => $order ? $order->get_billing_email() : '',
-                            'endpoint'        => $order ? rest_url( 'wc/store/v1/checkout/' . $order->get_id() ) : '',
-                            'nonce'           => wp_create_nonce( 'wc_store_api' ),
-                            'billingAddress'  => $order ? $order->get_address( 'billing' ) : array(),
-                            'shippingAddress' => $order ? $order->get_address( 'shipping' ) : array(),
-                            ) ) . ';', 'before' );
-        }
     }
 
+    // WooCommerce renders this hook after validating order access and any guest email verification.
+    public function print_order_pay_config ($order) {
+        $config = array(
+            'orderId'         => $order->get_id(),
+            'orderKey'        => $order->get_order_key(),
+            'billingEmail'    => $order->get_billing_email(),
+            'endpoint'        => rest_url('wc/store/v1/checkout/' . $order->get_id()),
+            'nonce'           => wp_create_nonce('wc_store_api'),
+            'billingAddress'  => $order->get_address('billing'),
+            'shippingAddress' => $order->get_address('shipping'),
+        );
+        wp_print_inline_script_tag('window.VippsOrderPayConfig = ' . wp_json_encode($config, JSON_HEX_TAG) . ';');
+    }
 
     public function add_shortcodes() {
         add_shortcode('woo_vipps_buy_now', array($this, 'buy_now_button_shortcode'));
@@ -2200,6 +2203,7 @@ else:
             // -- or the same thing for Checkout. Also, the NHG code should not be running, and there is a filter, too. IOK 2023-08-04
             $this->maybe_log_in_user($order);
             $order->delete_meta_data('_vipps_limited_session');
+            $order->delete_meta_data('_vipps_recovery_session');
             $order->save();
 
             // Now if this was express checkout and we are a guest, ensure we have the correct email in the session->customer array IOK 2023-07-17
@@ -2277,6 +2281,24 @@ else:
            $this->country = $this->gateway()->get_option('country');
         }
         return $this->country;
+    }
+
+    // Used to infer a country when migrating existing gateway settings.
+    public static function country_from_currency(string $currency): ?string {
+        return self::COUNTRY_BY_CURRENCY[$currency] ?? null;
+    }
+
+    public static function is_supported_country($country): bool {
+        return in_array($country, self::COUNTRY_BY_CURRENCY, true);
+    }
+
+    public static function country_options(): array {
+        return [
+            'NO' => __('Norway', 'woo-vipps'),
+            'SE' => __('Sweden', 'woo-vipps'),
+            'FI' => __('Finland', 'woo-vipps'),
+            'DK' => __('Denmark', 'woo-vipps'),
+        ];
     }
 
     // After the merger with MobilePay, the combined logo, then after the brand merge, either an orange or blue smily. IOK 2026-11-19
@@ -5150,7 +5172,10 @@ else:
 
         // if we came here with no session, check to see if we are allowed to do stuff with the order.
         if ($order) {
-            if (!$order->get_meta('_vipps_limited_session') || (!wp_check_password($limited_session, $order->get_meta('_vipps_limited_session')))) {
+            $original = $order->get_meta('_vipps_limited_session');
+            $recovery = $order->get_meta('_vipps_recovery_session');
+            if (!(($original && wp_check_password($limited_session, $original)) ||
+                  ($recovery && wp_check_password($limited_session, $recovery)))) {
                 $this->log("Wrong order session id on Vipps payment return url", 'error');
                 $order = null; $orderid=0;
             } else {

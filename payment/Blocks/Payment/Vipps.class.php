@@ -165,6 +165,17 @@ final class Vipps extends AbstractPaymentMethodType {
 			throw new \Exception( wp_strip_all_tags( $message ) );
 		}
 
+		if ( ! empty( $payment_result['vippsMerchantReturnUrl'] ) ) {
+			$return_url = esc_url_raw( $payment_result['vippsMerchantReturnUrl'] );
+			$result->set_status( 'success' );
+			$result->set_redirect_url( $return_url );
+			$result->set_payment_details( array_merge(
+				(array) $result->payment_details,
+				array( 'vippsMerchantReturnUrl' => $return_url )
+			) );
+			return;
+		}
+
 		$payment_url = apply_filters(
 			'woo_vipps_gutenberg_checkout_payment_url',
 			isset( $payment_result['redirect'] ) ? $payment_result['redirect'] : '',

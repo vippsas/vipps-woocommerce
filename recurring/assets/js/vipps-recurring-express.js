@@ -3,7 +3,10 @@ jQuery(($) => {
     'use strict';
 
     const config = window.VippsRecurringExpress;
+
     if (!config || !window.createVippsMobilepayDialog || !window.createVippsConfirmationValidation) return;
+    if (config.color) document.body.dataset.vippsRecurringColor = config.color;
+
     const storageKey = 'vippsRecurringExpressAttempt';
     if (document.body.classList.contains('woocommerce-order-received') || document.querySelector('#vipps-mobilepay-recurring-app')) {
         try { window.sessionStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
@@ -15,6 +18,11 @@ jQuery(($) => {
     let sessionConfig = null;
 
     const handoff = window.createVippsPaymentHandoff({ storageKey: 'vippsRecurringExpressHandoff' });
+
+    function setBusy(busy) {
+        document.body.classList.toggle('vipps-recurring-express-busy', busy);
+        window.setVippsPaymentBusy(busy, owner);
+    }
 
     function attemptId() {
         let id;
@@ -34,7 +42,7 @@ jQuery(($) => {
         if (active !== attempt || attempt.leaving) return;
 
         attempt.leaving = true;
-        window.setVippsPaymentBusy(false, owner);
+        setBusy(false);
         handoff.mark({ orderId: attempt.orderId });
 
         window.location.assign(url || attempt.returnUrl || window.location.href);
@@ -58,6 +66,8 @@ jQuery(($) => {
     function confirmation(attempt, html) {
         if (!ui) {
             ui = window.createVippsMobilepayDialog();
+            ui.confirm.setAttribute('brand', config.brand);
+            ui.confirm.setAttribute('country', config.country);
             // Each adapter keeps its own references; avoid duplicate IDs on the same page.
             ui.dialog.querySelectorAll('[id]').forEach((element) => { element.id = `recurring-${element.id}`; });
             ui.dialog.id = 'recurring-confirmation-dialog';
@@ -99,7 +109,7 @@ jQuery(($) => {
 
     async function request(attempt) {
         attempt.requesting = true;
-        window.setVippsPaymentBusy(true, owner);
+        setBusy(true);
 
         try {
             if (!sessionConfig) {
@@ -133,7 +143,7 @@ jQuery(($) => {
             if (result.redirect) { navigate(attempt, result.redirect); return null; }
 
             if (typeof result.confirmationHtml === 'string') {
-                window.setVippsPaymentBusy(false, owner);
+                setBusy(false);
                 const fields = await confirmation(attempt, result.confirmationHtml);
 
                 if (fields === null) {
@@ -166,7 +176,7 @@ jQuery(($) => {
         } finally {
             attempt.requesting = false;
             if (attempt.closed && active === attempt) active = null;
-            window.setVippsPaymentBusy(false, owner);
+            setBusy(false);
         }
     }
 
@@ -223,7 +233,8 @@ jQuery(($) => {
 
             const target = new URL(url || attempt.returnUrl, window.location.href);
             target.searchParams.set('pw', '1');
-            window.showVippsSuccessRedirectOverlay(owner);
+            window.showVippsSuccessRedirectOverlay(`${owner}-redirect`);
+            document.querySelector('.vippsoverlay.vipps-redirecting')?.classList.add('vipps-recurring-express-redirecting');
             // Keep the SDK iframe in place until parent navigation takes over.
             navigate(attempt, target.href);
         };
@@ -231,7 +242,7 @@ jQuery(($) => {
         const dismiss = (close, cancelled = false) => {
             if (attempt.leaving) { close?.(); return; }
             attempt.closed = true;
-            window.setVippsPaymentBusy(false, owner);
+            setBusy(false);
             handoff.clear();
             // Closing preserves the pending agreement so the next click resumes it.
             if (cancelled) {
@@ -255,7 +266,7 @@ jQuery(($) => {
 
             Promise.resolve(attempt.trigger.open()).catch(failed);
         } catch {
-            window.setVippsPaymentBusy(false, owner);
+            setBusy(false);
             showError(config.error);
         }
     });

@@ -6,11 +6,6 @@ defined( 'ABSPATH' ) || exit;
 class VippsRecurringAdminSettings {
 	private const ACTION = 'vipps_recurring_save_settings';
 	private const NONCE = 'vipps_recurring_settings';
-	// UI-only visibility rules. Add a field key with ['vipps'] or ['mobilepay']
-	// here when a setting only applies to one brand; Woo still saves its value.
-	private const BRAND_FIELDS = [
-		'auto_capture_mobilepay' => [ 'mobilepay' ],
-	];
 	private static ?VippsRecurringAdminSettings $instance = null;
 
 	public static function instance(): VippsRecurringAdminSettings {
@@ -30,10 +25,14 @@ class VippsRecurringAdminSettings {
 		add_action( 'in_admin_header', [ $this, 'suppress_notices' ], 9999 );
 	}
 
+	private function settings_page_hook(): string {
+		return get_plugin_page_hookname( 'vipps_recurring__settings_menu', 'vipps_admin_menu' );
+	}
+
 	/** Match the Payment and Login settings screens: the app renders its own notices. */
 	public function suppress_notices(): void {
 		$screen = get_current_screen();
-		if ( $screen && $screen->id === 'vipps-mobilepay_page_vipps_recurring__settings_menu' ) {
+		if ( $screen && $screen->id === $this->settings_page_hook() ) {
 			remove_all_actions( 'admin_notices' );
 			remove_all_actions( 'all_admin_notices' );
 		}
@@ -48,7 +47,7 @@ class VippsRecurringAdminSettings {
 
 	/** The existing Recurring admin assets load globally; this bundle only loads on its settings screen. */
 	public function enqueue( $hook_suffix ): void {
-		if ( $hook_suffix !== 'vipps-mobilepay_page_vipps_recurring__settings_menu' || ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( $hook_suffix !== $this->settings_page_hook() || ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
 		$directory = dirname( __DIR__ ) . '/settings/dist';
@@ -73,7 +72,7 @@ class VippsRecurringAdminSettings {
 			'title_express_checkout' => 'express',
 			'title_checkout' => 'checkout',
 			'title_api' => 'keys',
-			'title_orders' => 'orders',
+			'title_orders' => 'general',
 			'title_cron' => 'cron',
 			'title_developer' => 'advanced',
 			// Test credentials belong in the same API keys tab as production keys.
@@ -86,7 +85,6 @@ class VippsRecurringAdminSettings {
 			'express' => __( 'Express Checkout', 'woo-vipps' ),
 			// Payment leaves "Checkout" untranslated too.
 			'checkout' => 'Checkout',
-			'orders' => __( 'Orders', 'woo-vipps' ),
 			'cron' => __( 'Background checks', 'woo-vipps' ),
 			'keys' => __( 'API keys', 'woo-vipps' ),
 			'advanced' => __( 'Advanced', 'woo-vipps' ),
@@ -127,7 +125,6 @@ class VippsRecurringAdminSettings {
 				'default' => $field['default'] ?? '',
 				'disabled' => ! empty( $field['disabled'] ),
 				'options' => $options,
-				'brands' => self::BRAND_FIELDS[ $key ] ?? [],
 			];
 		}
 		// Use the navigation order above rather than the gateway field order.
@@ -154,6 +151,10 @@ class VippsRecurringAdminSettings {
 		return [
 			'values' => $values,
 			'sections' => $this->sections( $gateway ),
+			'branding' => [
+				'merged' => Vipps::$brand_merged,
+				'company_name' => Vipps::CompanyName(),
+			],
 			'ajax_url' => admin_url( 'admin-ajax.php' ),
 			'action' => self::ACTION,
 			'nonce' => wp_create_nonce( self::NONCE ),
@@ -164,6 +165,7 @@ class VippsRecurringAdminSettings {
 				'test_keys_section' => __( 'Test environment', 'woo-vipps' ),
 				'express_placement' => __( 'Configure placement', 'woo-vipps' ),
 				'express_advanced_section' => __( 'Advanced settings', 'woo-vipps' ),
+				'order_status_section' => __( 'Order status', 'woo-vipps' ),
 				'save_changes' => __( 'Save changes', 'woo-vipps' ),
 				'settings_saved' => __( 'Settings saved', 'woo-vipps' ),
 				'save_failed' => __( 'Could not save settings. Please try again.', 'woo-vipps' ),
@@ -228,7 +230,7 @@ class VippsRecurringAdminSettings {
 				continue;
 			}
 			// WooCommerce reads every active field, even one omitted from the POST.
-			// Re-post stored values for absent fields (including brand-hidden ones)
+			// Re-post stored values for absent fields (including hidden ones)
 			// so they remain unchanged through its validators and save hooks.
 			$value = array_key_exists( $key, $values ) ? $values[ $key ] : ( isset( $original[ $key ] ) ? wp_slash( $original[ $key ] ) : null );
 			if ( $value === null || ( $field['type'] ?? '' ) === 'checkbox' && $value === 'no' ) {

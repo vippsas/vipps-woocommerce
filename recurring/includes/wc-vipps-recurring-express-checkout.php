@@ -100,11 +100,17 @@ class WC_Vipps_Recurring_Express_Checkout {
 		wp_localize_script( 'vipps-recurring-express', 'VippsRecurringExpress', [
 			'sessionUrl' => WC_AJAX::get_endpoint( 'vipps_recurring_express_config' ),
 			'checkoutUrl' => wc_get_checkout_url(),
+			'brand' => $this->gateway()->brand,
+			'country' => $this->gateway()->get_country(),
+			'color' => $this->gateway()->uses_blue_branding() ? 'blue' : 'orange',
 			'error' => __( 'Could not start Express checkout. Check your order before trying again.', 'woo-vipps' ),
 			'selectOptions' => __( 'Select the product options before continuing.', 'woo-vipps' ),
 		] );
 
 		wp_enqueue_script( 'vipps-recurring-express' );
+		$style = 'assets/css/vipps-recurring-checkout.css';
+		wp_enqueue_style( 'vipps-recurring-checkout', WC_VIPPS_RECURRING_PLUGIN_URL . '/' . $style, [ 'vipps-gw' ],
+			filemtime( WC_VIPPS_RECURRING_PLUGIN_PATH . '/' . $style ) );
 
 		// Registering another host or classic controller would duplicate the payment implementation.
 		$pay_order = is_checkout_pay_page() ? wc_get_order( absint( get_query_var( 'order-pay' ) ) ) : false;
@@ -143,10 +149,11 @@ class WC_Vipps_Recurring_Express_Checkout {
 		}
 
 		$button = apply_filters( 'woo_vipps_express_checkout_button', Vipps::instance()->get_html_button_for_context( $context ) );
-		// Reuse the renderer and appearance options, but use the recurring agreement's brand.
+		// Use the recurring gateway's brand and country with the shared appearance settings.
 		$markup = new WP_HTML_Tag_Processor( $button );
 		while ( $markup->next_tag( 'vipps-mobilepay-button' ) ) {
 			$markup->set_attribute( 'brand', $this->gateway()->brand );
+			$markup->set_attribute( 'country', $this->gateway()->get_country() );
 		}
 		$button = $markup->get_updated_html();
 		$classes = [ 'vipps-recurring-express', $this->gateway()->title ];

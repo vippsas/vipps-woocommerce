@@ -124,23 +124,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             return ob_get_clean();
     }
 
-    // Attempts to detect the current country based on the store's currency NT-2024-10-15
-    private function detect_country_from_currency() {
-        $currency = get_woocommerce_currency();
-        switch ($currency) {
-            case 'DKK':
-                return 'DK';
-            case 'NOK':
-                return 'NO';
-            case 'SEK':
-                return 'SE';
-            case 'EUR':
-                return 'FI';
-            default:
-                return null;
-        }
-    }
-
     // Various setting migrations. LP 2026-11-05
     private function maybe_migrate_settings() {
         $this->migrate_keyset_with_country_detection();
@@ -191,7 +174,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // Now we are only wanting to do this with people who have already configured the plugin. These will have at least this value set:
         if ($settings['payment_method_name'] ?? false) {
             // This assumes that EUR == FI which will be correct for all users reaching this branch IOK 2024-10-17
-            $detected_country = $this->detect_country_from_currency();
+            $detected_country = Vipps::country_from_currency(get_woocommerce_currency());
             // If we can't detect the country, there's nothing to migrate. "this cannot happen" etc. 
             if (!$detected_country) return;
 
@@ -1394,12 +1377,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 'title' => __('Country', 'woo-vipps'),
                 'label' => '',
                 'type' => 'select',
-                'options' => array(
-                    'NO' => __('Norway', 'woo-vipps'),
-                    'SE' => __('Sweden', 'woo-vipps'),
-                    'FI' => __('Finland', 'woo-vipps'),
-                    'DK' => __('Denmark', 'woo-vipps'),
-                ),
+                'options' => Vipps::country_options(),
                 'description' => __('The country of your merchant serial number. This will determine the appropriate payment method below.', 'woo-vipps'),
                 'default' => $country_code,
             ),
@@ -1956,6 +1934,19 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                     $this->log(sprintf(__('Retry-branch: error getting payment details from %1$s for order id %2$s:','woo-vipps'), $this->get_payment_method_name(), $order->get_id()) . "\n" . $e->getMessage(), 'error');
                 }
 
+                if (in_array($vipps_status, ['authorized', 'complete'], true)) {
+                    // Keep the original return link valid while the shopper recovers this payment.
+                    $limited_session = $this->generate_authtoken();
+                    $order->update_meta_data('_vipps_recovery_session', wp_hash_password($limited_session));
+                    if ($order->has_status('failed')) {
+                        $order->set_status('pending');
+                    }
+                    $order->save();
+
+                    $returnurl = add_query_arg(['ls' => $limited_session, 'id' => $order_id], $Vipps->payment_return_url());
+                    return ['result' => 'success', 'redirect' => $returnurl, 'vippsMerchantReturnUrl' => $returnurl];
+                }
+
                 // Do we have an active session we can redirect to? LP 2026-02-27
                 if ($vipps_session_open && $oldurl) {
                     $order->add_order_note(sprintf(__('%1$s payment restarted','woo-vipps'), $this->get_payment_method_name()));
@@ -2031,6 +2022,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
                 $order->update_meta_data('_vipps_status','INITIATE'); // INITIATE right now
                 $order->delete_meta_data('_vipps_attempt_finalized'); // This is no longer true, so set it to nothing
+                $order->delete_meta_data('_vipps_recovery_session');
 
                 $name = $this->get_payment_method_name();
                 $order->add_order_note(sprintf(__('%1$s payment initiated','woo-vipps'), $name));

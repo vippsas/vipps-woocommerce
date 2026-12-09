@@ -1,5 +1,12 @@
 == Changelog ==
 
+= 2.5.0 =
+* Added: A Country setting for the recurring merchant serial number. For existing stores, the plugin uses the store currency to fill in a missing country when it can.
+* Changed: From 12 January 2027, recurring payments use the Vipps name and the Payment method setting is hidden. Denmark and Finland use blue branding and show the automatic capture setting. Norway and Sweden use orange branding. Before that date, the selected payment method controls the colors and automatic capture.
+* Added: A Default payment method setting to preselect recurring payments at checkout for subscription carts when the customer has no available payment method selected.
+* Changed: Moved the order settings into the main settings and grouped the status options in a collapsible Order status section.
+* Changed: Updated Checkout description to a multiline field with the same default text as single payments. Saved descriptions can still use `{brand}`.
+
 = 2.4.2 =
 * Fix: Show the sign-up payment as the campaign price in Vipps and MobilePay when a subscription includes a trial and a sign-up fee.
 

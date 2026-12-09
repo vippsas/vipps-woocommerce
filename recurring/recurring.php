@@ -3,7 +3,7 @@ defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.Files.FileName
 
-define( 'WC_VIPPS_RECURRING_VERSION', '2.4.2' );
+define( 'WC_VIPPS_RECURRING_VERSION', '2.5.0' );
 
 /**
  * Polyfills
