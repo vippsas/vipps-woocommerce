@@ -1,4 +1,4 @@
-/* The payment plugin owns the SDK controller; recurring supplies its method data and hooks. */
+/* Recurring supplies its own method data and hooks to the shared Blocks controller. CDX */
 (() => {
   window.registerVippsWidgetPaymentMethod(
     window.wc.wcSettings.getSetting('vipps_recurring_data', {}),

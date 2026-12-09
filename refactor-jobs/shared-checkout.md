@@ -6,7 +6,7 @@ Both Blocks adapters register the payment script, and Recurring resolves a path 
 
 ## After
 
-- `shared/checkout-assets.php` defines the shared WordPress handles and is loaded before payment and bundled Recurring. Start with `vipps-gw`, `vipps-classic-checkout`, and `wc-payment-method-vipps`. The registration owner keeps the physical paths.
+- `woo-vipps.php` loads `shared/shared.php` before payment and bundled Recurring. That bootstrap loads `shared/checkout-assets.php`, which defines shared handles including `vipps-gw`, `vipps-classic-checkout`, and `wc-payment-method-vipps`. The registration owner keeps the physical paths.
 - `shared/checkout/` owns reusable checkout code and registration for the assets it provides. Wallet and Recurring supply their own method settings. The plugin can load the shared code with either gateway family disabled.
 - First centralize registration. Everyday updates the Recurring adapter to use that registration before the payment script moves. Then separate the reusable Blocks controller from wallet registration. Keep wallet's existing handle and have both adapters depend on the shared controller. The [payment checkout job](checkout-integration.md) owns the wallet and card adapters.
 - Extract the shared SDK host, dialog and validation factories, busy overlay, and handoff helpers from `vipps.js` in a separate change. Keep the existing `vipps-gw` handle and leave one-time Express behavior with payment. Trace Recurring's globals, translations, styles, and initialization order before switching its dependency.
@@ -15,3 +15,7 @@ Both Blocks adapters register the payment script, and Recurring resolves a path 
 ## Verify
 
 Before and after the initial registration change, request Blocks handles before `wp_enqueue_scripts` with wallet only, Recurring only, and both enabled. Verify that each dependency resolves. For the controller and helper extractions, smoke-test one-time-only, recurring-only, and both enabled. Check that method registration stays distinct and there is one SDK host when both run. Preserve reload and handoff behavior. The tab-switch investigation remains deferred.
+
+## Blocks extraction status
+
+Wallet and Recurring now request the same controller through the [shared asset registration](../shared/checkout-assets.php). Each keeps its existing entry script and method settings. PHP registration and JavaScript method registration were checked with wallet only, Recurring only, and both adapters loaded in either order. Browser checkout and SDK handoff still need a WooCommerce smoke test. The [module README](../shared/checkout/README.md) maps the new entry points.

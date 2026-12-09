@@ -1219,10 +1219,23 @@ EOF;
         }
     }
 
+    // Keep wallet registration on its existing handle and load the shared controller first. CDX
+    public static function register_blocks_payment_script(): string {
+        $path = 'Blocks/Payment/js/wc-payment-method-vipps.js';
+        wp_register_script(
+            VippsCheckoutAssets::BLOCKS_PAYMENT_SCRIPT,
+            plugins_url($path, __FILE__),
+            [VippsCheckoutAssets::register_blocks_payment_controller()],
+            filemtime(__DIR__ . '/' . $path),
+            true
+        );
+        return VippsCheckoutAssets::BLOCKS_PAYMENT_SCRIPT;
+    }
+
     public function wp_register_scripts () {
         //  We are going to use the 'hooks' library introduced by WP 5.1, but we still support WP 4.7. So if this isn't enqueues 
         //  (which it only is if Gutenberg is active) or not provided at all, add it now.
-        wp_register_script('vipps-gw',plugins_url('js/vipps.js',__FILE__),array('jquery','wp-hooks', 'wp-api-fetch','vipps-widget-sdk'),filemtime(dirname(__FILE__) . "/js/vipps.js"), true);
+        wp_register_script(VippsCheckoutAssets::GATEWAY_SCRIPT,plugins_url('js/vipps.js',__FILE__),array('jquery','wp-hooks', 'wp-api-fetch','vipps-widget-sdk'),filemtime(dirname(__FILE__) . "/js/vipps.js"), true);
 
         // Badges - web components provided by Vipps to display payment options in-store.
         wp_register_script('vipps-onsite-messageing',
@@ -1292,11 +1305,11 @@ EOF;
     public function wp_enqueue_scripts() {
         // Add late: if this value isn't 'yes' we wil not add order attribution to express orders. IOK 2026-09-10
         $this->vippsJSConfig['expressOrderAttribution'] = $this->gateway()->get_option('vippsorderattribution');
-        wp_localize_script('vipps-gw', 'VippsConfig', $this->vippsJSConfig);
+        wp_localize_script(VippsCheckoutAssets::GATEWAY_SCRIPT, 'VippsConfig', $this->vippsJSConfig);
         // Add certain translations very late so translation plugins get a chance to work. IOK 2026-02-02
-        $this->script_add_vippslocale('vipps-gw');
+        $this->script_add_vippslocale(VippsCheckoutAssets::GATEWAY_SCRIPT);
 
-        wp_enqueue_script('vipps-gw');
+        wp_enqueue_script(VippsCheckoutAssets::GATEWAY_SCRIPT);
         wp_enqueue_style('vipps-gw',plugins_url('css/vipps.css',__FILE__),array(),filemtime(dirname(__FILE__) . "/css/vipps.css"));
         wp_enqueue_script('vipps-button-webcomponent');
     }
@@ -1323,16 +1336,16 @@ EOF;
         // This script uses jQuery because the classic checkout screen does too. IOK 2026-09-15
         $relative_path = 'js/vipps-classic-checkout.js';                                                                                      
         wp_enqueue_script(                                                                                                                            
-                'vipps-classic-checkout',                                                                                                                 
+                VippsCheckoutAssets::CLASSIC_CHECKOUT_SCRIPT,
                 plugins_url( $relative_path, __FILE__ ),                                                                                                  
-                array( 'jquery', 'wc-checkout', 'vipps-gw' ),                                                                                             
+                array( 'jquery', 'wc-checkout', VippsCheckoutAssets::GATEWAY_SCRIPT ),
                 filemtime( plugin_dir_path( __FILE__ ) . $relative_path ),                                                                                
                 true                                                                                                                                      
                 );        
 
         if ( is_checkout_pay_page() ) {
             $order = wc_get_order( absint( get_query_var( 'order-pay' ) ) );
-            wp_add_inline_script( 'vipps-classic-checkout', 'window.VippsOrderPayConfig = ' . wp_json_encode( array(
+            wp_add_inline_script( VippsCheckoutAssets::CLASSIC_CHECKOUT_SCRIPT, 'window.VippsOrderPayConfig = ' . wp_json_encode( array(
                             'orderId'         => $order ? $order->get_id() : 0,
                             'orderKey'        => $order ? $order->get_order_key() : '',
                             'billingEmail'    => $order ? $order->get_billing_email() : '',
@@ -2134,7 +2147,7 @@ else:
         }
         // These two actions require an extra script
         if (in_array($action, ['buy_product','do_express_checkout'])) {
-            wp_enqueue_script('vipps-purchase', plugins_url('js/vipps-purchase.js',__FILE__), ['vipps-gw'],  
+            wp_enqueue_script('vipps-purchase', plugins_url('js/vipps-purchase.js',__FILE__), [VippsCheckoutAssets::GATEWAY_SCRIPT],
                     filemtime(dirname(__FILE__) . "/js/vipps-purchase.js"),
                     ['in_footer'=>true]
                     );
@@ -5218,7 +5231,7 @@ else:
             }
         } else {
             // If not, enqueue the status checker IOK 2026-09-21
-            wp_enqueue_script('check-vipps',plugins_url('js/check-order-status.js',__FILE__),array('jquery','vipps-gw'),filemtime(dirname(__FILE__) . "/js/check-order-status.js"), 'true');
+            wp_enqueue_script('check-vipps',plugins_url('js/check-order-status.js',__FILE__),array('jquery',VippsCheckoutAssets::GATEWAY_SCRIPT),filemtime(dirname(__FILE__) . "/js/check-order-status.js"), 'true');
         }
 
         $this->log(sprintf(__("Order status of %1\$d not ready in order return: payment status %2\$s", 'woo-vipps'), $orderid, $payment), 'info');

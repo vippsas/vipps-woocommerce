@@ -3,9 +3,7 @@
 ## Vipps (`vipps`)
 
 `Vipps.class.php` registers the Blocks integration and supplies `vipps_data`.
-`js/wc-payment-method-vipps.js` registers its label, description/event subscriber,
-and custom place-order button. The button and subscriber share a controller
-because WooCommerce renders them as separate components.
+`js/wc-payment-method-vipps.js` passes that data to the [shared Blocks controller](../../../shared/checkout/README.md), which registers the label, description/event subscriber, and custom place-order button. The button and subscriber share a controller because WooCommerce renders them as separate components.
 
 ### Order creation and widget handoff
 

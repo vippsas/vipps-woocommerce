@@ -56,10 +56,8 @@ final class WC_Vipps_Recurring_Blocks_Support extends AbstractPaymentMethodType 
 		$path         = WC_VIPPS_RECURRING_PLUGIN_URL . '/assets/js/vipps-recurring-payment-method-block.js';
 		$handle       = 'wc-payment-method-vipps_recurring';
 
-		// The payment integration owns the reusable SDK controller, even when its gateway is disabled.
-		wp_register_script( 'wc-payment-method-vipps', plugins_url( 'Blocks/Payment/js/wc-payment-method-vipps.js', WC_VIPPS_PAYMENT_MAIN_FILE ),
-			[ 'wp-hooks', 'wp-element', 'vipps-gw' ], filemtime( dirname( WC_VIPPS_PAYMENT_MAIN_FILE ) . '/Blocks/Payment/js/wc-payment-method-vipps.js' ), true );
-		$dependencies = [ 'wp-hooks', 'wp-i18n', 'wc-payment-method-vipps', 'vipps-recurring-express' ];
+		$controller = VippsCheckoutAssets::register_blocks_payment_controller();
+		$dependencies = [ 'wp-hooks', 'wp-i18n', $controller, 'vipps-recurring-express' ];
 
 		wp_register_script( $handle, $path, $dependencies, $version, true );
 

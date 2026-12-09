@@ -53,9 +53,10 @@ purchase endpoints and buttons using recurring's own behavioral settings. Its sc
 nonces through Woo AJAX so cached pages do not contain another customer's nonce.
 Unresolved tax/shipping/custom required fields use normal shop checkout.
 
-The payment classic controller accepts `VippsClassicCheckoutMethods`; the payment
-Blocks controller exposes `registerVippsWidgetPaymentMethod(settings, method,
-filters)`. Recurring supplies method data and hooks. Do not copy their SDK logic,
+The payment classic controller accepts `VippsClassicCheckoutMethods`. The
+[shared Blocks controller](../shared/checkout/README.md) exposes
+`registerVippsWidgetPaymentMethod(settings, method, filters)`. Recurring supplies
+method data and hooks. Do not copy their SDK logic,
 assets, or button appearance settings. Subscription gateway-change screens retain their existing
 redirect until their Store API support is verified separately.
 

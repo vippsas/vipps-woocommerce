@@ -42,7 +42,7 @@ final class VippsCard extends AbstractPaymentMethodType {
                 $version = filemtime(dirname(__FILE__) . "/js/wc-payment-method-vipps-card.js");
                 $path = plugins_url('js/wc-payment-method-vipps-card.js', __FILE__);
                 $handle = 'wc-payment-method-vipps-card';
-                $dependencies = array('wp-hooks', 'vipps-gw');
+                $dependencies = array('wp-hooks', \VippsCheckoutAssets::GATEWAY_SCRIPT);
 
                 wp_register_script($handle, $path, $dependencies,$version,true);
 

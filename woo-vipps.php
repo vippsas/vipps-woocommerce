@@ -62,6 +62,8 @@ if ($activesiteplugins) {
 $woo_active = in_array('woocommerce/woocommerce.php', $activeplugins);
 
 if ($woo_active) {
+    require_once __DIR__ . '/shared/shared.php';
+
     /* Load support for the basic payment plugin IOK 2024-09-27 */
     require_once(dirname(__FILE__) ."/payment/payment.php");
 

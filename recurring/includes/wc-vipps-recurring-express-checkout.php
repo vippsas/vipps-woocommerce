@@ -87,7 +87,7 @@ class WC_Vipps_Recurring_Express_Checkout {
 
 	public function register_scripts(): void {
 		wp_register_script( 'vipps-recurring-express', WC_VIPPS_RECURRING_PLUGIN_URL . '/assets/js/vipps-recurring-express.js',
-			[ 'vipps-gw', 'jquery' ], filemtime( WC_VIPPS_RECURRING_PLUGIN_PATH . '/assets/js/vipps-recurring-express.js' ), true );
+			[ VippsCheckoutAssets::GATEWAY_SCRIPT, 'jquery' ], filemtime( WC_VIPPS_RECURRING_PLUGIN_PATH . '/assets/js/vipps-recurring-express.js' ), true );
 	}
 
 	public function enqueue_scripts(): void {
@@ -109,7 +109,7 @@ class WC_Vipps_Recurring_Express_Checkout {
 		// Registering another host or classic controller would duplicate the payment implementation.
 		$pay_order = is_checkout_pay_page() ? wc_get_order( absint( get_query_var( 'order-pay' ) ) ) : false;
 		if ( ! $pay_order || ! wcs_is_subscription( $pay_order ) ) {
-			wp_add_inline_script( 'vipps-classic-checkout', 'window.VippsClassicCheckoutMethods = ["vipps", "vipps_recurring"];', 'before' );
+			wp_add_inline_script( VippsCheckoutAssets::CLASSIC_CHECKOUT_SCRIPT, 'window.VippsClassicCheckoutMethods = ["vipps", "vipps_recurring"];', 'before' );
 		}
 	}
 
