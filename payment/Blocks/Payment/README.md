@@ -54,8 +54,9 @@ Source references (reviewed September 2026; upstream paths may change):
 
 ### SDK lifecycle and recovery
 
-`vipps.js` exposes `ensureVippsWidgetHostStarted()` so express and standard checkout
-share one desktop host. The Blocks controller can also start the host if the
+[The checkout runtime](../../../shared/checkout/js/checkout-runtime.js) exposes
+`ensureVippsWidgetHostStarted()` so Express and standard checkout share one desktop
+host. The Blocks controller can also start the host if the
 helper is absent. Host initialization alone does not affect WooCommerce navigation.
 
 The SDK owns payment presentation: desktop normally uses a dialog; mobile/tablet
@@ -66,7 +67,7 @@ a different purpose from the initial payment-session URL. See the
 
 The controller's attempt ends when the URL is delivered. It does not represent
 payment settlement. WooCommerce's processing/redirect flags also disable the
-button. During the attempt, `setVippsPaymentBusy()` in `vipps.js` shows the same
+button. During the attempt, the runtime's `setVippsPaymentBusy()` shows the same
 spinner and overlay as express checkout, reusing the existing `.vippsoverlay`
 markup and `body.processing` styles. Each flow has its own owner key so clearing
 one cannot hide the other's spinner. URL delivery or failure releases the overlay
@@ -82,7 +83,7 @@ separate from payment confirmation; order metadata in the marker is optional.
 
 ## Express Vipps (`vippsexpress`)
 
-`ExpressCheckoutButton` renders the server shortcode markup. `vipps.js` handles
+`ExpressCheckoutButton` renders the server shortcode markup. [`express-checkout.js`](../../js/express-checkout.js) handles
 the express button, calls the express session endpoint, and supplies its URL
 directly to the SDK. Although registration maps `paymentMethodId` to `vipps`,
 this express flow does not use the standard button's pending Store API promise.
@@ -90,8 +91,9 @@ Its confirmation dialog and handoff recovery remain in the shared script.
 
 ## Classic shortcode checkout
 
-`vipps-classic-checkout.js` uses the existing WooCommerce form and the optional
-branded `#vipps-classic-checkout-submit` submit button. It handles
+`vipps-classic-checkout.js` binds the optional branded
+`#vipps-classic-checkout-submit` button and starts the [shared classic controller](../../../shared/checkout/js/classic-checkout-controller.js)
+on the existing WooCommerce form. The controller handles
 `checkout_place_order_vipps` synchronously, suppresses core's default AJAX request,
 and submits the full checkout form to `wc_checkout_params.checkout_url` from the
 SDK resolver. WooCommerce still performs validation, creates/resumes the order,
@@ -163,6 +165,6 @@ with this one so it cannot initiate a second payment independently.
 Load `vipps-classic-checkout.js` only on the classic checkout and
 `woocommerce-order-pay` pages. Order-pay must remain enabled when the configured
 checkout page uses Blocks, because WooCommerce renders the pay form through the
-classic shortcode template in that case. The script depends on `jquery`,
-`wc-checkout`, and `vipps-gw`; the latter must load `vipps.js` and the SDK before
+classic shortcode template in that case. The entry depends on the shared classic
+controller, which loads `jquery`, `wc-checkout`, and the shared SDK runtime before
 the customer submits. Do not load this adapter on the Checkout Block itself.

@@ -17,8 +17,9 @@ avoid dependencies on the removable Vipps Checkout classes.
 terms setting and retains existing WooCommerce/Vipps filters. Omitting the argument
 keeps the one-time terms setting. It returns `null` when the
 terms prompt is disabled. The dialog and validation factories are available through
-`vipps-gw` in the existing `payment/js/vipps.js`; their styles remain in the existing
-payment stylesheet. Check enqueue conditions before using them in a recurring flow.
+`vipps-checkout-runtime` in the [shared checkout module](../shared/checkout/README.md).
+Their styles remain in the existing payment stylesheet. Check enqueue conditions
+before using them in a recurring flow.
 New callers supply purchase state and any required server-side terms validation.
 
 Use syntax/diff checks during implementation and the existing manual-test guidance
@@ -53,7 +54,7 @@ purchase endpoints and buttons using recurring's own behavioral settings. Its sc
 nonces through Woo AJAX so cached pages do not contain another customer's nonce.
 Unresolved tax/shipping/custom required fields use normal shop checkout.
 
-The payment classic controller accepts `VippsClassicCheckoutMethods`. The
+The classic checkout entry accepts `VippsClassicCheckoutMethods`. The
 [shared Blocks controller](../shared/checkout/README.md) exposes
 `registerVippsWidgetPaymentMethod(settings, method, filters)`. Recurring supplies
 method data and hooks. Do not copy their SDK logic,

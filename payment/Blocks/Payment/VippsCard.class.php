@@ -42,7 +42,7 @@ final class VippsCard extends AbstractPaymentMethodType {
                 $version = filemtime(dirname(__FILE__) . "/js/wc-payment-method-vipps-card.js");
                 $path = plugins_url('js/wc-payment-method-vipps-card.js', __FILE__);
                 $handle = 'wc-payment-method-vipps-card';
-                $dependencies = array('wp-hooks', \VippsCheckoutAssets::GATEWAY_SCRIPT);
+                $dependencies = ['wp-hooks', 'wp-i18n', 'wp-html-entities', 'wp-element', \VippsCheckoutAssets::register_checkout_config()];
 
                 wp_register_script($handle, $path, $dependencies,$version,true);
 
@@ -50,8 +50,7 @@ final class VippsCard extends AbstractPaymentMethodType {
                 // Will not use wp_set_script_translations yet, it seems to be not fully compatible with Loco Translate etc. Instead use
                 // old-fashioned localize-script IOK 2020-08-11
                 // wp_set_script_translations( 'wc-payment-method-vipps', 'woo-vipps' );
-                // VippsLocale is localized for vipps-gw instead of this, as it seems it does no longer work to do localize-script at this point.
-                // IOK 2022-12-13
+                // VippsLocale comes from the shared checkout configuration. CDX
 
 		return [ 'wc-payment-method-vipps-card' ];
 	}

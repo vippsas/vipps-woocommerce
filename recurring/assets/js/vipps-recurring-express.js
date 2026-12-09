@@ -1,4 +1,4 @@
-/* Recurring purchase data only. The payment plugin owns dialogs, validation, host and loading UI. */
+/* Recurring purchase flow using the shared checkout runtime. CDX */
 jQuery(($) => {
     'use strict';
 

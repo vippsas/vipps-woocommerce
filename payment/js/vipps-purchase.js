@@ -1,4 +1,4 @@
-/* Coordinate the QR/cart landing page with the express flow in vipps.js. */
+/* Coordinate the QR/cart landing page with the flow in express-checkout.js. CDX */
 (() => {
     const purchaseSelector = ".vipps-qr-purchase, .vipps-cart-purchase";
     const buttonSelector = ".vipps-buy-now, .vipps-express-checkout";
@@ -195,7 +195,7 @@
         });
     }
 
-    // vipps.js owns the transaction; this page only mirrors its UI events.
+    // express-checkout.js owns the transaction; this page mirrors its UI events. CDX
     document.addEventListener("vippsPurchaseStarted", (event) => {
         setPurchaseStarted(event.detail?.wrapper);
     });

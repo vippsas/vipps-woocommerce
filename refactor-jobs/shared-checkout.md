@@ -9,7 +9,7 @@ Both Blocks adapters register the payment script, and Recurring resolves a path 
 - `woo-vipps.php` loads `shared/shared.php` before payment and bundled Recurring. That bootstrap loads `shared/checkout-assets.php`, which defines shared handles including `vipps-gw`, `vipps-classic-checkout`, and `wc-payment-method-vipps`. The registration owner keeps the physical paths.
 - `shared/checkout/` owns reusable checkout code and registration for the assets it provides. Wallet and Recurring supply their own method settings. The plugin can load the shared code with either gateway family disabled.
 - First centralize registration. Everyday updates the Recurring adapter to use that registration before the payment script moves. Then separate the reusable Blocks controller from wallet registration. Keep wallet's existing handle and have both adapters depend on the shared controller. The [payment checkout job](checkout-integration.md) owns the wallet and card adapters.
-- Extract the shared SDK host, dialog and validation factories, busy overlay, and handoff helpers from `vipps.js` in a separate change. Keep the existing `vipps-gw` handle and leave one-time Express behavior with payment. Trace Recurring's globals, translations, styles, and initialization order before switching its dependency.
+- Extract the shared SDK host, dialog and validation factories, busy overlay, and handoff helpers from the original gateway script. Keep the existing `vipps-gw` handle and leave one-time Express behavior with payment. Trace Recurring's globals, translations, styles, and initialization order before switching its dependency.
 - Preserve `vipps-button-webcomponent` for Login with Vipps. Admin and block-editor previews must still be able to load the local button without requesting the Widget SDK, with the correct pre- or post-brand-merge variant. [Current SDK and button registration](../payment/Vipps.class.php#L1222)
 
 ## Verify
@@ -19,3 +19,15 @@ Before and after the initial registration change, request Blocks handles before 
 ## Blocks extraction status
 
 Wallet and Recurring now request the same controller through the [shared asset registration](../shared/checkout-assets.php). Each keeps its existing entry script and method settings. PHP registration and JavaScript method registration were checked with wallet only, Recurring only, and both adapters loaded in either order. Browser checkout and SDK handoff still need a WooCommerce smoke test. The [module README](../shared/checkout/README.md) maps the new entry points.
+
+## JavaScript extraction status
+
+- SDK host, dialogs, confirmation validation, overlays, and handoff helpers moved to the [shared checkout runtime](../shared/checkout/js/checkout-runtime.js). Recurring Express and the Blocks controller depend on its handle. One-time Express uses `vipps-express-checkout` for [`express-checkout.js`](../payment/js/express-checkout.js). Card Blocks, hosted Checkout, and the order-status checker load config and strings through `vipps-checkout-config`. The standalone purchase landing page declares the Express handle directly. The legacy `vipps-gw` handle is a transitional, opt-in alias for the former single-handle bundle. Review whether to remove it later.
+- Classic checkout and pay-for-order submission now live in the [shared classic controller](../shared/checkout/js/classic-checkout-controller.js). The [payment entry](../payment/js/vipps-classic-checkout.js) owns wallet button selection and reads `VippsClassicCheckoutMethods`. Recurring still adds its method through that existing contract and preserves the subscription gateway-change exception. [Recurring configuration](../recurring/includes/wc-vipps-recurring-express-checkout.php#L118)
+- The locally bundled button component is shared by the Widget SDK, the admin and editor previews, and Login with Vipps. Preserve the `vipps-button-webcomponent` handle and the pre- and post-brand-merge files when reviewing asset ownership. [SDK and component registration](../payment/Vipps.class.php#L1237)
+
+PHP and JavaScript checks with stubs covered early registration, shared localization, a single SDK host, classic method bindings, and the pay-for-order guard. The dependency checks also covered configuration-only consumers, the conditional Express enqueue, explicit purchase-page loading, and the opt-in legacy alias. Browser checkout and SDK handoff remain pending.
+
+## Deferred image move
+
+Move bundled runtime images from `payment/img/` and `recurring/assets/images/` into a common location under `shared/` in a later job. Inventory callers and existing URLs first, including PHP logo selection, CSS and JavaScript references, admin screens, and editor previews. Recurring's post-brand-merge logo resolver currently uses filenames under `payment/img/`. Keep both branding variants and verify which existing URLs need to remain usable. [Recurring image resolver](../recurring/includes/wc-gateway-vipps-recurring.php#L2634)

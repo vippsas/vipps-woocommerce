@@ -74,8 +74,7 @@ final class Vipps extends AbstractPaymentMethodType {
 		// Will not use wp_set_script_translations yet, it seems to be not fully compatible with Loco Translate etc. Instead use
 		// old-fashioned localize-script IOK 2020-08-11
 		// wp_set_script_translations( 'wc-payment-method-vipps', 'woo-vipps' );
-		// VippsLocale is localized for vipps-gw instead of this, as it seems it does no longer work to do localize-script at this point.
-		// IOK 2022-12-13
+		// VippsLocale comes from the shared checkout configuration. CDX
 
 		return [ \Vipps::register_blocks_payment_script() ];
 	}

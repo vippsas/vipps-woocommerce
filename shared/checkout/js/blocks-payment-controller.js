@@ -615,8 +615,8 @@ const Label = props => {
 };
 
 /**
- * Render the server-generated express button markup. vipps.js handles its clicks
- * and session creation independently of the standard Checkout Block submission.
+ * Render the server-generated Express button markup. The gateway's Express
+ * script handles clicks and session creation separately from Blocks submission. CDX
  */
 const ExpressCheckoutButton = props => {
         const ref = useRef(null);
