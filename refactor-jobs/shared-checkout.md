@@ -1,0 +1,17 @@
+# Extract shared checkout assets and SDK code
+
+## Before
+
+Both Blocks adapters register the payment script, and Recurring resolves a path inside `payment/`. That script defines the reusable controller and also registers wallet using `vipps_data`. Recurring Express loads `vipps-gw` for UI and SDK helpers alongside one-time Express code. [Recurring registration](../recurring/includes/wc-vipps-recurring-blocks-support.php#L51) · [Blocks controller](../payment/Blocks/Payment/js/wc-payment-method-vipps.js) · [Recurring Express](../recurring/assets/js/vipps-recurring-express.js)
+
+## After
+
+- `shared/checkout-assets.php` defines the shared WordPress handles and is loaded before payment and bundled Recurring. Start with `vipps-gw`, `vipps-classic-checkout`, and `wc-payment-method-vipps`. The registration owner keeps the physical paths.
+- `shared/checkout/` owns reusable checkout code and registration for the assets it provides. Wallet and Recurring supply their own method settings. The plugin can load the shared code with either gateway family disabled.
+- First centralize registration and remove Recurring's literal payment path. Then separate the reusable Blocks controller from wallet registration. Keep wallet's existing handle and have both adapters depend on the shared controller. The [payment checkout job](checkout-integration.md) owns the wallet and card adapters.
+- Extract the shared SDK host, dialog and validation factories, busy overlay, and handoff helpers from `vipps.js` in a separate change. Keep the existing `vipps-gw` handle and leave one-time Express behavior with payment. Trace Recurring's globals, translations, styles, and initialization order before switching its dependency.
+- Preserve `vipps-button-webcomponent` for Login with Vipps. Admin and block-editor previews must still be able to load the local button without requesting the Widget SDK, with the correct pre- or post-brand-merge variant. [Current SDK and button registration](../payment/Vipps.class.php#L1222)
+
+## Verify
+
+Use a focused registration check for the initial constants and path change. For the controller and helper extractions, smoke-test one-time-only, recurring-only, and both enabled. Check that method registration stays distinct and there is one SDK host when both run. Preserve reload and handoff behavior. The tab-switch investigation remains deferred.

@@ -1,0 +1,19 @@
+# Give the Vipps API client a clear boundary
+
+## Before
+
+`VippsApi` wraps WordPress HTTP transport, credentials and access tokens, and provider operations for ePayment, hosted Checkout, webhooks, receipts, QR codes, and user info. It asks the gateway for configuration. Some API methods also change WooCommerce order metadata while building a request. [API client](../payment/VippsApi.class.php) · [Retry-related request construction](../payment/VippsApi.class.php#L492) · [Gateway keysets](../payment/WC_Gateway_Vipps.class.php#L461)
+
+## After
+
+`payment/api/` owns provider requests, authentication, transport, response parsing, and API error mapping. Preserve existing public API entry points and exception behavior as callers migrate. Give the client an explicit source for merchant configuration. Move order-level policy and mutations to the workflow that owns them in separate behavior-preserving changes.
+
+Keep payment-specific adapters together until they present a clear reason to split. Inventory webhook administration, receipt and QR operations, and hosted Checkout callers before moving methods. Review historical filter payloads before simplifying provider normalization. Hosted Checkout retirement can reduce the formats that the internal payment flow needs to handle.
+
+## Merchant configuration follow-up
+
+Document how new requests choose an MSN and how operations on existing orders resolve the appropriate account. Use the [MSN inventory](../refactor-notes.md#epayment-msn-selection) as a starting point. Agree separately on country-specific MSNs and any shared configuration model for payment, Recurring, or Login with Vipps. Keep the current option keys and the test/live distinction through the first extraction.
+
+## Verify
+
+Check request shapes, token lookup, environment selection, idempotency headers, and status and error mapping with representative responses. Smoke-test affected endpoints in the sandbox. Include a live check when a capability such as card initiation is unavailable there.
