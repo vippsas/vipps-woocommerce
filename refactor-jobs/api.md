@@ -12,7 +12,7 @@ Keep payment-specific adapters together until they present a clear reason to spl
 
 ## Merchant configuration follow-up
 
-Document how new requests choose an MSN and how operations on existing orders resolve the appropriate account. Use the [MSN inventory](../refactor-notes.md#epayment-msn-selection) as a starting point. Agree separately on country-specific MSNs and any shared configuration model for payment, Recurring, or Login with Vipps. Keep the current option keys and the test/live distinction through the first extraction.
+Document how new requests choose an MSN and how operations on existing orders resolve the appropriate account. The [payment attempt MSN job](payment-attempt-msn.md) fixes originating-account persistence and lookup independently of the API extraction. Agree separately on country-specific MSNs and any shared configuration model for payment, Recurring, or Login with Vipps. Keep the current option keys and the test/live distinction through the first extraction.
 
 ## Verify
 

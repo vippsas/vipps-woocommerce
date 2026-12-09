@@ -14,4 +14,12 @@ The hosted controller and shipping method classes live at the root of `payment/`
 
 ## After the cutoff
 
-Remove retired hosted code after deciding how to handle unfinished orders and checking that finalized orders remain manageable through ePayment. Review removal of the old Kustom/Klarna adapter as a separate compatibility change.
+The cutoff stops new sessions. Orders with `_vipps_checkout_session` still take the hosted branch in `get_payment_details()`. Retain that read path while existing orders need it and confirm how long the provider will serve it. Before removing it, exercise these cases with the hosted endpoint unavailable. [Details lookup](../payment/WC_Gateway_Vipps.class.php#L2702)
+
+- On a finalized ePayment-backed order with a stored hosted session ID, open transaction details and verify capture and refund from the order screen where eligible.
+- On a historical bank transfer, verify that the order still shows its payment method and the gateway refund remains unavailable. An existing order or fixture is enough for this check. [Refund eligibility](../payment/WC_Gateway_Vipps.class.php#L845)
+- On an order authorized remotely but missing local customer or shipping details, establish what can be recovered and what requires merchant follow-up.
+
+Everyday manages the corresponding Recurring cutoff, including direct visits to its hosted shortcode with a subscription cart. [Recurring page override](../recurring/includes/wc-vipps-recurring-checkout.php#L549) · [Shortcode session creation](../recurring/includes/wc-vipps-recurring-checkout.php#L669)
+
+Review removal of the old Kustom/Klarna adapter as a separate compatibility change.

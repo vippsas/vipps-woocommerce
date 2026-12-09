@@ -12,4 +12,4 @@ Preserve hook order, amount calculations, idempotency, and the manual-refund rul
 
 ## Verify
 
-Exercise capture by status transition and by admin action, full and partial refunds, unpaid cancellation, and release of the remaining authorization. Check representative orders created before the change and verify the merchant account used after a test/live switch. Review fulfilments separately, including retries after the remote operation succeeds and the local write fails.
+Exercise capture by status transition and by admin action, full and partial refunds, unpaid cancellation, and release of the remaining authorization. Check representative orders created before the change and verify the merchant account used after a test/live switch. For both capture and refund, retry after provider success and an interrupted local save. Compare the request ID, provider totals, and locally recorded balances before and after replay. Record current behavior before extraction. Line-level fulfilments remain a separate job.

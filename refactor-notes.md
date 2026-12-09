@@ -1,12 +1,12 @@
 # Payment refactor branch notes
 
-8 December 2026 · CDX · Static review. No payment flows run.
+Updated 9 December 2026 · CDX · Static review. No payment flows run.
 
 These notes complement the [refactor plan](refactor.md). Observations below identify code to trace or behavior to verify.
 
-## Discussion for tomorrow
+## Findings and open questions
 
-1. **Merchant account on an existing order.** Iver confirmed that orders are tagged with their MSN. The ePayment call paths below show where today's code uses the configured merchant or an explicit MSN. Verify the intended behavior for an existing payment after a test/live switch. Using the current MSN to initiate a new payment is likely intentional.
+1. **Merchant account on an existing order.** Iver confirmed that the originating MSN is missing from the local payment record. The inventory below describes current account selection. The [payment attempt MSN job](refactor-jobs/payment-attempt-msn.md) covers persistence, retries, and older orders.
 2. **A single explicit poll can be followed by another.** The return controller polls a pending order, then calls `check_payment_status()`. That helper can poll again when WooCommerce remains pending but the stored Vipps status is beyond initiated. The controller already comments on this. Capture the triggering case and decide later whether the additional request is doing useful recovery work. Also trace what the waiting-page AJAX request can do with polling disabled at return. [Return controller](payment/Vipps.class.php#L5167) · [Payment status helper](payment/WC_Gateway_Vipps.class.php#L2434) · [Waiting-page AJAX](payment/Vipps.class.php#L4652)
 3. **Shipping and attempt markers are written at different points.** `set_order_shipping_details()` saves `_vipps_shipping_set` up front to narrow the duplicate-shipping window. Background reconciliation later reads it as evidence that the REST operation finished. The return poll can set `_vipps_attempt_finalized` before its shipping block, whereas background reconciliation sets that marker after checking shipping. What happens if a shipping extension fails after the early save or the request stops mid-flight? Verify what is persisted, which path can recover, and when confirmation may fire. [Shipping writer](payment/WC_Gateway_Vipps.class.php#L3218) · [Return poll](payment/WC_Gateway_Vipps.class.php#L2476) · [Background reconciliation](payment/WC_Gateway_Vipps.class.php#L3704)
 4. **Could a poll handle all successful finalization?** Keep recording callback data on the order and evaluate whether the delayed worker can poll when a pending order still needs work. A verified callback status may still be useful for terminal failures. Compare data and preserve historical hook and filter payloads before simplifying canonicalization. See the [post-extraction Express finalization job](refactor-jobs/express-finalization.md#investigate-using-polled-details-for-finalization). [Current callback and worker](payment/WC_Gateway_Vipps.class.php#L3547)
@@ -61,6 +61,6 @@ Iver noted that a separate branch connects independent WooCommerce order-line fu
 
 - The initial scope is `payment/`. Recurring is primarily Marcus and Everyday's area, with integration and some settings work by Iver.
 - The delayed callback and periodic fallback are part of a stable production flow. The current orchestration can be redesigned once its behavior is understood and tests can catch regressions.
-- Iver confirmed the hosted Checkout cutoff on 9 December 2026. The notice reads “Dagens Vipps Checkout-løsning deaktiveres 30. april 2027”. Use 00:00 CEST at the start of 30 April 2027. Finalized Checkout orders remain manageable as ePayment orders.
+- Iver confirmed the hosted Checkout cutoff on 9 December 2026. The notice reads “Dagens Vipps Checkout-løsning deaktiveres 30. april 2027”. Use 00:00 CEST at the start of 30 April 2027. Existing ePayment orders retain their capture and refund paths. Historical bank transfers retain their gateway refund restriction. A hosted session ID can still route a details read to the hosted service after sunset.
 - Payment has two existing test setups using sandbox merchants. Card requires a live environment check. The repository includes [Recurring manual tests](recurring/tests/manual/manual-tests.md). Identify existing payment checks and any harness outside the checkout before choosing new tooling.
 - Country, MSN, and credential configuration across payment, recurring, and login remain open design questions. Keep test and live behavior visible. Use CDX for new signed explanatory comments. Write durable `AGENTS.md` guidance after the plan and verification conventions have been established.

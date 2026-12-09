@@ -12,4 +12,4 @@ Characterize each path before consolidating it. Preserve callback recording, the
 
 ## Verify
 
-Cover concurrent starts on one order, reuse and retry, pending on return, callback-only completion, no callback, and a later or duplicate event. Verify historic filter shapes and scheduling arguments. Ensure the lifecycle can hand authorization to WooCommerce and the [financial operations module](payment-operations.md) in the same order as today.
+Cover concurrent starts on one order, reuse and retry, pending on return, callback-only completion, no callback, and a later or duplicate event. Include a start that outlasts the ten-second lock lease. Queue a callback for attempt A, start attempt B on the same order, then run the queued job. Record which reference and callback data it uses and whether it changes B’s status, shipping, or confirmation. Verify historic filter shapes and scheduling arguments. Ensure the lifecycle can hand authorization to WooCommerce and the [financial operations module](payment-operations.md) in the same order as today.

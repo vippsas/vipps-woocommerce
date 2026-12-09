@@ -29,7 +29,7 @@ Give code used by both gateways an explicit shared home and interface. Wallet an
 
 ## Verify each step
 
-- For the checkout directory move, verify that the wallet and card integrations still register and their script URLs resolve. Check that Recurring still resolves the same handle after the physical path changes.
+- For the checkout directory move, verify that the wallet and card integrations still register and their script URLs resolve. Check the card logo URL, the ordinary WooCommerce redirect for card, and Recurring’s handle after the physical path changes.
 - For the controller split, use the shared job's smoke checks. Verify that WooCommerce's redirect is cleared for an active widget attempt and that checkout submits only once.
 - The module README should let someone find the relevant checkout implementation without first reading either gateway's payment lifecycle.
 
