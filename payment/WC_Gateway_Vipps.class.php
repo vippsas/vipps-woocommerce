@@ -1956,6 +1956,19 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                     $this->log(sprintf(__('Retry-branch: error getting payment details from %1$s for order id %2$s:','woo-vipps'), $this->get_payment_method_name(), $order->get_id()) . "\n" . $e->getMessage(), 'error');
                 }
 
+                if (in_array($vipps_status, ['authorized', 'complete'], true)) {
+                    // Keep the original return link valid while the shopper recovers this payment.
+                    $limited_session = $this->generate_authtoken();
+                    $order->update_meta_data('_vipps_recovery_session', wp_hash_password($limited_session));
+                    if ($order->has_status('failed')) {
+                        $order->set_status('pending');
+                    }
+                    $order->save();
+
+                    $returnurl = add_query_arg(['ls' => $limited_session, 'id' => $order_id], $Vipps->payment_return_url());
+                    return ['result' => 'success', 'redirect' => $returnurl, 'vippsMerchantReturnUrl' => $returnurl];
+                }
+
                 // Do we have an active session we can redirect to? LP 2026-02-27
                 if ($vipps_session_open && $oldurl) {
                     $order->add_order_note(sprintf(__('%1$s payment restarted','woo-vipps'), $this->get_payment_method_name()));
@@ -2031,6 +2044,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
                 $order->update_meta_data('_vipps_status','INITIATE'); // INITIATE right now
                 $order->delete_meta_data('_vipps_attempt_finalized'); // This is no longer true, so set it to nothing
+                $order->delete_meta_data('_vipps_recovery_session');
 
                 $name = $this->get_payment_method_name();
                 $order->add_order_note(sprintf(__('%1$s payment initiated','woo-vipps'), $name));

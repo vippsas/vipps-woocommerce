@@ -2187,6 +2187,7 @@ else:
             // -- or the same thing for Checkout. Also, the NHG code should not be running, and there is a filter, too. IOK 2023-08-04
             $this->maybe_log_in_user($order);
             $order->delete_meta_data('_vipps_limited_session');
+            $order->delete_meta_data('_vipps_recovery_session');
             $order->save();
 
             // Now if this was express checkout and we are a guest, ensure we have the correct email in the session->customer array IOK 2023-07-17
@@ -5137,7 +5138,10 @@ else:
 
         // if we came here with no session, check to see if we are allowed to do stuff with the order.
         if ($order) {
-            if (!$order->get_meta('_vipps_limited_session') || (!wp_check_password($limited_session, $order->get_meta('_vipps_limited_session')))) {
+            $original = $order->get_meta('_vipps_limited_session');
+            $recovery = $order->get_meta('_vipps_recovery_session');
+            if (!(($original && wp_check_password($limited_session, $original)) ||
+                  ($recovery && wp_check_password($limited_session, $recovery)))) {
                 $this->log("Wrong order session id on Vipps payment return url", 'error');
                 $order = null; $orderid=0;
             } else {
