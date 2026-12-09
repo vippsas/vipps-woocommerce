@@ -3824,7 +3824,7 @@ else:
             $finalized = $o->get_meta('_vipps_attempt_finalized');
             if ($finalized) {
                 $this->log(sprintf(__("Order %2\$d is 'pending' but it was marked as finalized at %3\$s  - this means that the order has been erroneously set to 'pending' after completion or cancellation. Will not process further, please check status of order at %1\$s and set to correct status in WooCommerce", 'woo-vipps'), $this->get_payment_method_name(), $o->get_id(), date('Y-m-d H:i:s', $finalized)), 'debug');
-                return;
+                continue;
             }
             $this->check_status_of_pending_order($o, false);
         }
