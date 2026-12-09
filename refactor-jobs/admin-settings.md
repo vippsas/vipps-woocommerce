@@ -6,7 +6,7 @@ The PHP settings bridge and generated React bundle are in `payment/admin/setting
 
 ## After
 
-`payment/admin/settings/` is the starting point for the UI, PHP bridge, and option read and save contract. Put the app source and build next to the runtime bundle when that move is practical. The README maps settings screens and save actions to the option definitions, validations, and generated assets. Keep gateway option semantics and credential routing stable while moving the UI. A cross-plugin merchant configuration redesign remains a separate decision. [Merchant configuration follow-up](api.md#merchant-configuration-follow-up)
+`payment/admin/settings/` is the starting point for the UI and PHP bridge to the WooCommerce save path. Put the app source and build next to the runtime bundle when that move is practical. The README maps settings screens and save actions to the option definitions, validations, and generated assets. [Runtime settings](payment-settings.md) owns payment defaults, validation rules, and migrations. Keep gateway option semantics and credential routing stable while moving the UI. [Merchant configuration follow-up](api.md#merchant-configuration-follow-up)
 
 ## Verify
 
