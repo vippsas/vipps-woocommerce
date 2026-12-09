@@ -1,6 +1,6 @@
 # Payment refactor plan
 
-Working draft for discussion. The first shared script registration change is in progress on this branch. The module layout below is the target.
+Working draft for discussion. The module layout below describes the planned changes.
 
 ## Outcome and scope
 
