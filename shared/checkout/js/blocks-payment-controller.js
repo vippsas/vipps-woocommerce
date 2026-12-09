@@ -67,8 +67,8 @@ function getPaymentMethodMessage(message) {
 }
 
 /**
- * Remember an order handoff across navigation. Refresh a restored checkout at most
- * once per path so Back/app-return does not expose a stale cart or order form.
+ * Remember an order handoff across navigation. Refresh a checkout restored from
+ * browser history at most once per path to clear stale cart or order state. CDX
  */
 function createVippsCheckoutHandoff() {
         const maxAgeMs = 30 * 60 * 1000;

@@ -77,9 +77,7 @@ Missing payment URLs return a retryable checkout error; checkout failures
 reject the waiting resolver. If the SDK is unavailable at handoff, the controller
 uses full-page navigation directly.
 
-A session-storage handoff marker refreshes stale checkout pages on history restore.
-A per-path guard prevents repeated reloads. This is
-separate from payment confirmation; order metadata in the marker is optional.
+A session-storage handoff marker lets the Blocks controller refresh a checkout page restored from browser history. A per-path guard prevents repeated reloads. A fresh page load clears the marker. Tab switches leave the active checkout page in place. Order metadata in the marker is optional.
 
 ## Express Vipps (`vippsexpress`)
 
@@ -87,7 +85,7 @@ separate from payment confirmation; order metadata in the marker is optional.
 the express button, calls the express session endpoint, and supplies its URL
 directly to the SDK. Although registration maps `paymentMethodId` to `vipps`,
 this express flow does not use the standard button's pending Store API promise.
-Its confirmation dialog and handoff recovery remain in the shared script.
+Its confirmation dialog and history-restoration helper remain in the shared checkout runtime.
 
 ## Classic shortcode checkout
 

@@ -33,6 +33,10 @@ Give code used by both gateways an explicit shared home and interface. Wallet an
 - For the controller split, use the shared job's smoke checks. Verify that WooCommerce's redirect is cleared for an active widget attempt and that checkout submits only once.
 - The module README should let someone find the relevant checkout implementation without first reading either gateway's payment lifecycle.
 
-## Deferred handoff research
+## Handoff smoke checks
 
-Preserve the current reload and SDK handoff behavior throughout this job. Revisit it much later as a separate investigation. Its purpose is to clear stale payment dialogs and avoid restarting a payment when a shopper returns from the app in another browser page and later revisits the original page. The open question is whether switching tabs during an active payment can reload the original page, lose the payment context, and interfere with return to store. Compare Blocks, classic, pay-for-order, and Express independently when that work resumes. [Existing handoff description](../payment/Blocks/Payment/README.md#sdk-lifecycle-and-recovery)
+- Switch tabs while a wallet or Recurring widget is active. The checkout page should stay loaded and retain the current attempt.
+- Return from the app and revisit the original checkout through browser history. When a handoff marker calls for a refresh, the Blocks and Express history guards allow one refresh per path. Compare classic and pay-for-order separately because they have their own restored-page checks.
+- Retry a WooCommerce order that Vipps has already authorized or paid. Check that checkout follows the merchant return URL and recovers the existing payment. [Checkout behavior](../payment/Blocks/Payment/README.md#sdk-lifecycle-and-recovery)
+
+Keep the SDK backdrop focus guard for now. Review whether the current SDK still needs it during the later investigation of app-return and stale-page behavior.

@@ -41,10 +41,10 @@ The gateway's current MSN comes from the configured live MSN or the test MSN whe
 
 ## Checkout integration follow-up
 
-The [shared checkout job](refactor-jobs/shared-checkout.md) covers the shared asset contract and SDK extraction. The [checkout integration job](refactor-jobs/checkout-integration.md) covers `payment/checkout/`, and the [editor-blocks job](refactor-jobs/editor-blocks.md) covers block registration, sources, build, and `dist/` in `payment/blocks/`. The tab-switch investigation is deferred well beyond these moves.
+The [shared checkout job](refactor-jobs/shared-checkout.md) covers the shared asset contract and SDK extraction. The [checkout integration job](refactor-jobs/checkout-integration.md) covers `payment/checkout/` and records the handoff smoke checks. The [editor-blocks job](refactor-jobs/editor-blocks.md) covers block registration, sources, build, and `dist/` in `payment/blocks/`.
 
 - The wallet and Recurring Blocks adapters request the controller through `VippsCheckoutAssets::register_blocks_payment_controller()`. Recurring's Blocks adapter now depends on the shared handle. It can load without the wallet entry script. [Shared checkout module](shared/checkout/README.md) · [Recurring Blocks adapter](recurring/includes/wc-vipps-recurring-blocks-support.php#L51)
-- Preserve the current SDK handoff during the extraction. Master removed the focus and visibility reload listeners from the Blocks and Express handoff helpers. History restoration still uses a handoff marker. Revisit app return and stale pages as a separate investigation. [Blocks controller](shared/checkout/js/blocks-payment-controller.js) · [Shared runtime handoff](shared/checkout/js/checkout-runtime.js#L412) · [Classic and pay-for-order README](payment/Blocks/Payment/README.md)
+- Master removed the focus and visibility reload listeners from the Blocks and Express handoff helpers. Keep the SDK backdrop focus guard in the shared runtime because focus shifts may affect the dialog separately. Review whether the current SDK still needs the guard in the later handoff investigation. History restoration still uses a handoff marker. [Handoff smoke checks](refactor-jobs/checkout-integration.md#handoff-smoke-checks) · [Shared runtime](shared/checkout/js/checkout-runtime.js)
 
 ## Payment module boundaries
 

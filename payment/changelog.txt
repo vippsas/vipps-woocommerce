@@ -1,4 +1,7 @@
 == Changelog ==
+= Unreleased version 7.0.0 =
+Separate shared checkout configuration, controllers, and Widget SDK helpers from one-time Express checkout.
+
 = 2026-12-10 version 6.4.8 =
 Remove edge case where a completed order could be re-started and stop payment pages from being erroneously reloaded
 t

@@ -14,7 +14,7 @@ Both Blocks adapters register the payment script, and Recurring resolves a path 
 
 ## Verify
 
-Before and after the initial registration change, request Blocks handles before `wp_enqueue_scripts` with wallet only, Recurring only, and both enabled. Verify that each dependency resolves. For the controller and helper extractions, smoke-test one-time-only, recurring-only, and both enabled. Check that method registration stays distinct and there is one SDK host when both run. Preserve reload and handoff behavior. The tab-switch investigation remains deferred.
+Before and after the initial registration change, request Blocks handles before `wp_enqueue_scripts` with wallet only, Recurring only, and both enabled. Verify that each dependency resolves. For the controller and helper extractions, smoke-test one-time-only, recurring-only, and both enabled. Check that method registration stays distinct and there is one SDK host when both run. Use the [handoff smoke checks](checkout-integration.md#handoff-smoke-checks) to verify the behavior merged from master.
 
 ## Blocks extraction status
 

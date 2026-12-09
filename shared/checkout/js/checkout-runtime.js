@@ -85,11 +85,7 @@
         window.__vippsWidgetHostStarted = true;
     }
 
-    /**
-     * Keep pointer interaction with the SDK backdrop inside the modal. The SDK
-     * suppresses the final click, but focus normally changes on pointerdown or
-     * mousedown; that would make the merchant window appear to have been revisited.
-     */
+    // Keep backdrop interactions from shifting focus while the SDK dialog is open. CDX
     function preventVippsBackdropFocus(event) {
         const target = event.target;
         if (
@@ -270,7 +266,7 @@
  * script tags rather than JavaScript modules.
  */
 (() => {
-    /** Track a payment handoff so a page revisited after an app switch is refreshed. */
+    /** Track a payment handoff so a checkout page restored from history can refresh. CDX */
     function createVippsPaymentHandoff(options = {}) {
         const storageKey = options.storageKey || "vippsPaymentHandoff";
         const maxAgeMs = options.maxAgeMs || 30 * 60 * 1000;

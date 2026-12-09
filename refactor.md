@@ -83,7 +83,7 @@ The cutoff guard can ship independently of the other refactor slices. Reconsider
 
 ### Checkout handoff and module documentation
 
-Preserve the current handoff during the extraction. The tab-switch and stale-page investigation is deferred to a later project. The [checkout job](refactor-jobs/checkout-integration.md#deferred-handoff-research) records the intended behavior and the open question.
+Preserve the handoff behavior merged from master. The [checkout job](refactor-jobs/checkout-integration.md#handoff-smoke-checks) covers tab switches, browser-history restoration, and recovery of an existing payment.
 
 Give each extracted module a colocated README. A maintainer should be able to begin there and find the module's responsibilities, PHP and JavaScript entry points, caller-facing hooks and assets, relevant persisted state, and build and verification steps. Describe timing or compatibility constraints that are easy to miss, and link to adjacent modules where their behavior matters. Keep the repository map short and link to these READMEs for detail.
 
