@@ -4964,3 +4964,19 @@ msgstr ""
 msgctxt "block title"
 msgid "Vipps MobilePay On-Site Messaging Badge"
 msgstr ""
+
+#: recurring/includes/admin/vipps-recurring-settings.php:215
+msgid "Automatically capture payments"
+msgstr ""
+
+#: recurring/includes/admin/vipps-recurring-settings.php:216
+msgid "Automatically capture reserved payments before the reservations expire."
+msgstr ""
+
+#: recurring/includes/wc-gateway-vipps-recurring.php:810
+msgid "Payment was automatically captured before the reservation expired."
+msgstr ""
+
+#: recurring/includes/admin/vipps-recurring-settings.php:18
+msgid "Preselect this payment method at checkout when the cart contains a subscription."
+msgstr ""
