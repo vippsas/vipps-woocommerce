@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { gettext, isFieldVisibleForBrand } from '../lib/wp-data';
+import { gettext, isVippsBlue, isFieldVisible } from '../lib/wp-data';
 import { useHash } from '../hooks/use-hash';
 import { expressPlacements, useWP } from '../wp-options-provider';
 import { WPButton, WPForm } from './form-elements';
@@ -7,6 +7,8 @@ import { NotificationBanner, NotificationBannerProps } from './notification-bann
 import { OptionsFormField } from './options-form-field';
 import { SettingsTab, Tabs } from './tabs';
 import { Collapsible } from './collapsible';
+
+const orderStatusKeys = ['default_reserved_charge_status', 'default_renewal_status', 'transition_renewals_to_completed'];
 
 /** The Login/Payment settings shell, fed by this gateway's own field definitions. */
 export function AdminSettings(): JSX.Element {
@@ -17,9 +19,8 @@ export function AdminSettings(): JSX.Element {
   const [expressPlacementOpen, setExpressPlacementOpen] = useState(false);
   const saving = useRef(false);
   const notice = useRef<HTMLDivElement>(null);
-  // The brand option updates in provider state as soon as its select changes.
-  const brand = values.brand === 'mobilepay' ? 'mobilepay' : 'vipps';
-  const brandClass = brand === 'mobilepay' ? 'MobilePay' : 'Vipps';
+  const useBlue = isVippsBlue(settings.branding.merged, values);
+
   // Match Payment and Login: keep the enable switch and API keys available
   // while the gateway is disabled, and reveal the other tabs immediately
   // when an administrator turns it back on.
@@ -27,14 +28,16 @@ export function AdminSettings(): JSX.Element {
   const visibleSections = settings.sections.filter((section) => gatewayEnabled || ['general', 'keys'].includes(section.id));
   const tabs: SettingsTab[] = visibleSections.map((section) => ({ id: section.id, title: section.title, fields: Object.keys(section.fields) }));
   const selected = visibleSections.find((section) => section.id === activeTab) ?? visibleSections[0];
-  // Brand-specific fields only affect presentation. Keep their values in the
-  // provider so switching brands or saving does not discard earlier choices.
-  const visibleFields = Object.entries(selected.fields).filter(([key, field]) =>
+
+  // Keep the capture preference when the field is hidden.
+  const visibleFields = Object.entries(selected.fields).filter(([key]) =>
     (gatewayEnabled || selected.id !== 'general' || key === 'enabled') &&
-    isFieldVisibleForBrand(field, brand)
+    isFieldVisible(key, settings.branding.merged, values)
   );
+
   const productionKeys = visibleFields.filter(([key]) => !key.startsWith('test_'));
   const testKeys = visibleFields.filter(([key]) => key.startsWith('test_'));
+  const orderStatusFields = selected.id === 'general' ? visibleFields.filter(([key]) => orderStatusKeys.includes(key)) : [];
   const expressAdvanced = ['express_include_cart', 'express_terms', 'express_cleanup_abandoned_orders'];
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
@@ -61,8 +64,8 @@ export function AdminSettings(): JSX.Element {
     }
   }
 
-  return <div className={`vipps-settings-shell ${brandClass}`}>
-    <header className="vipps-settings-header"><h1>Vipps MobilePay</h1><p className="vipps-recurring-subtitle">{gettext('page_title')}</p></header>
+  return <div className={`vipps-settings-shell${useBlue ? ' Blue' : ''}`}>
+    <header className="vipps-settings-header"><h1>{settings.branding.company_name}</h1><p className="vipps-recurring-subtitle">{gettext('page_title')}</p></header>
     {banner && <div className="vipps-settings-notices" role="status" tabIndex={-1} ref={notice}>
       <NotificationBanner {...banner} />
     </div>}
@@ -116,7 +119,17 @@ export function AdminSettings(): JSX.Element {
                 </Collapsible>
               </>}
             </fieldset> : <fieldset className="vipps-recurring-fields">
-              {visibleFields.map(([key, field]) => <OptionsFormField key={key} name={key} field={field} />)}
+              {visibleFields.map(([key, field]) => {
+                if (key === orderStatusFields[0]?.[0]) {
+                  return <Collapsible key={key} title={gettext('order_status_section')}>
+                    {orderStatusFields.map(([statusKey, statusField]) => <OptionsFormField key={statusKey} name={statusKey} field={statusField} />)}
+                  </Collapsible>;
+                }
+
+                if (orderStatusFields.some(([statusKey]) => statusKey === key)) return null;
+
+				return <OptionsFormField key={key} name={key} field={field} />;
+              })}
             </fieldset>}
           </section>
           <div className="vipps-mobilepay-react-save-section">

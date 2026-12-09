@@ -40,6 +40,7 @@ class Vipps {
     /* Rest api consts. LP 2026-03-30 */
     private const REST_NAMESPACE_BASE = 'woo-vipps';
     private const REST_CURRENT_VERSION = 'v1'; // don't use this directly, use methods get_rest_namespace() and get_rest_url(). LP 2026-04-22
+    private const COUNTRY_BY_CURRENCY = ['NOK' => 'NO', 'SEK' => 'SE', 'EUR' => 'FI', 'DKK' => 'DK'];
 
     private static $instance = null;
 
@@ -2267,6 +2268,24 @@ else:
            $this->country = $this->gateway()->get_option('country');
         }
         return $this->country;
+    }
+
+    // Used to infer a country when migrating existing gateway settings.
+    public static function country_from_currency(string $currency): ?string {
+        return self::COUNTRY_BY_CURRENCY[$currency] ?? null;
+    }
+
+    public static function is_supported_country($country): bool {
+        return in_array($country, self::COUNTRY_BY_CURRENCY, true);
+    }
+
+    public static function country_options(): array {
+        return [
+            'NO' => __('Norway', 'woo-vipps'),
+            'SE' => __('Sweden', 'woo-vipps'),
+            'FI' => __('Finland', 'woo-vipps'),
+            'DK' => __('Denmark', 'woo-vipps'),
+        ];
     }
 
     // After the merger with MobilePay, the combined logo, then after the brand merge, either an orange or blue smily. IOK 2026-11-19

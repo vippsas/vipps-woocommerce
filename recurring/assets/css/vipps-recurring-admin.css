@@ -13,11 +13,11 @@
 	min-height: 56px;
 }
 
-.notice-vipps-recurring.vipps {
+.notice-vipps-recurring.orange {
 	border-left-color: #fe5b24;
 }
 
-.notice-vipps-recurring.mobilepay {
+.notice-vipps-recurring.blue {
 	border-left-color: #5A78FF;
 }
 
@@ -45,14 +45,20 @@
 	color: #fff;
 }
 
-.capture-payment-button.vipps, .capture-payment-button.vipps:hover {
+.capture-payment-button.orange, .capture-payment-button.orange:hover {
 	background-color: #ff5b24;
 	border-color: #ff5b24;
 	color: #ffffff;
 }
 
-.capture-payment-button.mobilepay, .capture-payment-button.mobilepay:hover {
+.capture-payment-button.blue, .capture-payment-button.blue:hover {
 	background-color: #5A78FF;
 	border-color: #5A78FF;
 	color: #ffffff;
+}
+
+/* Keep the checkbox in the form so hidden settings retain their values. */
+.form-table:not(:has(#woocommerce_vipps_recurring_country option:is([value="DK"], [value="FI"]):checked)) tr:has([data-vipps-capture-by="country"]),
+.form-table:not(:has(#woocommerce_vipps_recurring_brand option[value="mobilepay"]:checked)) tr:has([data-vipps-capture-by="payment-method"]) {
+	display: none;
 }

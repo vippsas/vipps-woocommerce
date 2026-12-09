@@ -1,5 +1,5 @@
 import { PropsWithChildren, createContext, useContext, useEffect, useState } from 'react';
-import { initialSettings, SettingsData, gettext, isFieldVisibleForBrand } from './lib/wp-data';
+import { initialSettings, SettingsData, gettext, isFieldVisible } from './lib/wp-data';
 
 export const expressPlacements = [
   'express_cart_button',
@@ -48,13 +48,11 @@ export function WPOptionsProvider({ children }: PropsWithChildren): JSX.Element 
 
   async function submitChanges(): Promise<SettingsData> {
     // The PHP controller maps one gateway's field keys to WooCommerce post keys.
-    // Omit fields for the other brand; the controller preserves their stored
-    // values when it delegates this save to WooCommerce.
-    const brand = values.brand === 'mobilepay' ? 'mobilepay' : 'vipps';
+    // The controller preserves stored values for fields this screen hides.
     const editable = new Set(settings.sections.flatMap((section) =>
-      Object.entries(section.fields).filter(([, field]) => !field.disabled &&
-        isFieldVisibleForBrand(field, brand) &&
-        ['checkbox', 'text', 'password', 'number', 'select', 'page_dropdown'].includes(field.type))
+      Object.entries(section.fields).filter(([key, field]) => !field.disabled &&
+        isFieldVisible(key, settings.branding.merged, values) &&
+        ['checkbox', 'text', 'textarea', 'password', 'number', 'select', 'page_dropdown'].includes(field.type))
         .map(([key]) => key)
     ));
     const params = new URLSearchParams({ action: settings.action, nonce: settings.nonce });

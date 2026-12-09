@@ -118,14 +118,13 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		];
 
 		// Load the form fields.
+		$this->migrate_country_setting();
 		$this->init_form_fields();
 
 		// Load the settings.
 		$this->init_settings();
 
-		$this->brand                            = $this->get_option( 'brand' );
-		$this->title                            = $this->get_form_fields()['brand']['options'][ $this->brand ];
-		$this->description                      = str_replace( '{brand}', $this->title, $this->get_option( 'description' ) );
+		$this->init_branding();
 		$this->enabled                          = $this->get_option( 'enabled' );
 		$this->test_mode                        = $this->get_option( 'test_mode' ) === "yes";
 		$this->merchant_serial_number           = $this->get_option( 'merchant_serial_number' );
@@ -145,9 +144,6 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		if ( $this->test_mode ) {
 			$this->merchant_serial_number = $this->get_option( 'test_merchant_serial_number' );
 		}
-
-		// translators: %s: brand name, Vipps or MobilePay
-		$this->order_button_text = sprintf( __( 'Pay with %s', 'woo-vipps' ), $this->title );
 
 		$this->api = new WC_Vipps_Recurring_Api( $this );
 
@@ -804,15 +800,12 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 			return 'SUCCESS';
 		}
 
-		$is_mobilepay_auto_capture = $this->brand === WC_Vipps_Recurring_Helper::BRAND_MOBILEPAY && $this->auto_capture_mobilepay;
-
-		// MobilePay auto-releases and refunds reservations after 7 days, so we capture eagerly when configured.
-		if ( $is_mobilepay_auto_capture ) {
+		if ( $this->should_auto_capture_reserved_charge() ) {
 			// maybe_capture_payment re-fetches the order, so persist META_CHARGE_ID and META_LATEST_API_STATUS first.
 			$this->save_charge_check_order( $order );
 
 			if ( $this->maybe_capture_payment( $order_id ) ) {
-				$order->add_order_note( __( 'MobilePay payments are automatically captured to prevent the payment reservation from automatically getting cancelled after 7 days.', 'woo-vipps' ) );
+				$order->add_order_note( __( 'Payment was automatically captured before the reservation expired.', 'woo-vipps' ) );
 
 				return 'SUCCESS';
 			}
@@ -2514,7 +2507,7 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		return apply_filters(
 			'wc_vipps_recurring_payment_icons',
 			[
-				'vippsmobilepay' => '<img src="' . WC_VIPPS_RECURRING_PLUGIN_URL . '/assets/images/' . $this->brand . '-mark.svg" class="vipps-recurring-icon" alt="' . $this->title . '" />',
+				'vippsmobilepay' => '<img src="' . esc_url( $this->get_brand_image_url( 'mark' ) ) . '" class="vipps-recurring-icon" alt="' . esc_attr( $this->title ) . '" />',
 			]
 		);
 	}
@@ -2589,6 +2582,9 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 	 */
 	public function init_settings() {
 		parent::init_settings();
+		if ( isset( $this->settings['country'] ) && ! Vipps::is_supported_country( $this->settings['country'] ) ) {
+			$this->settings['country'] = '';
+		}
 
 		// Split the former no/all/some setting without enabling new placements.
 		// WooCommerce persists these normalized values on the next settings save.
@@ -2605,6 +2601,75 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		}
 	}
 
+	private function migrate_country_setting(): void {
+		$settings = get_option( $this->get_option_key(), [] );
+		if ( ! is_array( $settings ) || Vipps::is_supported_country( $settings['country'] ?? null ) ) {
+			return;
+		}
+		if ( empty( $settings['brand'] ) && empty( $settings['merchant_serial_number'] ) && empty( $settings['test_merchant_serial_number'] ) ) {
+			return;
+		}
+		$country = Vipps::country_from_currency( get_woocommerce_currency() );
+		if ( $country !== null ) {
+			$settings['country'] = $country;
+			update_option( $this->get_option_key(), $settings );
+		}
+	}
+
+	public function get_country(): string {
+		$country = $this->get_option( 'country' );
+		return Vipps::is_supported_country( $country ) ? $country : '';
+	}
+
+	public function uses_blue_branding(): bool {
+		return $this->is_danish_or_finnish_market( $this->get_country(), $this->brand );
+	}
+
+	private function is_danish_or_finnish_market( $country, $brand ): bool {
+		return Vipps::$brand_merged
+			? in_array( $country, [ 'DK', 'FI' ], true )
+			: $brand === WC_Vipps_Recurring_Helper::BRAND_MOBILEPAY;
+	}
+
+	public function get_brand_image_url( string $variant ): string {
+		if ( Vipps::$brand_merged ) {
+			$blue = $this->uses_blue_branding();
+
+			$asset = match ( $variant ) {
+				'mark' => $blue ? 'Vipps_Pay_Mark_Small_blue.svg' : 'vipps-mark.svg',
+				'mark-icon' => $blue ? 'Vipps_symbol_DK-FI_blue_RGB.svg' : 'vipps-smile-orange.png',
+				'logo', 'logo-black' => $blue ? 'Vipps_logo_DK-FI_blue_RGB.svg' : 'vipps-rgb-orange-pos.svg',
+				default => null,
+			};
+
+			if ( $asset !== null ) {
+				return plugins_url( 'img/' . $asset, WC_VIPPS_PAYMENT_MAIN_FILE );
+			}
+		}
+
+		return plugins_url( 'assets/images/' . $this->brand . '-' . $variant . '.svg', WC_VIPPS_RECURRING_MAIN_FILE );
+	}
+
+	private function init_branding(): void {
+		$brands = $this->get_form_fields()['brand']['options'] ?? [];
+		$brand = Vipps::$brand_merged ? WC_Vipps_Recurring_Helper::BRAND_VIPPS : $this->get_option( 'brand' );
+
+		if ( ! Vipps::$brand_merged && ( ! is_string( $brand ) || ! isset( $brands[ $brand ] ) ) ) {
+			$brand = $this->detect_default_brand();
+		}
+
+		$this->brand = $brand;
+		$this->title = $brands[ $this->brand ] ?? 'Vipps';
+		$this->description = str_replace( '{brand}', $this->title, $this->get_option( 'description' ) );
+
+		// translators: %s: brand name, Vipps or MobilePay.
+		$this->order_button_text = sprintf( __( 'Pay with %s', 'woo-vipps' ), $this->title );
+	}
+
+	private function should_auto_capture_reserved_charge(): bool {
+		return $this->auto_capture_mobilepay && $this->is_danish_or_finnish_market( $this->get_country(), $this->brand );
+	}
+
 	/**
 	 * Initialise Gateway Settings Form Fields
 	 */
@@ -2612,7 +2677,14 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		$this->form_fields = require( __DIR__ . '/admin/vipps-recurring-settings.php' );
 
 		// Set some options and default values
-		$this->form_fields['brand']['default'] = $this->detect_default_brand();
+		$base_country = ( new WC_Countries() )->get_base_country();
+		$this->form_fields['country']['default'] = Vipps::is_supported_country( $base_country ) ? $base_country : '';
+
+		if ( Vipps::$brand_merged ) {
+			unset( $this->form_fields['brand'] );
+		} else {
+			$this->form_fields['brand']['default'] = $this->detect_default_brand();
+		}
 
 		$this->form_fields['order_prefix']['default'] = WC_Vipps_Recurring::get_instance()->generate_order_prefix();
 
@@ -2649,7 +2721,38 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		return preg_replace( '![^a-zA-Z0-9\-]!', '', $value );
 	}
 
+	public function validate_country_field( $key, $value ): string {
+		if ( $value === null || $value === '' ) {
+			return $this->get_country();
+		}
+
+		if ( Vipps::is_supported_country( $value ) ) {
+			return $value;
+		}
+
+		throw new Exception( __( 'Select a supported country for recurring payments.', 'woo-vipps' ) );
+	}
+
+	public function validate_auto_capture_mobilepay_field( $key, $value ): string {
+		$post_data = $this->get_post_data();
+		$country = $post_data[ $this->get_field_key( 'country' ) ] ?? null;
+		$brand = $post_data[ $this->get_field_key( 'brand' ) ] ?? $this->brand;
+		if ( ! Vipps::is_supported_country( $country ) ) {
+			$country = $this->get_country();
+		}
+		return $this->is_danish_or_finnish_market( $country, $brand )
+			? $this->validate_checkbox_field( $key, $value )
+			: $this->get_option( $key );
+	}
+
 	public function detect_default_brand(): string {
+		if ( Vipps::$brand_merged ) {
+			return WC_Vipps_Recurring_Helper::BRAND_VIPPS;
+		}
+		$country = $this->get_country();
+		if ( $country !== '' ) {
+			return strtolower( Vipps::instance()->gateway()->detect_default_payment_method_from_country( $country ) );
+		}
 		$locale         = get_locale();
 		$store_location = wc_get_base_location();
 		$store_country  = $store_location['country'] ?? '';
@@ -2688,6 +2791,8 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		delete_transient( '_vipps_keyset' ); // Same transient as for the payment api IOK 2024-12-03
 
 		$this->init_form_fields();
+		$this->init_branding();
+		$this->auto_capture_mobilepay = $this->get_option( 'auto_capture_mobilepay' ) === 'yes';
 
 		if ( $this->get_option( 'enabled' ) === "yes" ) {
 			// The settings were just saved, so the MSN may have changed. A fresh token is fetched before we register
@@ -3597,7 +3702,7 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		try {
 			if ( $checkout ) {
 				$order->update_meta_data( WC_Vipps_Recurring_Helper::META_ORDER_IS_CHECKOUT, 1 );
-				$order->set_payment_method_title( 'Vipps/MobilePay Recurring Checkout' );
+				$order->set_payment_method_title( Vipps::$brand_merged ? __( 'Vipps Recurring Checkout', 'woo-vipps' ) : 'Vipps/MobilePay Recurring Checkout' );
 			}
 			// Express keeps the gateway title from set_payment_method(): it is a shop-side
 			// Recurring agreement, not the Vipps MobilePay Express Checkout product.

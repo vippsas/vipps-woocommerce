@@ -1,0 +1,14 @@
+body[data-vipps-recurring-color] {
+	--vipps-recurring-spinner-color: rgba(254, 90, 36, 0.97);
+}
+
+body[data-vipps-recurring-color="blue"] {
+	--vipps-recurring-spinner-color: rgba(90, 120, 255, 0.97);
+}
+
+/* Classic checkout and Checkout Blocks both expose the selected gateway on a radio input. */
+body[data-vipps-recurring-color]:has(input[type="radio"][value="vipps_recurring"]:checked) .vippsspinner,
+body[data-vipps-recurring-color].vipps-recurring-express-busy .vippsspinner,
+body[data-vipps-recurring-color] .vipps-recurring-express-redirecting .vippsspinner {
+	--oncolor: var(--vipps-recurring-spinner-color);
+}

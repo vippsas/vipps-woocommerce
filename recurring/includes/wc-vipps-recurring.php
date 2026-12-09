@@ -3,6 +3,8 @@
 defined( 'ABSPATH' ) || exit;
 
 class WC_Vipps_Recurring {
+	private const DEFAULT_PAYMENT_METHOD_SESSION_KEY = 'vipps_recurring_default_payment_method';
+
 	/**
 	 * The reference the *Singleton* instance of this class
 	 */
@@ -134,6 +136,8 @@ class WC_Vipps_Recurring {
 		$this->notices = WC_Vipps_Recurring_Admin_Notices::get_instance( WC_VIPPS_RECURRING_MAIN_FILE );
 
 		add_action( 'wp_enqueue_scripts', [ $this, 'wp_enqueue_scripts' ] );
+		add_action( 'template_redirect', [ $this, 'maybe_set_default_payment_method' ] );
+		add_action( 'woocommerce_cart_updated', [ $this, 'clear_default_payment_method' ], 5 );
 
 		add_filter( 'plugin_action_links_' . plugin_basename( WC_VIPPS_MAIN_FILE ), [
 			$this,
@@ -386,12 +390,12 @@ class WC_Vipps_Recurring {
 	 * Inject admin ahead
 	 */
 	public function admin_head() {
-		$icon = plugins_url( 'assets/images/' . $this->gateway()->brand . '-mark-icon.svg', WC_VIPPS_RECURRING_MAIN_FILE );
+		$icon = $this->gateway()->get_brand_image_url( 'mark-icon' );
 
 		?>
 		<style>
 			#woocommerce-product-data ul.wc-tabs li.wc_vipps_recurring_options a:before {
-				background-image: url( <?php echo $icon ?> );
+				background-image: url( '<?php echo esc_url( $icon ); ?>' );
 			}
 		</style>
 		<?php
@@ -416,6 +420,45 @@ class WC_Vipps_Recurring {
 		}
 
 		return $methods;
+	}
+
+	public function maybe_set_default_payment_method(): void {
+		$session = WC()->session;
+		if ( ! is_checkout() || is_checkout_pay_page() || is_order_received_page()
+		     || ! $session || ! WC()->cart || ! class_exists( 'WC_Subscriptions_Cart' )
+		     || ! WC_Subscriptions_Cart::cart_contains_subscription()
+		     || wcs_cart_contains_switches() || wcs_cart_contains_failed_renewal_order_payment() !== false ) {
+			return;
+		}
+
+		$gateway = $this->gateway();
+		if ( $gateway->get_option( 'default_payment_method' ) !== 'yes' ) {
+			return;
+		}
+
+		$available = WC()->payment_gateways()->get_available_payment_gateways();
+		$chosen = (string) $session->get( 'chosen_payment_method' );
+		if ( ! isset( $available[ $gateway->id ] ) || isset( $available['kco'] ) || isset( $available[ $chosen ] ) ) {
+			return;
+		}
+
+		$session->set( 'chosen_payment_method', $gateway->id );
+		$session->set( self::DEFAULT_PAYMENT_METHOD_SESSION_KEY, true );
+	}
+
+	/** Clear our checkout default before the one-time gateway sets its default for a regular cart. */
+	public function clear_default_payment_method(): void {
+		$session = WC()->session;
+		if ( ! $session || ! $session->get( self::DEFAULT_PAYMENT_METHOD_SESSION_KEY ) || ! WC()->cart
+		     || ! class_exists( 'WC_Subscriptions_Cart' ) || WC_Subscriptions_Cart::cart_contains_subscription()
+		     || wcs_cart_contains_renewal() ) {
+			return;
+		}
+
+		if ( $session->get( 'chosen_payment_method' ) === 'vipps_recurring' ) {
+			$session->__unset( 'chosen_payment_method' );
+		}
+		$session->__unset( self::DEFAULT_PAYMENT_METHOD_SESSION_KEY );
 	}
 
 	/**
@@ -692,9 +735,10 @@ class WC_Vipps_Recurring {
 		$is_captured = WC_Vipps_Recurring_Helper::is_charge_captured_for_order( $order );
 
 		if ( $show_capture_button && ! $is_captured ) {
-			$logo = plugins_url( 'assets/images/' . $this->gateway()->brand . '-logo-white.svg', WC_VIPPS_RECURRING_MAIN_FILE );
+			$logo = $this->gateway()->get_brand_image_url( 'logo-white' );
+			$color = $this->gateway()->uses_blue_branding() ? 'blue' : 'orange';
 
-			print '<button type="button" data-order-id="' . $order->get_id() . '" data-action="capture_payment" class="button generate-items capture-payment-button ' . $this->gateway()->brand . '"><img border="0" style="display:inline;height:2ex;vertical-align:text-bottom" class="inline" alt="0" src="' . $logo . '"/> ' . __( 'Capture payment', 'woo-vipps' ) . '</button>';
+			print '<button type="button" data-order-id="' . $order->get_id() . '" data-action="capture_payment" class="button generate-items capture-payment-button ' . esc_attr( $this->gateway()->brand . ' ' . $color ) . '"><img border="0" style="display:inline;height:2ex;vertical-align:text-bottom" class="inline" alt="" src="' . esc_url( $logo ) . '"/> ' . __( 'Capture payment', 'woo-vipps' ) . '</button>';
 		}
 	}
 
@@ -985,7 +1029,7 @@ class WC_Vipps_Recurring {
 		}
 
 		wp_localize_script( 'woo-vipps-recurring', 'VippsMobilePaySettings', [
-			'logo'                => WC_VIPPS_RECURRING_PLUGIN_URL . '/assets/images/' . $this->gateway()->brand . '-logo.svg',
+			'logo'                => $this->gateway()->get_brand_image_url( 'logo' ),
 			'continueShoppingUrl' => $continue_shopping_url
 		] );
 

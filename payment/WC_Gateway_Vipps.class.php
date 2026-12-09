@@ -124,23 +124,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             return ob_get_clean();
     }
 
-    // Attempts to detect the current country based on the store's currency NT-2024-10-15
-    private function detect_country_from_currency() {
-        $currency = get_woocommerce_currency();
-        switch ($currency) {
-            case 'DKK':
-                return 'DK';
-            case 'NOK':
-                return 'NO';
-            case 'SEK':
-                return 'SE';
-            case 'EUR':
-                return 'FI';
-            default:
-                return null;
-        }
-    }
-
     // Various setting migrations. LP 2026-11-05
     private function maybe_migrate_settings() {
         $this->migrate_keyset_with_country_detection();
@@ -191,7 +174,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // Now we are only wanting to do this with people who have already configured the plugin. These will have at least this value set:
         if ($settings['payment_method_name'] ?? false) {
             // This assumes that EUR == FI which will be correct for all users reaching this branch IOK 2024-10-17
-            $detected_country = $this->detect_country_from_currency();
+            $detected_country = Vipps::country_from_currency(get_woocommerce_currency());
             // If we can't detect the country, there's nothing to migrate. "this cannot happen" etc. 
             if (!$detected_country) return;
 
@@ -1394,12 +1377,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 'title' => __('Country', 'woo-vipps'),
                 'label' => '',
                 'type' => 'select',
-                'options' => array(
-                    'NO' => __('Norway', 'woo-vipps'),
-                    'SE' => __('Sweden', 'woo-vipps'),
-                    'FI' => __('Finland', 'woo-vipps'),
-                    'DK' => __('Denmark', 'woo-vipps'),
-                ),
+                'options' => Vipps::country_options(),
                 'description' => __('The country of your merchant serial number. This will determine the appropriate payment method below.', 'woo-vipps'),
                 'default' => $country_code,
             ),
