@@ -291,6 +291,7 @@ class Vipps {
         add_action('wp_loaded', array($this, 'wp_register_scripts'));
         add_action('wp_enqueue_scripts', array($this, 'wp_enqueue_scripts'));
         add_action('wp_enqueue_scripts', array($this, 'enqueue_classic_checkout_scripts'), 20);
+        add_action('before_woocommerce_pay_form', array($this, 'print_order_pay_config'));
 
         // Remove the possibility of restarting failed orders etc. This will be fixed in the future. IOK 2023-05-26
         add_filter('woocommerce_my_account_my_orders_actions', array($this,'woocommerce_my_account_my_orders_actions'), 10, 2);
@@ -1330,20 +1331,21 @@ EOF;
                 true                                                                                                                                      
                 );        
 
-        if ( is_checkout_pay_page() ) {
-            $order = wc_get_order( absint( get_query_var( 'order-pay' ) ) );
-            wp_add_inline_script( 'vipps-classic-checkout', 'window.VippsOrderPayConfig = ' . wp_json_encode( array(
-                            'orderId'         => $order ? $order->get_id() : 0,
-                            'orderKey'        => $order ? $order->get_order_key() : '',
-                            'billingEmail'    => $order ? $order->get_billing_email() : '',
-                            'endpoint'        => $order ? rest_url( 'wc/store/v1/checkout/' . $order->get_id() ) : '',
-                            'nonce'           => wp_create_nonce( 'wc_store_api' ),
-                            'billingAddress'  => $order ? $order->get_address( 'billing' ) : array(),
-                            'shippingAddress' => $order ? $order->get_address( 'shipping' ) : array(),
-                            ) ) . ';', 'before' );
-        }
     }
 
+    // WooCommerce renders this hook after validating order access and any guest email verification.
+    public function print_order_pay_config ($order) {
+        $config = array(
+            'orderId'         => $order->get_id(),
+            'orderKey'        => $order->get_order_key(),
+            'billingEmail'    => $order->get_billing_email(),
+            'endpoint'        => rest_url('wc/store/v1/checkout/' . $order->get_id()),
+            'nonce'           => wp_create_nonce('wc_store_api'),
+            'billingAddress'  => $order->get_address('billing'),
+            'shippingAddress' => $order->get_address('shipping'),
+        );
+        wp_print_inline_script_tag('window.VippsOrderPayConfig = ' . wp_json_encode($config, JSON_HEX_TAG) . ';');
+    }
 
     public function add_shortcodes() {
         add_shortcode('woo_vipps_buy_now', array($this, 'buy_now_button_shortcode'));
