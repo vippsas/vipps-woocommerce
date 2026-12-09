@@ -198,12 +198,6 @@ function createVippsCheckoutHandoff() {
         }
 
         window.addEventListener('pageshow', handlePageshow);
-        window.addEventListener('focus', reloadOnceForStalePage);
-        document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') {
-                        reloadOnceForStalePage();
-                }
-        });
 
         return { mark, clear, reloadOnceForStalePage };
 }
@@ -469,6 +463,7 @@ function createVippsCheckoutController(setBusy) {
          * Release local state after completion, cancellation, or failure.
          */
         function clear() {
+                currentAttempt?.resolvePaymentUrl(null);
                 currentAttempt = null;
                 setBusy(false);
         }
@@ -553,6 +548,13 @@ const Content = (props) => {
 
                         if (!controller?.hasAttempt()) {
                                 return true;
+                        }
+
+                        const returnUrl = getVippsCheckoutPaymentDetails(data).vippsMerchantReturnUrl;
+                        if (returnUrl) {
+                                controller.clear();
+                                checkoutHandoff.clear();
+                                return { type: emitResponseRef.current.responseTypes.SUCCESS, redirectUrl: returnUrl };
                         }
 
 			if (!controller.resolve(data)) {
@@ -707,6 +709,10 @@ const VippsCheckoutPlaceOrderButton = (props) => {
                 }
 
                 controllerRef.current.open().catch((error) => {
+                        if (window.vipps?.InvalidTriggerUrlError &&
+                                error instanceof window.vipps.InvalidTriggerUrlError && error.url === null) {
+                                return;
+                        }
                         errorVippsCheckout('Widget SDK trigger open promise rejected.', error);
                         controllerRef.current.reject(error);
                 });

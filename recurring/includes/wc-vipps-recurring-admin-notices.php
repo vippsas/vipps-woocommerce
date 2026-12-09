@@ -77,13 +77,14 @@ class WC_Vipps_Recurring_Admin_Notices {
 
 				$gateway = WC_Vipps_Recurring::get_instance()->gateway();
 
-				$logo_url = $admin_notice->logo ?? 'assets/images/vipps-mobilepay-logo.png';
-				$logo     = plugins_url( $logo_url, $this->plugin_path );
-				$img_html = "<img src='$logo' alt=''>";
+				$logo = Vipps::$brand_merged && $admin_notice->logo === null
+					? $gateway->get_brand_image_url( 'logo' )
+					: plugins_url( $admin_notice->logo ?? 'assets/images/vipps-mobilepay-logo.png', $this->plugin_path );
+				$color = $gateway->uses_blue_branding() ? 'blue' : 'orange';
 
 				if ( ! get_option( "vipps_recurring_dismissed_{$option}" ) && ! get_transient( "vipps_recurring_dismissed_{$option}" ) ) {
 					?>
-					<div class="ui message <?php echo $type; ?> notice notice-vipps-recurring <?php echo $gateway->brand; ?> notice-<?php echo $type;
+					<div class="ui message <?php echo $type; ?> notice notice-vipps-recurring <?php echo esc_attr( $gateway->brand . ' ' . $color ); ?> notice-<?php echo $type;
 					if ( $admin_notice->theme ) {
 						echo " notice-vipps-recurring--$admin_notice->theme";
 					}
@@ -93,7 +94,7 @@ class WC_Vipps_Recurring_Admin_Notices {
 					}
 					?>">
 						<div class='notice-vipps-recurring__inner'>
-							<?php echo $img_html; ?>
+							<img src="<?php echo esc_url( $logo ); ?>" alt="">
 							<p><?php echo $admin_notice->message; ?></p>
 						</div>
 					</div>

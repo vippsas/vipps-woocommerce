@@ -114,17 +114,21 @@ jQuery(($) => {
             $form.find(':input').prop('disabled', busy);
         }
 
-        function urlFromResponse(response) {
+        function urlsFromResponse(response) {
             const result = response?.payment_result || response?.paymentResult || {};
             const details = result.payment_details || result.paymentDetails || [];
             const normalized = Array.isArray(details)
                 ? details.reduce((out, item) => { if (item?.key) out[item.key] = item.value; return out; }, {})
                 : details;
-            return normalized.vippsPaymentUrl || normalized.vipps_payment_url ||
-                result.redirect_url || result.redirectUrl || response?.redirect || '';
+            return {
+                merchantReturnUrl: normalized.vippsMerchantReturnUrl,
+                paymentUrl: normalized.vippsPaymentUrl || normalized.vipps_payment_url ||
+                    result.redirect_url || result.redirectUrl || response?.redirect
+            };
         }
 
         function validUrl(value) {
+            if (typeof value !== 'string' || !value.trim()) return '';
             try {
                 const url = new URL(value, window.location.href);
                 return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
@@ -171,10 +175,16 @@ jQuery(($) => {
                 headers: config.nonce ? { Nonce: config.nonce } : undefined
             }).then((response) => {
                 if (attempt !== current) return null;
-                const url = validUrl(urlFromResponse(response));
+                const { merchantReturnUrl, paymentUrl } = urlsFromResponse(response);
+                const url = validUrl(merchantReturnUrl || paymentUrl);
                 if (!url) {
                     release();
                     showWooNotice(message('missingPaymentUrl', 'The order did not return a payment URL.'));
+                    return null;
+                }
+                if (merchantReturnUrl) {
+                    current.phase = 'leaving';
+                    navigate(url, true);
                     return null;
                 }
                 current.phase = 'payment';
@@ -243,12 +253,13 @@ jQuery(($) => {
                         }
                     })
                     .on('error', () => {
+                        if (current.phase === 'leaving') return;
                         if (current.paymentUrl) navigate(current.paymentUrl);
                         else if (current.phase === 'submitting') current.closed = true;
                         else release();
                     });
                 Promise.resolve(current.trigger.open()).catch(() => {
-                    if (attempt === current && !current.paymentUrl) {
+                    if (attempt === current && current.phase !== 'leaving' && !current.paymentUrl) {
                         release();
                         showWooNotice(message('widgetStartFailed', 'Could not start the payment. Please try again.'));
                     }
@@ -484,6 +495,10 @@ jQuery(($) => {
         }
 
         attempt.paymentUrl = paymentUrl;
+        if (result.vippsMerchantReturnUrl) {
+            navigate(attempt, paymentUrl, true);
+            return null;
+        }
         attempt.phase = 'payment';
         handedOff = true;
         stopSpinner();

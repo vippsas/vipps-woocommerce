@@ -1,4 +1,7 @@
 == Changelog ==
+= 2026-12-10 version 6.4.8 =
+Remove edge case where a completed order could be re-started and stop payment pages from being erroneously reloaded
+t
 = 2026-12-07 version 6.4.7  =
 Remove the "Pending Vipps Order" from session to avoid problems with multiple purchases
 

@@ -5182,3 +5182,19 @@ msgstr ""
 #: payment/Vipps.class.php:468
 msgid "Your theme or a plugin is currently overriding the <code>'woo_vipps_shipping_methods'</code> filter to customize your shipping alternatives.  While this works, this disables the newer %s shipping system, which is neccessary if your shipping is to include metadata. You can do this, or stop this message, from the <a href=\"%s\">settings page</a>"
 msgstr ""
+
+#: recurring/includes/admin/vipps-recurring-settings.php:215
+msgid "Automatically capture payments"
+msgstr "Veloita maksut automaattisesti"
+
+#: recurring/includes/admin/vipps-recurring-settings.php:216
+msgid "Automatically capture reserved payments before the reservations expire."
+msgstr "Veloita varatut maksut automaattisesti ennen varausten vanhenemista."
+
+#: recurring/includes/wc-gateway-vipps-recurring.php:810
+msgid "Payment was automatically captured before the reservation expired."
+msgstr "Maksu veloitettiin automaattisesti ennen varauksen vanhenemista."
+
+#: recurring/includes/admin/vipps-recurring-settings.php:18
+msgid "Preselect this payment method at checkout when the cart contains a subscription."
+msgstr "Esivalitse tämä maksutapa kassalla, kun ostoskorissa on tilaus."

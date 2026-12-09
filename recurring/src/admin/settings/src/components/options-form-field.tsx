@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { FormField, gettext } from '../lib/wp-data';
 import { useWP } from '../wp-options-provider';
-import { WPFormField, WPInput, WPLabel, WPOption, WPSelect } from './form-elements';
+import { WPFormField, WPInput, WPLabel, WPOption, WPSelect, WPTextarea } from './form-elements';
 import { UnsafeHtmlText } from './unsafe-html-text';
 
 interface Props { name: string; field: FormField; trailingAction?: ReactNode }
@@ -14,7 +14,8 @@ export function OptionsFormField({ name, field, trailingAction }: Props): JSX.El
   const description = field.description && <div id={`${id}-description`} className="vipps-mobilepay-react-secondary-label">
     <UnsafeHtmlText className="vipps-mobilepay-react-field-description" htmlString={field.description} />
   </div>;
-  const supported = ['checkbox', 'text', 'password', 'number', 'select', 'page_dropdown'].includes(field.type);
+
+  const supported = ['checkbox', 'text', 'textarea', 'password', 'number', 'select', 'page_dropdown'].includes(field.type);
 
   if (!supported) {
     return <WPFormField><strong>{field.title}</strong><div>{gettext('unsupported_field')}{' '}
@@ -43,6 +44,10 @@ export function OptionsFormField({ name, field, trailingAction }: Props): JSX.El
           onChange={(event) => setOption(name, event.target.value)}>
           {Object.entries(field.options).map(([key, label]) => <WPOption key={key} value={key}>{label}</WPOption>)}
         </WPSelect>
+      ) : field.type === 'textarea' ? (
+        <WPTextarea id={id} name={name} value={value} rows={5} disabled={field.disabled}
+          aria-describedby={description ? `${id}-description` : undefined}
+          onChange={(event) => setOption(name, event.target.value)} />
       ) : (
         <WPInput id={id} name={name} type={field.type} value={value} disabled={field.disabled}
           autoComplete={field.type === 'password' ? 'off' : undefined}

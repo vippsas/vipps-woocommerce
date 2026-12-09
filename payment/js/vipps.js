@@ -277,7 +277,6 @@
         const disabledSelector = options.disabledSelector ||
             "[data-checkout-button], [data-cart-button]";
         const disabledButtonStates = new Map();
-        let leftForegroundDuringHandoff = false;
 
         /** Read only a valid, recent marker; stale or malformed state is discarded. */
         function get() {
@@ -303,7 +302,6 @@
 
         /** Record that an order has a payment URL and may outlive this page view. */
         function mark(result = {}) {
-            leftForegroundDuringHandoff = false;
             try {
                 sessionStorage.setItem(storageKey, JSON.stringify({
                     createdAt: Date.now(),
@@ -318,7 +316,6 @@
 
         /** Remove the marker when the local attempt ends, including after cancellation. */
         function clear() {
-            leftForegroundDuringHandoff = false;
             try {
                 sessionStorage.removeItem(storageKey);
             } catch {
@@ -427,30 +424,7 @@
             clear();
         }
 
-        /** Record a real page/app departure; focus changes inside a modal do not qualify. */
-        function markForegroundDeparture() {
-            if (get()) {
-                leftForegroundDuringHandoff = true;
-            }
-        }
-
-        /** Refresh only after this document actually left the foreground. */
-        function handleForegroundReturn() {
-            if (leftForegroundDuringHandoff) {
-                reloadOnceForStalePage();
-            }
-        }
-
         window.addEventListener("pageshow", handlePageshow);
-        window.addEventListener("pagehide", markForegroundDeparture);
-        window.addEventListener("focus", handleForegroundReturn);
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") {
-                markForegroundDeparture();
-            } else if (document.visibilityState === "visible") {
-                handleForegroundReturn();
-            }
-        });
 
         return {
             mark,

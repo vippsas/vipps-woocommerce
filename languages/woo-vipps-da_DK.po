@@ -5297,3 +5297,19 @@ msgstr "Ingen data blev sendt til %s"
 #: payment/Vipps.class.php:468
 msgid "Your theme or a plugin is currently overriding the <code>'woo_vipps_shipping_methods'</code> filter to customize your shipping alternatives.  While this works, this disables the newer %s shipping system, which is neccessary if your shipping is to include metadata. You can do this, or stop this message, from the <a href=\"%s\">settings page</a>"
 msgstr "Dit tema eller en plugin overskriver i øjeblikket <code>'woo_vipps_shipping_methods'</code> filteret for at tilpasse dine forsendelsesalternativer. Selvom dette virker, deaktiverer det det nyere %s-forsendelsessystem, som er nødvendigt, hvis din forsendelse skal inkludere metadata. Du kan gøre dette, eller stoppe denne besked, fra <a href=\"%s\">indstillinger siden</a>"
+
+#: recurring/includes/admin/vipps-recurring-settings.php:215
+msgid "Automatically capture payments"
+msgstr "Hæv betalinger automatisk"
+
+#: recurring/includes/admin/vipps-recurring-settings.php:216
+msgid "Automatically capture reserved payments before the reservations expire."
+msgstr "Hæv reserverede betalinger automatisk, før reservationerne udløber."
+
+#: recurring/includes/wc-gateway-vipps-recurring.php:810
+msgid "Payment was automatically captured before the reservation expired."
+msgstr "Betalingen blev hævet automatisk, før reservationen udløb."
+
+#: recurring/includes/admin/vipps-recurring-settings.php:18
+msgid "Preselect this payment method at checkout when the cart contains a subscription."
+msgstr "Vælg denne betalingsmetode som standard ved betaling, når kurven indeholder et abonnement."
