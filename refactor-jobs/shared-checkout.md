@@ -24,10 +24,18 @@ Wallet and Recurring now request the same controller through the [shared asset r
 
 - SDK host, dialogs, confirmation validation, overlays, and handoff helpers moved to the [shared checkout runtime](../shared/checkout/js/checkout-runtime.js). Recurring Express and the Blocks controller depend on its handle. One-time Express uses `vipps-express-checkout` for [`express-checkout.js`](../payment/js/express-checkout.js). Card Blocks, hosted Checkout, and the order-status checker load config and strings through `vipps-checkout-config`. The standalone purchase landing page declares the Express handle directly. The legacy `vipps-gw` handle is a transitional, opt-in alias for the former single-handle bundle. Review whether to remove it later.
 - Classic checkout and pay-for-order submission now live in the [shared classic controller](../shared/checkout/js/classic-checkout-controller.js). The [payment entry](../payment/js/vipps-classic-checkout.js) owns wallet button selection and reads `VippsClassicCheckoutMethods`. Recurring still adds its method through that existing contract and preserves the subscription gateway-change exception. [Recurring configuration](../recurring/includes/wc-vipps-recurring-express-checkout.php#L118)
-- The locally bundled button component is shared by the Widget SDK, the admin and editor previews, and Login with Vipps. Preserve the `vipps-button-webcomponent` handle and the pre- and post-brand-merge files when reviewing asset ownership. [SDK and component registration](../payment/Vipps.class.php#L1237)
+- The two bundled button scripts and their registration now live in [shared/button](../shared/button/README.md). The Widget SDK, admin and editor previews, and Login with Vipps continue to use `vipps-button-webcomponent`. Payment still registers the Widget SDK and calls the shared button registrar from its existing hook.
 
 PHP and JavaScript checks with stubs covered early registration, shared localization, a single SDK host, classic method bindings, and the pay-for-order guard. The dependency checks also covered configuration-only consumers, the conditional Express enqueue, explicit purchase-page loading, and the opt-in legacy alias. The next browser check covers image rendering for both branding configurations.
 
 ## Shared brand images
 
 Runtime images from `payment/img/` and `recurring/assets/images/` now live under `shared/images/`. [VippsBrandImages](../shared/VippsBrandImages.class.php) selects the artwork for each surface. The existing payment and Recurring gateway APIs delegate to it. Both Kustom integrations recognize the prior bundled default in stored settings. See the [image README](../shared/images/README.md) for the surface-specific rules and verification scope.
+
+The [shared image cleanup job](shared-image-cleanup.md) records the unused artwork candidates and the remaining PNG duplicate.
+
+## Follow-up for checkout configuration and translations
+
+The frontend handle `vipps-checkout-config` publishes the JavaScript globals `VippsConfig` and `VippsLocale`. Payment currently assembles both arrays. Consider moving publication and shared defaults into `shared/checkout/`, with a PHP filter for each array so Payment and Recurring can contribute before publication. Decide which module owns each existing key, and keep gateway-specific settings on their own entry points where practical. Document when filters must be registered and how overlapping contributions are resolved.
+
+Keep the existing frontend handle, global names, keys and value shapes. Apply contributors before localizing the arrays on the existing late enqueue path, so translation plugins continue to affect the strings. Inventory the separate `vipps-admin` localization and existing public PHP entry points before moving code. Verify that each gateway can contribute on its own, the two contributions coexist, and the globals are printed before their consumers.

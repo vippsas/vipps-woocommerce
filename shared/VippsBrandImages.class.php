@@ -27,9 +27,12 @@ final class VippsBrandImages {
     }
 
     public static function recurring_image(string $brand, string $variant, bool $merged, bool $blue): string {
+        if ($variant === 'mark' && ($merged || $brand === 'vipps')) {
+            return self::wallet_mark('Vipps', $merged && $blue);
+        }
+
         if ($merged) {
             $asset = match ($variant) {
-                'mark' => $blue ? 'Vipps_Pay_Mark_Small_blue.svg' : 'vipps-mark.svg',
                 'mark-icon' => $blue ? 'Vipps_symbol_DK-FI_blue_RGB.svg' : 'vipps-smile-orange.png',
                 'logo', 'logo-black' => $blue ? 'Vipps_logo_DK-FI_blue_RGB.svg' : 'vipps-rgb-orange-pos.svg',
                 default => null,

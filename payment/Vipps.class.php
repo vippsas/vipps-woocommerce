@@ -1269,22 +1269,12 @@ EOF;
        },10,3);
 
         wp_register_script('vipps-widget-sdk', "https://cdn.vippsmobilepay.com/js/widget-sdk/vipps-widget.js", 
-            array('vipps-button-webcomponent'), 
+            [VippsButtonComponent::SCRIPT_HANDLE],
             $express_version,
             ['in_footer' => true]
         );
 
-        // Button web component downloaded from https://cdn.vippsmobilepay.com/js/button/button.js. LP 2026-06-24
-        // Changes after brand merge on 12. january. IOK 2026-11-17
-        $button_sdk_name = static::$brand_merged ? 'vipps-button-v2.js' : 'vipps-button.js'; 
-        wp_register_script('vipps-button-webcomponent',
-                plugins_url('js/' . $button_sdk_name, WC_VIPPS_PAYMENT_MAIN_FILE),
-                array(),
-                filemtime(dirname(WC_VIPPS_PAYMENT_MAIN_FILE) . '/js/' . $button_sdk_name),
-                [
-                'in_footer' => false
-                ]
-                );
+        VippsButtonComponent::register(static::$brand_merged);
     }
 
     // Runs late in both wp_enqueue_scripts and admin_enqueue_scripts to make it more compatible with translation plugins IOK 2026-02-02
@@ -1327,7 +1317,7 @@ EOF;
             wp_enqueue_script(VippsCheckoutAssets::EXPRESS_CHECKOUT_SCRIPT);
         }
         wp_enqueue_style('vipps-gw',plugins_url('css/vipps.css',__FILE__),array(),filemtime(dirname(__FILE__) . "/css/vipps.css"));
-        wp_enqueue_script('vipps-button-webcomponent');
+        wp_enqueue_script(VippsButtonComponent::SCRIPT_HANDLE);
     }
 
     // These scripts should be loaded only on the checkout screen and is used only for the classic shortcode checkout and

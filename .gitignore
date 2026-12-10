@@ -7,3 +7,4 @@ languages/*.json
 
 node_modules
 .vscode/
+resume.sh

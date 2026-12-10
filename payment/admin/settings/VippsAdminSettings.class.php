@@ -374,7 +374,7 @@ class VippsAdminSettings
             wp_die(__("You don't have sufficient rights to access this page", 'woo-vipps'));
         }
         $vipps = Vipps::instance();
-        wp_enqueue_script('vipps-button-webcomponent');
+        wp_enqueue_script(VippsButtonComponent::SCRIPT_HANDLE);
         $this->mount_settings_subpage('buttons', [
             'configs' => get_option('vipps_button_options2', [])['express']['configs'] ?? [],
             'defaults' => $vipps->get_html_button_default_attrs(),
