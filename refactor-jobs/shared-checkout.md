@@ -34,8 +34,8 @@ Runtime images from `payment/img/` and `recurring/assets/images/` now live under
 
 The [shared image cleanup job](shared-image-cleanup.md) records the unused artwork candidates and the remaining PNG duplicate.
 
-## Follow-up for checkout configuration and translations
+## Checkout configuration and translations
 
-The frontend handle `vipps-checkout-config` publishes the JavaScript globals `VippsConfig` and `VippsLocale`. Payment currently assembles both arrays. Consider moving publication and shared defaults into `shared/checkout/`, with a PHP filter for each array so Payment and Recurring can contribute before publication. Decide which module owns each existing key, and keep gateway-specific settings on their own entry points where practical. Document when filters must be registered and how overlapping contributions are resolved.
+Frontend publication now lives in [VippsCheckoutConfig](../shared/checkout/VippsCheckoutConfig.class.php). Payment still builds both base arrays. The [shared checkout README](../shared/checkout/README.md#frontend-configuration-and-translations) lists the two PHP filters and explains when contributors must register them.
 
-Keep the existing frontend handle, global names, keys and value shapes. Apply contributors before localizing the arrays on the existing late enqueue path, so translation plugins continue to affect the strings. Inventory the separate `vipps-admin` localization and existing public PHP entry points before moving code. Verify that each gateway can contribute on its own, the two contributions coexist, and the globals are printed before their consumers.
+The frontend handle, global names, base payloads, and late enqueue timing are preserved. The public `Vipps::script_add_vippslocale()` method remains callable, including for the separate `vipps-admin` localization. Review ownership of individual defaults when moving the data producers. Verify that each gateway can contribute on its own, the two contributions coexist, and the globals are printed before their consumers.

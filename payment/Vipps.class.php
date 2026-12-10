@@ -1301,6 +1301,10 @@ EOF;
                 'productFormNotFound'=> __("Cannot buy product: product form not found", 'woo-vipps'),
                 'paymentSuccessfulRedirecting' => __("Payment successful. Redirecting…", 'woo-vipps'),
                 );
+        if ($handle === VippsCheckoutAssets::CHECKOUT_CONFIG_SCRIPT) {
+            VippsCheckoutConfig::publish_locale($strings);
+            return;
+        }
         wp_localize_script($handle, 'VippsLocale', $strings);
     }
 
@@ -1308,8 +1312,7 @@ EOF;
         $gateway = $this->gateway();
         // Add late: if this value isn't 'yes' we wil not add order attribution to express orders. IOK 2026-09-10
         $this->vippsJSConfig['expressOrderAttribution'] = $gateway->get_option('vippsorderattribution');
-        // Publish the existing globals before any checkout consumer runs. CDX
-        wp_localize_script(VippsCheckoutAssets::CHECKOUT_CONFIG_SCRIPT, 'VippsConfig', $this->vippsJSConfig);
+        VippsCheckoutConfig::publish_config($this->vippsJSConfig);
         // Add certain translations very late so translation plugins get a chance to work. IOK 2026-02-02
         $this->script_add_vippslocale(VippsCheckoutAssets::CHECKOUT_CONFIG_SCRIPT);
 

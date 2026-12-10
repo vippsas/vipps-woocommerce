@@ -17,7 +17,20 @@ The [Blocks payment controller](js/blocks-payment-controller.js) exposes `regist
 
 Use the specific handles for new code. Reassess the alias once compatibility with older integrations has been checked. Checkout styles still load through the existing payment CSS, which has its own `vipps-gw` style handle.
 
-The Widget SDK gets its web component through the [shared button module](../button/README.md). The [shared checkout job](../../refactor-jobs/shared-checkout.md#follow-up-for-checkout-configuration-and-translations) records the planned contribution points for `VippsConfig` and `VippsLocale`.
+The Widget SDK gets its web component through the [shared button module](../button/README.md).
+
+## Frontend configuration and translations
+
+[VippsCheckoutConfig](VippsCheckoutConfig.class.php) publishes the two globals on the `vipps-checkout-config` handle. [Payment](../../payment/Vipps.class.php) supplies the defaults and calls the publisher from its existing `wp_enqueue_scripts` path.
+
+| PHP filter | Receives and returns |
+| --- | --- |
+| `woo_vipps_checkout_config` | The associative array published as `VippsConfig`. |
+| `woo_vipps_checkout_locale` | The associative array of translated strings published as `VippsLocale`. |
+
+Register callbacks before Payment's `wp_enqueue_scripts` callback runs, for example during plugin initialization. Each callback receives the array returned by the previous callback and should return the full array with its changes. Standard WordPress filter priority determines the order. If two callbacks write the same key, the last value returned is published.
+
+These globals are shared by all checkout methods on the page. Keep gateway-specific values in the relevant method's settings, especially when Payment and Recurring have different countries or branding. The separate `vipps-admin` localization keeps its existing payload and bypasses the frontend filters.
 
 The [classic controller](js/classic-checkout-controller.js) owns WooCommerce's classic checkout and pay-for-order submission and SDK handoff. It accepts method IDs and an optional button binder. The `vipps-classic-checkout` entry keeps the wallet's branded button and reads `VippsClassicCheckoutMethods`, which Recurring can extend. [Wallet classic entry](../../payment/js/vipps-classic-checkout.js)
 
