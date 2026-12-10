@@ -2,7 +2,7 @@
 
 The [Blocks payment controller](js/blocks-payment-controller.js) exposes `registerVippsWidgetPaymentMethod(settings, method, filters)`. It registers the WooCommerce payment method, coordinates checkout submission, and hands the payment URL to the Vipps Widget SDK.
 
-`VippsCheckoutAssets::register_blocks_payment_controller()` registers and returns the `vipps-blocks-payment-controller` WordPress handle. Wallet and Recurring request it from their own adapters, including when WooCommerce asks for handles before `wp_enqueue_scripts`. [Asset registration](../checkout-assets.php)
+`VippsCheckoutAssets::register_blocks_payment_controller()` registers and returns the `vipps-blocks-payment-controller` WordPress handle. Wallet and Recurring request it from their own adapters, including when WooCommerce asks for handles before `wp_enqueue_scripts`. [Asset registration](../VippsCheckoutAssets.class.php)
 
 - Wallet keeps `wc-payment-method-vipps`. Its entry script reads `vipps_data` and calls the controller. [Wallet entry](../../payment/Blocks/Payment/js/wc-payment-method-vipps.js)
 - Recurring keeps `wc-payment-method-vipps_recurring`. Its entry script supplies recurring settings and filter names. It loads the shared controller independently of the wallet entry. [Recurring entry](../../recurring/assets/js/vipps-recurring-payment-method-block.js)

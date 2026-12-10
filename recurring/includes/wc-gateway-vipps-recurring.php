@@ -2627,27 +2627,17 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 
 	private function is_danish_or_finnish_market( $country, $brand ): bool {
 		return Vipps::$brand_merged
-			? in_array( $country, [ 'DK', 'FI' ], true )
+			? VippsBrandImages::uses_blue_branding( $country )
 			: $brand === WC_Vipps_Recurring_Helper::BRAND_MOBILEPAY;
 	}
 
 	public function get_brand_image_url( string $variant ): string {
-		if ( Vipps::$brand_merged ) {
-			$blue = $this->uses_blue_branding();
-
-			$asset = match ( $variant ) {
-				'mark' => $blue ? 'Vipps_Pay_Mark_Small_blue.svg' : 'vipps-mark.svg',
-				'mark-icon' => $blue ? 'Vipps_symbol_DK-FI_blue_RGB.svg' : 'vipps-smile-orange.png',
-				'logo', 'logo-black' => $blue ? 'Vipps_logo_DK-FI_blue_RGB.svg' : 'vipps-rgb-orange-pos.svg',
-				default => null,
-			};
-
-			if ( $asset !== null ) {
-				return plugins_url( 'img/' . $asset, WC_VIPPS_PAYMENT_MAIN_FILE );
-			}
-		}
-
-		return plugins_url( 'assets/images/' . $this->brand . '-' . $variant . '.svg', WC_VIPPS_RECURRING_MAIN_FILE );
+		return VippsBrandImages::recurring_image(
+			$this->brand,
+			$variant,
+			Vipps::$brand_merged,
+			Vipps::$brand_merged && $this->uses_blue_branding()
+		);
 	}
 
 	private function init_branding(): void {

@@ -60,7 +60,7 @@ final class VippsCard extends AbstractPaymentMethodType {
 	 * WooCommerce's legacy gateway adapter; this class does not take over redirects.
 	 */
 	public function get_payment_method_data() {
-                $logo =  $src =  plugins_url('../../img/cclogos.svg',__FILE__);
+                $logo = \VippsBrandImages::card_mark();
 
 		return [
 			'title'                    => $this->payment_method_name,

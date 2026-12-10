@@ -197,18 +197,12 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $this->method_description = __('Offer Vipps as a payment method', 'woo-vipps');
             $this->method_title = 'Vipps';
             $this->title = 'Vipps';
-            $country = $this->get_option('country');
-            if (in_array($country, ['DK','FI'])) {
-                $this->icon = plugins_url('img/Vipps_symbol_DK-FI_blue_RGB.png',__FILE__);
-            } else {
-                $this->icon = plugins_url('img/vipps-smile-orange.png',__FILE__);
-            }
         } else {
             $this->method_description = __('Offer Vipps MobilePay as a payment method', 'woo-vipps');
             $this->method_title = 'Vipps MobilePay';
             $this->title = 'Vipps MobilePay';
-            $this->icon = plugins_url('img/vmp-logo.png',__FILE__);
         } 
+        $this->icon = VippsBrandImages::company_logo(Vipps::$brand_merged, Vipps::$brand_merged ? $this->get_option('country') : '');
 
         $this->api = new VippsApi($this);
 
@@ -400,13 +394,9 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
 
     public function get_icon () {
-        $src =  $this->icon;
-        if ($this->get_payment_method_name() == "Vipps") {
-            $src = plugins_url('img/vipps-mark.svg',__FILE__);
-        } else {
-            $src = plugins_url('img/mobilepay-mark.png',__FILE__);
-        }
-        return '<img src="' . esc_attr($src) . '" alt="' .  $this->get_payment_method_name() . '">';
+        $payment_method = $this->get_payment_method_name();
+        $src = VippsBrandImages::wallet_mark($payment_method);
+        return '<img src="' . esc_attr($src) . '" alt="' . $payment_method . '">';
     }
 
 

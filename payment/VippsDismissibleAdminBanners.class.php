@@ -98,7 +98,7 @@ class VippsDismissibleAdminBanners {
 
 
         add_action('admin_notices', function () {
-            $logo = plugins_url('img/vipps-rgb-orange-neg.svg',__FILE__);
+            $logo = VippsBrandImages::payment_banner_logo();
             $loginurl = "https://wordpress.org/plugins/login-with-vipps/#description";
             ?>
             <div class='notice notice-vipps notice-vipps-neg notice-info is-dismissible'  data-key='vippslogin01'>
@@ -121,7 +121,7 @@ class VippsDismissibleAdminBanners {
         $gw = Vipps::instance()->gateway();
         if (class_exists('VippsCheckout') && $gw->get_option('vipps_checkout_enabled') == 'yes') { 
             add_action('admin_notices', function () {
-                    $logo = plugins_url('img/vipps-rgb-orange-neg.svg',__FILE__);
+                    $logo = VippsBrandImages::payment_banner_logo();
                     $kustomurl = "https://docs.kustom.co/contents/partners/e-commerce-platforms/woocommerce-vipps-guide";
                     ?>
                     <div class='notice notice-vipps notice-vipps-neg notice-info is-dismissible'  data-key='vippskustom01'>

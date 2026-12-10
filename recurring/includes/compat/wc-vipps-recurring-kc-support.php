@@ -3,7 +3,11 @@
 defined( 'ABSPATH' ) || exit;
 
 class WC_Vipps_Recurring_Kc_Support {
-	private const DEFAULT_IMAGE_PATH = '/assets/images/{brand}-logo-black.svg';
+	private const LEGACY_DEFAULT_IMAGE_PATH = '/assets/images/{brand}-logo-black.svg';
+
+	private static function default_image_template(): string {
+		return VippsBrandImages::recurring_image( '{brand}', 'logo-black', false, false );
+	}
 	/**
 	 * Initialize Vipps/MobilePay Recurring KC Support class.
 	 */
@@ -99,7 +103,7 @@ class WC_Vipps_Recurring_Kc_Support {
 			'title'       => __( 'Image url', 'woo-vipps' ),
 			'type'        => 'text',
 			'description' => sprintf( __( 'URL to the %s logo', 'woo-vipps' ), Vipps::CompanyName() ),
-			'default'     => WC_VIPPS_RECURRING_PLUGIN_URL . self::DEFAULT_IMAGE_PATH
+			'default'     => self::default_image_template()
 		];
 
 		$settings['epm_vipps_recurring_disable_button'] = [
@@ -140,7 +144,11 @@ class WC_Vipps_Recurring_Kc_Support {
 		$gateway = WC_Vipps_Recurring::get_instance()->gateway();
 
 		$image_template = $kco_settings['epm_vipps_recurring_img_url'] ?? '';
-		$image_url   = $image_template === WC_VIPPS_RECURRING_PLUGIN_URL . self::DEFAULT_IMAGE_PATH
+		// Accept the old saved default so it still follows the gateway's current brand. CDX
+		$image_url = in_array( $image_template, [
+			self::default_image_template(),
+			WC_VIPPS_RECURRING_PLUGIN_URL . self::LEGACY_DEFAULT_IMAGE_PATH,
+		], true )
 			? $gateway->get_brand_image_url( 'logo-black' )
 			: str_replace( '{brand}', $gateway->brand, $image_template );
 		$description = str_replace( '{brand}', $gateway->title, $kco_settings['epm_vipps_recurring_description'] ?? '' );

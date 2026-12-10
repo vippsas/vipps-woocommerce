@@ -73,7 +73,7 @@ class VippsKCSupport {
                 'title'       => __( 'Image url', 'woo-vipps' ),
                 'type'        => 'text',
                 'description' => sprintf(__( 'URL to the %1$s logo', 'woo-vipps' ), "Vipps"),
-                'default'     => plugins_url('img/vipps-rgb-sort.png',__FILE__)
+                'default'     => VippsBrandImages::kustom_logo()
                 );
         $settings['epm_vipps_disable_button'] = array(
                 'title'       => __( 'Disable other gateway button', 'woo-vipps' ),
@@ -104,6 +104,10 @@ class VippsKCSupport {
 
         $name         = isset( $kco_settings['epm_vipps_name'] ) ? $kco_settings['epm_vipps_name'] : '';
         $image_url    = isset( $kco_settings['epm_vipps_img_url'] ) ? $kco_settings['epm_vipps_img_url'] : '';
+        // A saved Klarna Checkout setting may still contain the old default URL. CDX
+        if ($image_url === plugins_url('img/vipps-rgb-sort.png', __FILE__)) {
+            $image_url = VippsBrandImages::kustom_logo();
+        }
         $description  = isset( $kco_settings['epm_vipps_description'] ) ? $kco_settings['epm_vipps_description'] : '';
 
 

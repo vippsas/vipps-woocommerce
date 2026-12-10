@@ -62,16 +62,7 @@ class WC_Gateway_VippsCard extends WC_Gateway_Vipps {
         $this->method_title = sprintf(__('Card payments with %1$s','woo-vipps'), Vipps::CompanyName());
         $this->title = sprintf(__('Card payments with %1$s','woo-vipps'), Vipps::CompanyName());
 
-        if (Vipps::$brand_merged) {
-            $country = $this->get_option('country');
-            if (in_array($country, ['DK','FI'])) {
-                $this->icon = plugins_url('img/Vipps_symbol_DK-FI_blue_RGB.png',__FILE__);
-            } else {
-                $this->icon = plugins_url('img/vipps-smile-orange.png',__FILE__);
-            }
-        } else {
-            $this->icon = plugins_url('img/vmp-logo.png',__FILE__);
-        }
+        $this->icon = VippsBrandImages::company_logo(Vipps::$brand_merged, Vipps::$brand_merged ? $this->get_option('country') : '');
 
         $this->init_form_fields();
         $this->init_settings();
@@ -99,7 +90,7 @@ class WC_Gateway_VippsCard extends WC_Gateway_Vipps {
 
 
     public function get_icon () {
-        $src =  plugins_url('img/cclogos.svg',__FILE__);
+        $src = VippsBrandImages::card_mark();
         return '<img src="' . esc_attr($src) . '" alt="' .  $this->get_title() . '">';
     }
 

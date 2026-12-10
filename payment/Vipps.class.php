@@ -1155,7 +1155,6 @@ EOF;
 
     public function admin_menu () {
         // IOK 2023-12-01 replace old Vipps smile in larger contexts
-        // $logo= plugins_url('img/vipps-smile-orange.png',__FILE__);
         $logo = $this->get_company_logo();
         require_once(dirname(__FILE__) . "/admin/settings/VippsAdminSettings.class.php");
         $adminSettings = VippsAdminSettings::instance();
@@ -1545,7 +1544,6 @@ EOF;
 
     // An extra product meta tab for Vipps 
     public function woocommerce_product_data_tabs ($tabs) {
-        $img =  plugins_url('img/vipps_logo.png',__FILE__);
         $tabs['vipps'] = array( 'label' =>  sprintf(__('%1$s', 'woo-vipps'), $this->get_payment_method_name()), 'priority'=>100, 'target'=>'woo-vipps', 'class'=>array());
         return $tabs;
     }
@@ -2319,16 +2317,7 @@ else:
     // After the merger with MobilePay, the combined logo, then after the brand merge, either an orange or blue smily. IOK 2026-11-19
     public function get_company_logo() {
         if (!$this->company_logo) {
-           if (static::$brand_merged) {
-              $country = $this->get_country();
-              if (in_array($country, ['DK','FI'])) {
-                  $this->company_logo = plugins_url('img/Vipps_symbol_DK-FI_blue_RGB.png',__FILE__);
-              } else {
-                  $this->company_logo = plugins_url('img/vipps-smile-orange.png',__FILE__);
-              }
-           } else {
-               $this->company_logo = plugins_url('img/vmp-logo.png',__FILE__);
-           }
+            $this->company_logo = VippsBrandImages::company_logo(static::$brand_merged, static::$brand_merged ? $this->get_country() : '');
         }
         return $this->company_logo;
     }
@@ -2634,7 +2623,7 @@ else:
             return;
         }
 
-        $logo = plugins_url('img/vipps_logo_negativ_rgb_transparent.png',__FILE__);
+        $logo = VippsBrandImages::capture_button_logo();
 
         print '<button type="button" class="button vippsbutton generate-items vipps-action" 
                  data-orderid="' . $order->get_id() . '" data-action="do_capture"

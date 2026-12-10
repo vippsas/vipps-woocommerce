@@ -77,9 +77,13 @@ class WC_Vipps_Recurring_Admin_Notices {
 
 				$gateway = WC_Vipps_Recurring::get_instance()->gateway();
 
-				$logo = Vipps::$brand_merged && $admin_notice->logo === null
-					? $gateway->get_brand_image_url( 'logo' )
-					: plugins_url( $admin_notice->logo ?? 'assets/images/vipps-mobilepay-logo.png', $this->plugin_path );
+				if ( $admin_notice->logo !== null ) {
+					$logo = plugins_url( $admin_notice->logo, $this->plugin_path );
+				} else {
+					$logo = Vipps::$brand_merged
+						? $gateway->get_brand_image_url( 'logo' )
+						: VippsBrandImages::recurring_notice_logo();
+				}
 				$color = $gateway->uses_blue_branding() ? 'blue' : 'orange';
 
 				if ( ! get_option( "vipps_recurring_dismissed_{$option}" ) && ! get_transient( "vipps_recurring_dismissed_{$option}" ) ) {
