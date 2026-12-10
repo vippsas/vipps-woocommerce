@@ -1,0 +1,372 @@
+/* 
+
+This file is part of the plugin Pay with Vipps and MobilePay for WooCommerce
+Copyright (c) 2019 WP-Hosting AS
+
+MIT License
+
+Copyright (c) 2019 WP-Hosting AS
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+/* Avoid having the new web component button get outlined IOK 2026-08-07  */
+vipps-mobilepay-button:focus,
+vipps-mobilepay-button:focus-visible {
+    outline: none;
+}
+
+/* Make the express button in checkout match other buttons; aiming for 48px IOK 2026-09-24
+* (https://developer.woocommerce.com/docs/features/payments/ux-guidelines/payment-button-size/?utm_source=chatgpt.com#layout-and-spacing) */
+.wc-block-components-express-payment--checkout #express-payment-method-vippsexpress div.vipps-express-container,
+.wc-block-components-express-payment--checkout #express-payment-method-vipps_recurring_express div.vipps-express-container {
+  scale: calc(48 / 44);
+  transform-origin: top left;
+  width: calc(100%*44/48);
+}
+/* And in the cart. */
+.wc-block-components-express-payment--cart #express-payment-method-vippsexpress div.vipps-express-container,
+.wc-block-components-express-payment--cart #express-payment-method-vipps_recurring_express div.vipps-express-container {
+  scale: calc(48 / 44);
+  transform-origin: top left;
+  width: calc(100%*44/48);
+}
+.vippsspinner {
+    width:125px;
+    height:125px;
+    display: none;
+    position:absolute;
+    top:50%;
+    left:50%;
+    margin-left: -62px;
+    margin-top: -62px;
+    transform:scale(0.6);
+        -o-transform:scale(0.6);
+        -ms-transform:scale(0.6);
+        -webkit-transform:scale(0.6);
+        -moz-transform:scale(0.6);
+}
+
+.vippsoverlay {
+    background: #e9e9e9;
+    position:fixed;
+    display: none;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-width:100%;
+    width:100%;
+    opacity: 0.5;
+    z-index: 1000;
+}
+body.processing {
+ cursor: progress;
+}
+.processing .vippsoverlay {
+    display:block;
+}
+.processing .vippsspinner  {
+        display:block;
+}
+
+.vippsspinner {
+    --oncolor: rgba(254,90,36,0.97);
+}
+.vippsspinner.blue{
+    --oncolor: rgba(90, 120, 255, 0.97);
+}
+
+.f_circleG{
+    position:absolute;
+    background-color:rgb(255,255,255);
+    height:22px;
+    width:22px;
+    border-radius:12px;
+        -o-border-radius:12px;
+        -ms-border-radius:12px;
+        -webkit-border-radius:12px;
+        -moz-border-radius:12px;
+    animation-name:f_fadeG;
+        -o-animation-name:f_fadeG;
+        -ms-animation-name:f_fadeG;
+        -webkit-animation-name:f_fadeG;
+        -moz-animation-name:f_fadeG;
+    animation-duration:1.2s;
+        -o-animation-duration:1.2s;
+        -ms-animation-duration:1.2s;
+        -webkit-animation-duration:1.2s;
+        -moz-animation-duration:1.2s;
+    animation-iteration-count:infinite;
+        -o-animation-iteration-count:infinite;
+        -ms-animation-iteration-count:infinite;
+        -webkit-animation-iteration-count:infinite;
+        -moz-animation-iteration-count:infinite;
+    animation-direction:normal;
+        -o-animation-direction:normal;
+        -ms-animation-direction:normal;
+        -webkit-animation-direction:normal;
+        -moz-animation-direction:normal;
+}
+#frotateG_01{
+    left:0;
+    top:51px;
+    animation-delay:-1.05s;
+        -o-animation-delay:-1.05s;
+        -ms-animation-delay:-1.05s;
+        -webkit-animation-delay:-1.05s;
+        -moz-animation-delay:-1.05s;
+}
+#frotateG_02{
+    left:15px;
+    top:15px;
+    animation-delay:-0.90s;
+        -o-animation-delay:-0.90s;
+        -ms-animation-delay:-0.90s;
+        -webkit-animation-delay:-0.90s;
+        -moz-animation-delay:-0.90s;
+}
+#frotateG_03{
+    left:51px;
+    top:0;
+    animation-delay:-0.75s;
+        -o-animation-delay:-0.75s;
+        -ms-animation-delay:-0.75s;
+        -webkit-animation-delay:-0.75s;
+        -moz-animation-delay:-0.75s;
+}
+#frotateG_04{
+    right:15px;
+    top:15px;
+    animation-delay:-0.60s;
+        -o-animation-delay:-0.60s;
+        -ms-animation-delay:-0.60s;
+        -webkit-animation-delay:-0.60s;
+        -moz-animation-delay:-0.60s;
+}
+#frotateG_05{
+    right:0;
+    top:51px;
+    animation-delay:-0.45s;
+        -o-animation-delay:-0.45s;
+        -ms-animation-delay:-0.45s;
+        -webkit-animation-delay:-0.45s;
+        -moz-animation-delay:-0.45s;
+}
+#frotateG_06{
+    right:15px;
+    bottom:15px;
+    animation-delay:-0.30s;
+        -o-animation-delay:-0.30s;
+        -ms-animation-delay:-0.30s;
+        -webkit-animation-delay:-0.30s;
+        -moz-animation-delay:-0.30s;
+}
+#frotateG_07{
+    left:51px;
+    bottom:0;
+    animation-delay:-0.15s;
+        -o-animation-delay:-0.15s;
+        -ms-animation-delay:-0.15s;
+        -webkit-animation-delay:-0.15s;
+        -moz-animation-delay:-0.15s;
+}
+#frotateG_08{
+    left:15px;
+    bottom:15px;
+    animation-delay:0s;
+        -o-animation-delay:0s;
+        -ms-animation-delay:0s;
+        -webkit-animation-delay:0s;
+        -moz-animation-delay:0s;
+}
+@keyframes f_fadeG{
+    0%{
+        background-color:rgba(254,90,36,0.97);
+        background-color: var(--oncolor);
+    }
+    100%{
+        background-color:rgb(255,255,255);
+    }
+}
+@-o-keyframes f_fadeG{
+    0%{
+        background-color:rgba(254,90,36,0.97);
+        background-color: var(--oncolor);
+    }
+    100%{
+        background-color:rgb(255,255,255);
+    }
+}
+@-ms-keyframes f_fadeG{
+    0%{
+        background-color:rgba(254,90,36,0.97);
+        background-color: var(--oncolor);
+    }
+    100%{
+        background-color:rgb(255,255,255);
+    }
+}
+@-webkit-keyframes f_fadeG{
+    0%{
+        background-color:rgba(254,90,36,0.97);
+        background-color: var(--oncolor);
+    }
+
+    100%{
+        background-color:rgb(255,255,255);
+    }
+}
+@-moz-keyframes f_fadeG{
+    0%{
+        background-color:rgba(254,90,36,0.97);
+        background-color: var(--oncolor);
+    }
+
+    100%{
+        background-color:rgb(255,255,255);
+    }
+}
+
+
+.vipps-mobilepay-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(90vw, 600px);
+    max-height: 90vh;
+    padding: 2.25rem 1.5rem 1.5rem;
+    border: 0;
+    border-radius: 12px;
+    box-sizing: border-box;
+    overflow: auto;
+}
+
+.vipps-mobilepay-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.vipps-mobilepay-dialog .vipps-form-message {
+    color: #b32d2e;
+    font-weight: 600;
+}
+
+.vipps-mobilepay-dialog form {
+    display: grid;
+    gap: 1rem;
+}
+
+.vipps-mobilepay-dialog button {
+    font-size: 1.25rem;
+    border-width: 2px;
+    padding: 0.5rem 1rem;
+}
+
+.vipps-mobilepay-dialog .dialog-close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.vipps-mobilepay-dialog .dialog-actions {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+@media (max-width: 600px) {
+    .vipps-mobilepay-dialog {
+        width: calc(100vw - 2rem);
+        max-height: calc(100vh - 2rem);
+        padding: 3rem 1rem 1rem;
+    }
+}
+
+/* This button will replace the normal pay for order and confirm order button in classic checkout scenarios */
+/* Try to make it look ok for most themes IOK 2026-09-16 */
+.woocommerce-order-pay #vipps-classic-checkout-submit.vipps-submit-wrapper {
+    float:right;
+}
+#vipps-classic-checkout-submit.vipps-submit-wrapper {
+    border:0;padding:0;margin:0;background-color:transparent;
+}
+#vipps-classic-checkout-submit.vipps-submit-wrapper.hidden {
+    display:none !important;
+}
+#place_order.hidden {
+    display:none !important;
+}
+.vipps-classic-checkout-container {
+    width:100%;
+    text-align: center;
+}
+
+body.processing .vippsoverlay.vipps-redirecting {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      opacity: 1;
+}
+
+.vippsoverlay.vipps-redirecting .vipps-redirect-status {
+      box-sizing: border-box;
+      max-width: min(90vw, 28rem);
+      margin: 0;
+      padding: 1rem 1.5rem;
+      border: 1px solid #d8d8d8;
+      border-radius: 0.75rem;
+      background: #fff;
+      color: #222;
+      box-shadow: 0 4px 20px rgb(0 0 0 / 18%);
+      font-size: 1.125rem;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+}
+
+body.processing .vippsoverlay.vipps-redirecting #floatingCirclesG {
+      position: relative;
+      inset: auto;
+      margin: 0;
+      transform: none;
+}
+/* Defeat certain themes adding css to type=button IOK 2026-11-03 */
+vipps-mobilepay-button[type="button"], vipps-mobilepay-button[type="button"]:active, vipps-mobilepay-button[type="button"]:hover {
+    background-color:transparent !important;
+    border:0 !important;
+}
+/* The same themes use a reset that sets the label to inline-block IOK 2026-11-03 */
+#payment .payment_methods li[class*=payment_method_vipps] label {
+    display: inline;
+}
+/* Storefront needs block though! */
+body.wp-theme-storefront #payment .payment_methods li[class*=payment_method_vipps] label {
+    display: block;
+}

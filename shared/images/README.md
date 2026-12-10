@@ -1,6 +1,6 @@
 # Brand images
 
-[VippsBrandImages](../VippsBrandImages.class.php) owns bundled image paths and the rules for selecting artwork. [The shared bootstrap](../shared.php) loads it before payment and Recurring.
+[VippsBrandImages](../branding/VippsBrandImages.class.php) owns bundled image paths and the rules for selecting artwork. [The shared bootstrap](../shared.php) loads it before payment and Recurring.
 
 | Surface | Image selection |
 | --- | --- |

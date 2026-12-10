@@ -18,4 +18,50 @@ final class VippsButtonComponent {
             ['in_footer' => false]
         );
     }
+
+    public static function render(array $attrs) {
+        $escaped_attrs = [];
+        foreach($attrs as $k => $v) {
+           $escaped_attrs[$k] = esc_attr($v);
+        }
+
+        // id attribute
+        $id = $escaped_attrs['id'] ?? '';
+        $id_str = $id ? "id='$id'" : '';
+
+        // class attribute
+        $class_str = '';
+        if (isset($attrs['class'])) {
+            if (is_array($attrs['class'])) {
+                $class_str = implode(' ', $attrs['class']);
+            } else if (is_string($attrs['class'])) {
+                $class_str = $attrs['class'];
+            }
+        }
+
+        // The html
+        $html = <<<EOF
+<vipps-mobilepay-button
+    $id_str
+    $class_str
+    type="{$escaped_attrs['type']}"
+    brand="{$escaped_attrs['brand']}"
+    language="{$escaped_attrs['language']}"
+    country="{$escaped_attrs['country']}"
+    variant="{$escaped_attrs['variant']}"
+    rounded="{$escaped_attrs['rounded']}"
+    verb="{$escaped_attrs['verb']}"
+    stretched="{$escaped_attrs['stretched']}"
+    compact="{$escaped_attrs['compact']}"
+></vipps-mobilepay-button>
+EOF;
+        return apply_filters('woo_vipps_html_button', $html, $attrs);
+    }
+
+    public static function normalize_language($language) {
+        // Looks like button and badge web components now use 'da' instead of 'dk' for danish. LP 2026-08-11
+        if ('dk' === $language) $language = 'da';
+        if ('se' === $language) $language = 'sv';
+        return $language;
+    }
 }

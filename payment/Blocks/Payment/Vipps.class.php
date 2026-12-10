@@ -273,7 +273,7 @@ final class Vipps extends AbstractPaymentMethodType {
 		$Vipps = \Vipps::instance();
 		$payment_method = $this->brand_merged ? 'Vipps' : $this->payment_method_name;
 		$brand = $payment_method === 'Vipps' ? 'vipps' : 'mobilepay';
-		$blue = $this->brand_merged && \VippsBrandImages::uses_blue_branding($this->country);
+		$blue = $this->brand_merged && \VippsBranding::uses_blue_branding($this->country);
 		$logo = \VippsBrandImages::wallet_mark($payment_method, $blue);
 		$language = $Vipps->resolve_html_button_language($Vipps->get_html_button_attrs_for_context()['language']);
 		$this->vippsJSConfig['webcomponentLanguage'] = $language;

@@ -33,9 +33,9 @@ Start in `payment/`. Keep the bundled Recurring integration working. Everyday ma
 | `payment/payment.php` and `Vipps` | Startup and stable public interface. See the [façade and startup job](refactor-jobs/payment-facade.md). |
 | `payment/checkout/` | WooCommerce payment integration, including Checkout Block adapters, the Store API payment bridge, classic checkout, and pay-for-order. See the [checkout integration job](refactor-jobs/checkout-integration.md). |
 | `payment/blocks/` | The plugin's Badge and Buy Now blocks, with their registration, source, and build output. See the [editor-blocks job](refactor-jobs/editor-blocks.md). |
-| `shared/checkout/` and `shared/VippsCheckoutAssets.class.php` | Shared checkout code and asset contracts used by payment and Recurring. See the [shared checkout job](refactor-jobs/shared-checkout.md). |
+| `shared/checkout/` | Shared checkout code, styles, SDK registration, and asset contracts used by payment and Recurring. See the [shared checkout job](refactor-jobs/shared-checkout.md). |
 | `shared/button/` | Bundled button web component and its stable WordPress handle. See the [button README](shared/button/README.md). |
-| `shared/images/` and `shared/VippsBrandImages.class.php` | Artwork and image selection for payment and Recurring. See the [image README](shared/images/README.md). |
+| `shared/branding/` and `shared/images/` | Brand and country rules, artwork, and image selection for payment and Recurring. See the [branding README](shared/branding/README.md). |
 | `payment/express/` | Anonymous partial orders, eligibility and confirmation, shipping quotes, and finalization. Owns the callback session handler and recovery of the saved session, customer, and cart. See the [Express extraction job](refactor-jobs/express.md). |
 | `payment/vipps_checkout/` | Retiring hosted Checkout controller, shipping classes, and feature-specific glue. Hosted Checkout can depend on Express for session and shipping behavior. See the [hosted Checkout job](refactor-jobs/hosted-checkout.md). |
 | `payment/compatibility/` | Theme and third-party plugin workarounds, including review of the old Kustom/Klarna adapter. See the [compatibility job](refactor-jobs/compatibility.md). |

@@ -2,7 +2,7 @@
 
 The [Blocks payment controller](js/blocks-payment-controller.js) exposes `registerVippsWidgetPaymentMethod(settings, method, filters)`. It registers the WooCommerce payment method, coordinates checkout submission, and hands the payment URL to the Vipps Widget SDK.
 
-`VippsCheckoutAssets::register_blocks_payment_controller()` registers and returns the `vipps-blocks-payment-controller` WordPress handle. Wallet and Recurring request it from their own adapters, including when WooCommerce asks for handles before `wp_enqueue_scripts`. [Asset registration](../VippsCheckoutAssets.class.php)
+`VippsCheckoutAssets::register_blocks_payment_controller()` registers and returns the `vipps-blocks-payment-controller` WordPress handle. Wallet and Recurring request it from their own adapters, including when WooCommerce asks for handles before `wp_enqueue_scripts`. [Asset registration](VippsCheckoutAssets.class.php)
 
 - Wallet keeps `wc-payment-method-vipps`. Its entry script reads `vipps_data` and calls the controller. [Wallet entry](../../payment/Blocks/Payment/js/wc-payment-method-vipps.js)
 - Recurring keeps `wc-payment-method-vipps_recurring`. Its entry script supplies recurring settings and filter names. It loads the shared controller independently of the wallet entry. [Recurring entry](../../recurring/assets/js/vipps-recurring-payment-method-block.js)
@@ -12,12 +12,15 @@ The [Blocks payment controller](js/blocks-payment-controller.js) exposes `regist
 | --- | --- |
 | `vipps-checkout-config` | Prints the existing `VippsConfig` and `VippsLocale` globals. Card Blocks, the order-status checker, and hosted Checkout use it directly. |
 | `vipps-checkout-runtime` | Loads the [shared runtime](js/checkout-runtime.js) after configuration and the Widget SDK. It owns the SDK host, dialogs, validation, overlays, and handoff helper, and is used by Blocks, classic checkout, and Recurring Express. |
+| `vipps-widget-sdk` | Registers the remote Widget SDK with the marker that the shared runtime recognizes. It loads after the bundled button component. |
 | `vipps-express-checkout` | Loads [`express-checkout.js`](../../payment/js/express-checkout.js) after the runtime and starts one-time Express. It is enqueued when the gateway offers Express. Purchase landing pages also declare it explicitly so older links can reach the existing unavailable-checkout response. |
 | `vipps-gw` | Transitional backwards-compatibility alias for the former single gateway script handle. An explicit request loads Express, the runtime, and configuration. The plugin's own scripts use the specific handles above. |
 
-Use the specific handles for new code. Reassess the alias once compatibility with older integrations has been checked. Checkout styles still load through the existing payment CSS, which has its own `vipps-gw` style handle.
+Use the specific handles for new code. Reassess the alias once compatibility with older integrations has been checked.
 
-The Widget SDK gets its web component through the [shared button module](../button/README.md).
+The [shared checkout stylesheet](css/checkout.css) contains the dialog, spinner, handoff overlay, classic submit button, and theme fixes used by checkout. Payment's existing `vipps-gw` style and Recurring's checkout style both depend on `vipps-checkout-styles`. Recurring's spinner color overrides load after the shared rules.
+
+The Widget SDK gets its web component through the [shared button module](../button/README.md). Payment calls the shared SDK registrar on `wp_loaded` and passes the modification time of `payment/js/express-checkout.js` as the cache key, so local edits invalidate the cached SDK script during development.
 
 ## Frontend configuration and translations
 

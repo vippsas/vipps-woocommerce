@@ -19,7 +19,7 @@ Give code used by both gateways an explicit shared home and interface. Wallet an
 | --- | --- |
 | `payment/checkout/` | Payment's integration with WooCommerce checkout. This is the home for the wallet and card Checkout Block adapters, the Store API payment bridge, and eventually the classic and pay-for-order adapters. The checkout README lives here and points to any entry points still elsewhere. |
 | `payment/blocks/` | The blocks the plugin provides, with their registration, source, build configuration, and generated `dist/`. See the separate [editor-blocks job](editor-blocks.md). |
-| `shared/checkout/` | Reusable checkout adapters and SDK helpers, with handle constants in `shared/VippsCheckoutAssets.class.php`. Wallet-specific registration and settings stay in `payment/checkout/`. [Shared checkout job](shared-checkout.md) |
+| `shared/checkout/` | Reusable checkout adapters and SDK helpers, with handle constants in `shared/checkout/VippsCheckoutAssets.class.php`. Wallet-specific registration and settings stay in `payment/checkout/`. [Shared checkout job](shared-checkout.md) |
 
 ## Implementation steps
 

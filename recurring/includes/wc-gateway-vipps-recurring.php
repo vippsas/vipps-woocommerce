@@ -2582,7 +2582,7 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 	 */
 	public function init_settings() {
 		parent::init_settings();
-		if ( isset( $this->settings['country'] ) && ! Vipps::is_supported_country( $this->settings['country'] ) ) {
+		if ( isset( $this->settings['country'] ) && ! VippsBranding::is_supported_country( $this->settings['country'] ) ) {
 			$this->settings['country'] = '';
 		}
 
@@ -2603,13 +2603,13 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 
 	private function migrate_country_setting(): void {
 		$settings = get_option( $this->get_option_key(), [] );
-		if ( ! is_array( $settings ) || Vipps::is_supported_country( $settings['country'] ?? null ) ) {
+		if ( ! is_array( $settings ) || VippsBranding::is_supported_country( $settings['country'] ?? null ) ) {
 			return;
 		}
 		if ( empty( $settings['brand'] ) && empty( $settings['merchant_serial_number'] ) && empty( $settings['test_merchant_serial_number'] ) ) {
 			return;
 		}
-		$country = Vipps::country_from_currency( get_woocommerce_currency() );
+		$country = VippsBranding::country_from_currency( get_woocommerce_currency() );
 		if ( $country !== null ) {
 			$settings['country'] = $country;
 			update_option( $this->get_option_key(), $settings );
@@ -2618,7 +2618,7 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 
 	public function get_country(): string {
 		$country = $this->get_option( 'country' );
-		return Vipps::is_supported_country( $country ) ? $country : '';
+		return VippsBranding::is_supported_country( $country ) ? $country : '';
 	}
 
 	public function uses_blue_branding(): bool {
@@ -2627,7 +2627,7 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 
 	private function is_danish_or_finnish_market( $country, $brand ): bool {
 		return Vipps::$brand_merged
-			? VippsBrandImages::uses_blue_branding( $country )
+			? VippsBranding::uses_blue_branding( $country )
 			: $brand === WC_Vipps_Recurring_Helper::BRAND_MOBILEPAY;
 	}
 
@@ -2668,7 +2668,7 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 
 		// Set some options and default values
 		$base_country = ( new WC_Countries() )->get_base_country();
-		$this->form_fields['country']['default'] = Vipps::is_supported_country( $base_country ) ? $base_country : '';
+		$this->form_fields['country']['default'] = VippsBranding::is_supported_country( $base_country ) ? $base_country : '';
 
 		if ( Vipps::$brand_merged ) {
 			unset( $this->form_fields['brand'] );
@@ -2716,7 +2716,7 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 			return $this->get_country();
 		}
 
-		if ( Vipps::is_supported_country( $value ) ) {
+		if ( VippsBranding::is_supported_country( $value ) ) {
 			return $value;
 		}
 
@@ -2727,7 +2727,7 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		$post_data = $this->get_post_data();
 		$country = $post_data[ $this->get_field_key( 'country' ) ] ?? null;
 		$brand = $post_data[ $this->get_field_key( 'brand' ) ] ?? $this->brand;
-		if ( ! Vipps::is_supported_country( $country ) ) {
+		if ( ! VippsBranding::is_supported_country( $country ) ) {
 			$country = $this->get_country();
 		}
 		return $this->is_danish_or_finnish_market( $country, $brand )
@@ -2741,7 +2741,7 @@ class WC_Gateway_Vipps_Recurring extends WC_Payment_Gateway {
 		}
 		$country = $this->get_country();
 		if ( $country !== '' ) {
-			return strtolower( Vipps::instance()->gateway()->detect_default_payment_method_from_country( $country ) );
+			return strtolower( VippsBranding::default_payment_method( $country, false ) );
 		}
 		$locale         = get_locale();
 		$store_location = wc_get_base_location();

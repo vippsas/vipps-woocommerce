@@ -40,7 +40,6 @@ class Vipps {
     /* Rest api consts. LP 2026-03-30 */
     private const REST_NAMESPACE_BASE = 'woo-vipps';
     private const REST_CURRENT_VERSION = 'v1'; // don't use this directly, use methods get_rest_namespace() and get_rest_url(). LP 2026-04-22
-    private const COUNTRY_BY_CURRENCY = ['NOK' => 'NO', 'SEK' => 'SE', 'EUR' => 'FI', 'DKK' => 'DK'];
 
     private static $instance = null;
 
@@ -70,8 +69,7 @@ class Vipps {
     // IOK 2023-11-29 Vipps merging with MobilePay causes some challenges which we solve by abstraction
     // IOK 2026-11-17 As does the merging back into Vipps
     public static function CompanyName() { 
-        if (static::$brand_merged) return __("Vipps", 'woo-vipps'); 
-        return __("Vipps MobilePay", 'woo-vipps');
+        return VippsBranding::company_name(static::$brand_merged);
     }
     public static function CheckoutName($order=null) {
         if (static::$brand_merged) return "Vipps Checkout";  // Do not translate
@@ -87,8 +85,7 @@ class Vipps {
    
     // Set certain static values in the constructor.
     public function __construct() {
-        // Brands are merged after 12. january 2027, but it can be tested by defining the constant below in wp-config.php IOK 2026-11-27
-        if ((defined("WOO_VIPPS_BRAND_MERGED") && ("yes" === WOO_VIPPS_BRAND_MERGED)) || (date('Y-m-d') >= '2027-01-12')) {
+        if (VippsBranding::merge_is_active()) {
             static::$brand_merged = true;
         } 
     }
@@ -746,52 +743,14 @@ class Vipps {
         // Add 'country' to support switching color based on country IOK 2026-11-26
         $attrs['country']  = $this->get_country();
   
-        $escaped_attrs = [];
-        foreach($attrs as $k => $v) {
-           $escaped_attrs[$k] = esc_attr($v);
-        }
-
-        // id attribute
-        $id = $escaped_attrs['id'] ?? '';
-        $id_str = $id ? "id='$id'" : '';
-
-        // class attribute
-        $class_str = '';
-        if (isset($attrs['class'])) {
-            if (is_array($attrs['class'])) {
-                $class_str = implode(' ', $attrs['class']);
-            } else if (is_string($attrs['class'])) {
-                $class_str = $attrs['class'];
-            }
-        }
-
-        // The html
-        $html = <<<EOF
-<vipps-mobilepay-button
-    $id_str
-    $class_str
-    type="{$escaped_attrs['type']}"
-    brand="{$escaped_attrs['brand']}"
-    language="{$escaped_attrs['language']}"
-    country="{$escaped_attrs['country']}"
-    variant="{$escaped_attrs['variant']}"
-    rounded="{$escaped_attrs['rounded']}"
-    verb="{$escaped_attrs['verb']}"
-    stretched="{$escaped_attrs['stretched']}"
-    compact="{$escaped_attrs['compact']}"
-></vipps-mobilepay-button>
-EOF;
-        return apply_filters('woo_vipps_html_button', $html, $attrs);
+        return VippsButtonComponent::render($attrs);
     }
 
     // Resolve language for web component library. LP 2026-10-07
     public function resolve_html_button_language($language) {
         if ('store' === $language) $language = $this->get_customer_language(); // currently store is the default language. LP 2026-10-07
 
-        // Looks like button and badge web components now use 'da' instead of 'dk' for danish. LP 2026-08-11
-        if ('dk' === $language) $language = 'da';
-        if ('se' === $language) $language = 'sv';
-        return $language;
+        return VippsButtonComponent::normalize_language($language);
     }
 
     public function admin_menu_page () {
@@ -1260,20 +1219,7 @@ EOF;
                 ],
                 );
 
-       add_filter( 'script_loader_tag', function($tag, $handle,$src) {
-          if ($handle == 'vipps-widget-sdk') {
-            $tag = preg_replace("!^<script!", "<script data-vipps-widget-sdk ", $tag);
-            return $tag;  
-          }
-          return $tag;
-       },10,3);
-
-        wp_register_script('vipps-widget-sdk', "https://cdn.vippsmobilepay.com/js/widget-sdk/vipps-widget.js", 
-            [VippsButtonComponent::SCRIPT_HANDLE],
-            $express_version,
-            ['in_footer' => true]
-        );
-
+        VippsCheckoutAssets::register_widget_sdk($express_version);
         VippsButtonComponent::register(static::$brand_merged);
     }
 
@@ -1319,7 +1265,7 @@ EOF;
         if ($gateway->express_checkout_available()) {
             wp_enqueue_script(VippsCheckoutAssets::EXPRESS_CHECKOUT_SCRIPT);
         }
-        wp_enqueue_style('vipps-gw',plugins_url('css/vipps.css',__FILE__),array(),filemtime(dirname(__FILE__) . "/css/vipps.css"));
+        wp_enqueue_style('vipps-gw', plugins_url('css/vipps.css', __FILE__), [VippsCheckoutAssets::register_checkout_styles()], filemtime(__DIR__ . '/css/vipps.css'));
         wp_enqueue_script(VippsButtonComponent::SCRIPT_HANDLE);
     }
 
@@ -2291,20 +2237,15 @@ else:
 
     // Used to infer a country when migrating existing gateway settings.
     public static function country_from_currency(string $currency): ?string {
-        return self::COUNTRY_BY_CURRENCY[$currency] ?? null;
+        return VippsBranding::country_from_currency($currency);
     }
 
     public static function is_supported_country($country): bool {
-        return in_array($country, self::COUNTRY_BY_CURRENCY, true);
+        return VippsBranding::is_supported_country($country);
     }
 
     public static function country_options(): array {
-        return [
-            'NO' => __('Norway', 'woo-vipps'),
-            'SE' => __('Sweden', 'woo-vipps'),
-            'FI' => __('Finland', 'woo-vipps'),
-            'DK' => __('Denmark', 'woo-vipps'),
-        ];
+        return VippsBranding::country_options();
     }
 
     // After the merger with MobilePay, the combined logo, then after the brand merge, either an orange or blue smily. IOK 2026-11-19

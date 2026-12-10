@@ -109,7 +109,7 @@ class WC_Vipps_Recurring_Express_Checkout {
 
 		wp_enqueue_script( 'vipps-recurring-express' );
 		$style = 'assets/css/vipps-recurring-checkout.css';
-		wp_enqueue_style( 'vipps-recurring-checkout', WC_VIPPS_RECURRING_PLUGIN_URL . '/' . $style, [ 'vipps-gw' ],
+		wp_enqueue_style( 'vipps-recurring-checkout', WC_VIPPS_RECURRING_PLUGIN_URL . '/' . $style, [ VippsCheckoutAssets::register_checkout_styles() ],
 			filemtime( WC_VIPPS_RECURRING_PLUGIN_PATH . '/' . $style ) );
 
 		// Registering another host or classic controller would duplicate the payment implementation.

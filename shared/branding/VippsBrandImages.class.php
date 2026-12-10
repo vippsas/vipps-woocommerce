@@ -4,15 +4,11 @@ defined('ABSPATH') || exit;
 
 // Callers supply their own country and merge state so payment and Recurring can keep separate settings. CDX
 final class VippsBrandImages {
-    public static function uses_blue_branding($country): bool {
-        return in_array($country, ['DK', 'FI'], true);
-    }
-
     public static function company_logo(bool $merged, $country): string {
         if (!$merged) {
             return self::url('vmp-logo.png');
         }
-        return self::url(self::uses_blue_branding($country) ? 'Vipps_symbol_DK-FI_blue_RGB.png' : 'vipps-smile-orange.png');
+        return self::url(VippsBranding::uses_blue_branding($country) ? 'Vipps_symbol_DK-FI_blue_RGB.png' : 'vipps-smile-orange.png');
     }
 
     public static function wallet_mark($payment_method, bool $blue = false): string {
@@ -62,6 +58,6 @@ final class VippsBrandImages {
     }
 
     private static function url(string $asset): string {
-        return plugins_url('images/' . $asset, __FILE__);
+        return plugins_url('images/' . $asset, dirname(__DIR__) . '/shared.php');
     }
 }

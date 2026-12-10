@@ -14,6 +14,8 @@ final class VippsCheckoutAssets {
     public const CLASSIC_CONTROLLER_SCRIPT = 'vipps-classic-checkout-controller';
     public const CHECKOUT_CONFIG_SCRIPT = 'vipps-checkout-config';
     public const CHECKOUT_RUNTIME_SCRIPT = 'vipps-checkout-runtime';
+    public const WIDGET_SDK_SCRIPT = 'vipps-widget-sdk';
+    public const CHECKOUT_STYLE = 'vipps-checkout-styles';
 
     // The configuration handle prints localized data without loading a JavaScript file. CDX
     public static function register_checkout_config(): string {
@@ -22,20 +24,44 @@ final class VippsCheckoutAssets {
     }
 
     public static function register_checkout_runtime(): string {
-        $path = 'checkout/js/checkout-runtime.js';
+        $path = 'js/checkout-runtime.js';
         wp_register_script(
             self::CHECKOUT_RUNTIME_SCRIPT,
             plugins_url($path, __FILE__),
-            [self::register_checkout_config(), 'vipps-widget-sdk'],
+            [self::register_checkout_config(), self::WIDGET_SDK_SCRIPT],
             filemtime(__DIR__ . '/' . $path),
             true
         );
         return self::CHECKOUT_RUNTIME_SCRIPT;
     }
 
+    public static function register_widget_sdk($version): void {
+        wp_register_script(
+            self::WIDGET_SDK_SCRIPT,
+            'https://cdn.vippsmobilepay.com/js/widget-sdk/vipps-widget.js',
+            [VippsButtonComponent::SCRIPT_HANDLE],
+            $version,
+            ['in_footer' => true]
+        );
+        add_filter('script_loader_tag', [self::class, 'mark_widget_sdk_script'], 10, 2);
+    }
+
+    public static function mark_widget_sdk_script($tag, $handle) {
+        if ($handle === self::WIDGET_SDK_SCRIPT) {
+            return preg_replace('!^<script!', '<script data-vipps-widget-sdk ', $tag);
+        }
+        return $tag;
+    }
+
+    public static function register_checkout_styles(): string {
+        $path = 'css/checkout.css';
+        wp_register_style(self::CHECKOUT_STYLE, plugins_url($path, __FILE__), [], filemtime(__DIR__ . '/' . $path));
+        return self::CHECKOUT_STYLE;
+    }
+
     // Either Blocks adapter can request the controller before wp_enqueue_scripts. CDX
     public static function register_blocks_payment_controller(): string {
-        $path = 'checkout/js/blocks-payment-controller.js';
+        $path = 'js/blocks-payment-controller.js';
         wp_register_script(
             self::BLOCKS_CONTROLLER_SCRIPT,
             plugins_url($path, __FILE__),
@@ -47,7 +73,7 @@ final class VippsCheckoutAssets {
     }
 
     public static function register_classic_checkout_controller(): string {
-        $path = 'checkout/js/classic-checkout-controller.js';
+        $path = 'js/classic-checkout-controller.js';
         wp_register_script(
             self::CLASSIC_CONTROLLER_SCRIPT,
             plugins_url($path, __FILE__),
