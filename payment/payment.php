@@ -32,6 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Report version externally
+// This is the Payment version. The combined plugin and Recurring have their own versions. CDX
 define('WOO_VIPPS_VERSION', '7.0.0');
 
 define( 'WC_VIPPS_PAYMENT_MAIN_FILE', __FILE__ );
