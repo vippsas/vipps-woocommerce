@@ -284,32 +284,32 @@ msgid "Delete webhook?"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:360
-#: payment/Blocks/woo-vipps-blocks.php:39
+#: payment/blocks/woo-vipps-blocks.php:39
 #: payment/Vipps.class.php:1570
 msgid "White"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:360
-#: payment/Blocks/woo-vipps-blocks.php:40
+#: payment/blocks/woo-vipps-blocks.php:40
 #: payment/Vipps.class.php:1571
 msgid "Grey"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:360
-#: payment/Blocks/woo-vipps-blocks.php:41
+#: payment/blocks/woo-vipps-blocks.php:41
 #: payment/Vipps.class.php:1572
 msgid "Filled"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:360
-#: payment/Blocks/woo-vipps-blocks.php:42
-#: payment/Blocks/woo-vipps-blocks.php:113
+#: payment/blocks/woo-vipps-blocks.php:42
+#: payment/blocks/woo-vipps-blocks.php:113
 #: payment/Vipps.class.php:1573
 msgid "Light"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:360
-#: payment/Blocks/woo-vipps-blocks.php:43
+#: payment/blocks/woo-vipps-blocks.php:43
 #: payment/Vipps.class.php:1574
 msgid "Purple"
 msgstr ""
@@ -350,8 +350,8 @@ msgstr ""
 #: payment/admin/settings/VippsAdminSettings.class.php:368
 #: payment/admin/settings/VippsAdminSettings.class.php:401
 #: payment/Vipps.class.php:1651
-#: payment/Blocks/dist/buy-now/index.js:1
-#: payment/Blocks/dist/vipps-badge/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/vipps-badge/index.js:1
 msgid "Variant"
 msgstr ""
 
@@ -366,7 +366,7 @@ msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:387
 #: payment/admin/settings/VippsAdminSettings.class.php:401
-#: payment/Blocks/woo-vipps-blocks.php:122
+#: payment/blocks/woo-vipps-blocks.php:122
 #: payment/Vipps.class.php:73
 msgid "Express"
 msgstr ""
@@ -407,12 +407,12 @@ msgid "Use global config"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:391
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Rounded"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:392
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Compact"
 msgstr ""
 
@@ -421,48 +421,48 @@ msgid "Stretched"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:393
-#: payment/Blocks/dist/buy-now/index.js:1
-#: payment/Blocks/dist/vipps-badge/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/vipps-badge/index.js:1
 msgid "Language"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:393
-#: payment/Blocks/woo-vipps-blocks.php:91
-#: payment/Blocks/woo-vipps-blocks.php:100
+#: payment/blocks/woo-vipps-blocks.php:91
+#: payment/blocks/woo-vipps-blocks.php:100
 msgid "Store language"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:394
-#: payment/Blocks/woo-vipps-blocks.php:57
-#: payment/Blocks/woo-vipps-blocks.php:92
-#: payment/Blocks/woo-vipps-blocks.php:101
+#: payment/blocks/woo-vipps-blocks.php:57
+#: payment/blocks/woo-vipps-blocks.php:92
+#: payment/blocks/woo-vipps-blocks.php:101
 msgid "English"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:394
-#: payment/Blocks/woo-vipps-blocks.php:58
-#: payment/Blocks/woo-vipps-blocks.php:93
-#: payment/Blocks/woo-vipps-blocks.php:102
+#: payment/blocks/woo-vipps-blocks.php:58
+#: payment/blocks/woo-vipps-blocks.php:93
+#: payment/blocks/woo-vipps-blocks.php:102
 msgid "Norwegian"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:395
-#: payment/Blocks/woo-vipps-blocks.php:61
-#: payment/Blocks/woo-vipps-blocks.php:95
-#: payment/Blocks/woo-vipps-blocks.php:104
+#: payment/blocks/woo-vipps-blocks.php:61
+#: payment/blocks/woo-vipps-blocks.php:95
+#: payment/blocks/woo-vipps-blocks.php:104
 msgid "Danish"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:395
-#: payment/Blocks/woo-vipps-blocks.php:59
-#: payment/Blocks/woo-vipps-blocks.php:94
-#: payment/Blocks/woo-vipps-blocks.php:103
+#: payment/blocks/woo-vipps-blocks.php:59
+#: payment/blocks/woo-vipps-blocks.php:94
+#: payment/blocks/woo-vipps-blocks.php:103
 msgid "Swedish"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:396
-#: payment/Blocks/woo-vipps-blocks.php:60
-#: payment/Blocks/woo-vipps-blocks.php:105
+#: payment/blocks/woo-vipps-blocks.php:60
+#: payment/blocks/woo-vipps-blocks.php:105
 msgid "Finnish"
 msgstr ""
 
@@ -471,39 +471,39 @@ msgid "Finnish is currently only available with the %s payment method."
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:398
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Verb"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:398
-#: payment/Blocks/woo-vipps-blocks.php:117
+#: payment/blocks/woo-vipps-blocks.php:117
 msgid "Buy"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:399
-#: payment/Blocks/woo-vipps-blocks.php:118
+#: payment/blocks/woo-vipps-blocks.php:118
 msgid "Pay"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:399
-#: payment/Blocks/woo-vipps-blocks.php:119
+#: payment/blocks/woo-vipps-blocks.php:119
 #: payment/Vipps.class.php:5218
 msgid "Continue"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:400
-#: payment/Blocks/woo-vipps-blocks.php:120
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/woo-vipps-blocks.php:120
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Confirm"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:400
-#: payment/Blocks/woo-vipps-blocks.php:121
+#: payment/blocks/woo-vipps-blocks.php:121
 msgid "Donate"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:402
-#: payment/Blocks/woo-vipps-blocks.php:111
+#: payment/blocks/woo-vipps-blocks.php:111
 msgid "Primary"
 msgstr ""
 
@@ -755,20 +755,20 @@ msgstr ""
 msgid "%s did not return a payment URL."
 msgstr ""
 
-#: payment/Blocks/woo-vipps-blocks.php:56
+#: payment/blocks/woo-vipps-blocks.php:56
 #: recurring/admin/settings/VippsRecurringAdminSettings.class.php:113
 msgid "Default"
 msgstr ""
 
-#: payment/Blocks/woo-vipps-blocks.php:65
+#: payment/blocks/woo-vipps-blocks.php:65
 msgid "%1$s On-Site Messaging Badge"
 msgstr ""
 
-#: payment/Blocks/woo-vipps-blocks.php:112
+#: payment/blocks/woo-vipps-blocks.php:112
 msgid "Dark"
 msgstr ""
 
-#: payment/Blocks/woo-vipps-blocks.php:152
+#: payment/blocks/woo-vipps-blocks.php:152
 msgid "Add a %s %s button to the mini-cart"
 msgstr ""
 
@@ -4867,100 +4867,100 @@ msgstr ""
 msgid "This plugin can no longer be activated because its functionality is now included in <strong>%1$s</strong>. It is recommended to <strong>delete</strong> it."
 msgstr ""
 
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Selected product"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Search Product"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Edit selected product"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Choose the button variant with the perfect fit for your site"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Choose language"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now/index.js:1
+#: payment/blocks/dist/buy-now/index.js:1
 msgid "Choose verb"
 msgstr ""
 
-#: payment/Blocks/dist/vipps-badge/index.js:1
+#: payment/blocks/dist/vipps-badge/index.js:1
 msgid "Choose the badge variant with the perfect colors for your site"
 msgstr ""
 
-#: payment/Blocks/dist/vipps-badge/index.js:1
+#: payment/blocks/dist/vipps-badge/index.js:1
 msgid "Choose language, or use the default"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now-cart/block.json
-#: payment/src/Blocks/src/buy-now-cart/block.json
+#: payment/blocks/dist/buy-now-cart/block.json
+#: payment/src/blocks/src/buy-now-cart/block.json
 msgctxt "block title"
 msgid "Vipps MobilePay Express (cart)"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now-cart/block.json
-#: payment/Blocks/dist/buy-now/block.json
-#: payment/src/Blocks/src/buy-now-cart/block.json
-#: payment/src/Blocks/src/buy-now/block.json
+#: payment/blocks/dist/buy-now-cart/block.json
+#: payment/blocks/dist/buy-now/block.json
+#: payment/src/blocks/src/buy-now-cart/block.json
+#: payment/src/blocks/src/buy-now/block.json
 msgctxt "block keyword"
 msgid "WooCommerce"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now-cart/block.json
-#: payment/Blocks/dist/buy-now/block.json
-#: payment/src/Blocks/src/buy-now-cart/block.json
-#: payment/src/Blocks/src/buy-now/block.json
+#: payment/blocks/dist/buy-now-cart/block.json
+#: payment/blocks/dist/buy-now/block.json
+#: payment/src/blocks/src/buy-now-cart/block.json
+#: payment/src/blocks/src/buy-now/block.json
 msgctxt "block keyword"
 msgid "woo-gutenberg-products-block"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now-cart/block.json
-#: payment/Blocks/dist/buy-now/block.json
-#: payment/src/Blocks/src/buy-now-cart/block.json
-#: payment/src/Blocks/src/buy-now/block.json
+#: payment/blocks/dist/buy-now-cart/block.json
+#: payment/blocks/dist/buy-now/block.json
+#: payment/src/blocks/src/buy-now-cart/block.json
+#: payment/src/blocks/src/buy-now/block.json
 msgctxt "block keyword"
 msgid "Vipps"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now-cart/block.json
-#: payment/Blocks/dist/buy-now/block.json
-#: payment/src/Blocks/src/buy-now-cart/block.json
-#: payment/src/Blocks/src/buy-now/block.json
+#: payment/blocks/dist/buy-now-cart/block.json
+#: payment/blocks/dist/buy-now/block.json
+#: payment/src/blocks/src/buy-now-cart/block.json
+#: payment/src/blocks/src/buy-now/block.json
 msgctxt "block keyword"
 msgid "Vipps Express"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now-cart/block.json
-#: payment/Blocks/dist/buy-now/block.json
-#: payment/src/Blocks/src/buy-now-cart/block.json
-#: payment/src/Blocks/src/buy-now/block.json
+#: payment/blocks/dist/buy-now-cart/block.json
+#: payment/blocks/dist/buy-now/block.json
+#: payment/src/blocks/src/buy-now-cart/block.json
+#: payment/src/blocks/src/buy-now/block.json
 msgctxt "block keyword"
 msgid "Express"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now-cart/block.json
-#: payment/Blocks/dist/buy-now/block.json
-#: payment/src/Blocks/src/buy-now-cart/block.json
-#: payment/src/Blocks/src/buy-now/block.json
+#: payment/blocks/dist/buy-now-cart/block.json
+#: payment/blocks/dist/buy-now/block.json
+#: payment/src/blocks/src/buy-now-cart/block.json
+#: payment/src/blocks/src/buy-now/block.json
 msgctxt "block keyword"
 msgid "buy-now"
 msgstr ""
 
-#: payment/Blocks/dist/buy-now/block.json
-#: payment/src/Blocks/src/buy-now/block.json
+#: payment/blocks/dist/buy-now/block.json
+#: payment/src/blocks/src/buy-now/block.json
 msgctxt "block title"
 msgid "Vipps MobilePay Express"
 msgstr ""
 
-#: payment/Blocks/dist/vipps-badge/block.json
-#: payment/src/Blocks/src/vipps-badge/block.json
+#: payment/blocks/dist/vipps-badge/block.json
+#: payment/src/blocks/src/vipps-badge/block.json
 msgctxt "block title"
 msgid "Vipps MobilePay On-Site Messaging Badge"
 msgstr ""

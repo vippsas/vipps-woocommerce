@@ -59,7 +59,7 @@ if (get_option('woo_vipps_checkout_activated', false)) {
 }
 
 // Register built Gutenberg blocks. LP 15.11.2024
-require_once __DIR__ . '/Blocks/woo-vipps-blocks.php';
+require_once __DIR__ . '/blocks/woo-vipps-blocks.php';
 
 // Helper code for specific plugins, themes etc
 require_once(dirname(__FILE__) . '/woo-vipps-compatibility.php');

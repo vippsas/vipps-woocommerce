@@ -25,7 +25,7 @@ Give code used by both gateways an explicit shared home and interface. Wallet an
 
 1. The wallet and card adapters, their scripts, and the README have moved from `payment/Blocks/Payment/` to `payment/checkout/`. The move keeps class names, script handles, and Store API processing. The relocated checkout passed browser testing after the master merge.
 2. The wallet adapter delegates to [VippsStoreApiPaymentBridge](../payment/checkout/VippsStoreApiPaymentBridge.class.php). The original callback, hook timing, published filters and their payloads, and the success status are preserved. The extracted bridge passed Checkout Block browser testing.
-3. [VippsClassicCheckout](../payment/checkout/VippsClassicCheckout.class.php) owns Payment's classic checkout and pay-for-order hooks, markup, config, and script registration. The hook callbacks still use the existing Payment facade methods. The plugin-provided blocks have their own refactor job.
+3. [VippsClassicCheckout](../payment/checkout/VippsClassicCheckout.class.php) owns Payment's classic checkout and pay-for-order hooks, markup, config, and script registration. The hook callbacks still use the existing Payment facade methods. Classic checkout and pay-for-order passed browser testing after the move. The plugin-provided blocks have their own refactor job.
 
 The [jQuery follow-up](checkout-jquery.md) covers native checkout code and compatibility with existing classic hooks and Express events.
 

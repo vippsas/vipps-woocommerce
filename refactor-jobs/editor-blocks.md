@@ -4,8 +4,8 @@ This job covers Vipps Badge, Buy Now, and cart Buy Now. These are blocks the plu
 
 ## Before
 
-- [Registration and editor configuration](../payment/Blocks/woo-vipps-blocks.php) load the generated blocks from `payment/Blocks/dist/`.
-- [Source and build configuration](../payment/src/Blocks/package.json) use `wp-scripts` to build into that runtime directory. The build copies the PHP render files.
+- [Registration and editor configuration](../payment/blocks/woo-vipps-blocks.php) load the generated blocks from `payment/blocks/dist/`.
+- [Source and build configuration](../payment/src/blocks/package.json) use `wp-scripts` to build into that runtime directory. The build copies the PHP render files.
 - [A second block build configuration](../payment/src/admin/blocks/package.json) sits under the admin source tree. Trace any consumers before proposing changes there.
 
 ## After
