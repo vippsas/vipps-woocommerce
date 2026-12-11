@@ -31,6 +31,7 @@ Start in `payment/`. Keep the bundled Recurring integration working. Everyday ma
 | Proposed home | Responsibility |
 | --- | --- |
 | `payment/payment.php` and `Vipps` | Startup and stable public interface. See the [façade and startup job](refactor-jobs/payment-facade.md). |
+| `payment/gateways/` | Optional late home for the wallet and card WooCommerce adapters and a common abstract parent. See the [gateway module proposal](refactor-jobs/payment-gateways.md). |
 | `payment/checkout/` | WooCommerce payment integration, including Checkout Block adapters, the Store API payment bridge, classic checkout, and pay-for-order. See the [checkout integration job](refactor-jobs/checkout-integration.md). |
 | `payment/blocks/` | The plugin's Badge and Buy Now blocks, with their registration, source, and build output. See the [editor-blocks job](refactor-jobs/editor-blocks.md). |
 | `shared/checkout/` | Shared checkout code, styles, SDK registration, and asset contracts used by payment and Recurring. See the [shared checkout job](refactor-jobs/shared-checkout.md). |
