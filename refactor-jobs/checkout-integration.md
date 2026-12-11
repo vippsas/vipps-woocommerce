@@ -23,14 +23,15 @@ Give code used by both gateways an explicit shared home and interface. Wallet an
 
 ## Implementation steps
 
-1. The wallet and card adapters, their scripts, and the README have moved from `payment/Blocks/Payment/` to `payment/checkout/`. The move keeps class names, script handles, and Store API processing. Verify the relocated module before moving more code.
-2. Extract the Store API bridge within the checkout module. Preserve hook timing, the published filters and their payloads, and the success status that prevents duplicate processing.
+1. The wallet and card adapters, their scripts, and the README have moved from `payment/Blocks/Payment/` to `payment/checkout/`. The move keeps class names, script handles, and Store API processing. The relocated checkout passed browser testing after the master merge.
+2. The wallet adapter delegates to [VippsStoreApiPaymentBridge](../payment/checkout/VippsStoreApiPaymentBridge.class.php). The original callback, hook timing, published filters and their payloads, and the success status are preserved. Test the bridge in WooCommerce before moving on.
 3. Move Payment's classic checkout and pay-for-order integration into the module once the bridge is verified. Update the README as ownership moves. The plugin-provided blocks have their own refactor job.
 
 ## Verify each step
 
 - For the checkout directory move, verify that the wallet and card integrations still register and their script URLs resolve. Check the card logo URL, the ordinary WooCommerce redirect for card, and Recurring’s handle after the physical path changes.
 - For the controller split, use the shared job's smoke checks. Verify that WooCommerce's redirect is cleared for an active widget attempt and that checkout submits only once.
+- For the Store API bridge, exercise a new wallet payment, dialog close and retry, recovery of an already-paid order, and the normal card redirect. Include one wallet pay-for-order check because it also uses the Store API.
 - The module README should let someone find the relevant checkout implementation without first reading either gateway's payment lifecycle.
 
 ## Handoff smoke checks

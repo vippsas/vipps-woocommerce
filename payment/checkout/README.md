@@ -7,6 +7,14 @@ The Checkout Block adapters and their entry scripts live here. The [Payment faca
 `Vipps.class.php` registers the Blocks integration and supplies `vipps_data`.
 `js/wc-payment-method-vipps.js` passes that data to the [shared Blocks controller](../../shared/checkout/README.md), which registers the label, description/event subscriber, and custom place-order button. The button and subscriber share a controller because WooCommerce renders them as separate components.
 
+The wallet adapter registers `process_gutenberg_checkout_payment()` on
+`woocommerce_rest_checkout_process_payment_with_context` and delegates to
+[VippsStoreApiPaymentBridge](VippsStoreApiPaymentBridge.class.php). The bridge
+handles the `vipps` method, calls the gateway, and maps its result into Store API
+payment details. Its existing `woo_vipps_gutenberg_*` filters allow integrations
+to supply or adjust the result. Hook priority 10 and the success status let
+WooCommerce's legacy fallback skip a second payment call.
+
 ### Order creation and widget handoff
 
 1. The button validates checkout, creates a pending payment-URL promise, and starts

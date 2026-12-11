@@ -267,18 +267,18 @@ msgstr "%1$s: indkøbskurven ændret mens session %2$d er igang - nu aflyst"
 msgid "%1$s: Could not deserialize the chosen shipping method %2$s for order %3$d"
 msgstr "%1$s: Kunne ikke dekomponere den valgte forsendelsesmetode %2$s for ordre %3$d"
 
-#: payment/checkout/Vipps.class.php:123
+#: payment/checkout/VippsStoreApiPaymentBridge.class.php:29
 #, php-format
 msgid "%s could not process the order."
 msgstr "%s kunne ikke behandle ordren."
 
-#: payment/checkout/Vipps.class.php:142
-#: payment/checkout/Vipps.class.php:163
+#: payment/checkout/VippsStoreApiPaymentBridge.class.php:48
+#: payment/checkout/VippsStoreApiPaymentBridge.class.php:69
 #, php-format
 msgid "%s could not start the payment."
 msgstr "%s kunne ikke starte betalingen."
 
-#: payment/checkout/Vipps.class.php:188
+#: payment/checkout/VippsStoreApiPaymentBridge.class.php:94
 #, php-format
 msgid "%s did not return a payment URL."
 msgstr "%s returnerede ingen betalings-URL."
@@ -288,7 +288,7 @@ msgstr "%s returnerede ingen betalings-URL."
 msgid "%s is currently disabled for all products in the %s settings."
 msgstr "%s er i øjeblikket deaktiveret for alle produkter i indstillingerne for %s."
 
-#: payment/checkout/Vipps.class.php:129
+#: payment/checkout/VippsStoreApiPaymentBridge.class.php:35
 #, php-format
 msgid "%s is not available."
 msgstr "%s er ikke tilgængelig."
@@ -299,7 +299,7 @@ msgstr "%s er ikke tilgængelig."
 msgid "%s is your shortcut to faster and seamless payments. Designed for businesses and customers, it eliminates the hassle of traditional checkout processes, enabling frictionless transactions in seconds."
 msgstr "%s gør betalinger hurtigere og nemmere. Løsningen er udviklet til virksomheder og kunder og gør det muligt at gennemføre betalinger på få sekunder uden en besværlig betalingsproces."
 
-#: payment/checkout/Vipps.class.php:157
+#: payment/checkout/VippsStoreApiPaymentBridge.class.php:63
 #, php-format
 msgid "%s returned an invalid payment response."
 msgstr "%s returnerede et ugyldigt betalingssvar."
