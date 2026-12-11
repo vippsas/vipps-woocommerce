@@ -3576,6 +3576,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             'order_id' => $order->get_id(),
             'is_checkout' => $ischeckout,
             'is_webhook' => $iswebhook,
+            'payment_reference' => $vippsorderid,
         ];
         // We'll check the status of this order in a minute. At that time, the customer should have been able to return to the store
         // and have the order finalized the 'normal' way, but if they don't, we'll handle it async. 2026-04-21
@@ -3598,7 +3599,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     }
 
     /** Runs in action scheduler: sync woo status from Vipps callback data. Handle shipping etc. for Express. LP 2026-03-31 */
-    public function action_process_callback($order_id, $is_checkout, $is_webhook) {
+    public function action_process_callback($order_id, $is_checkout, $is_webhook, $payment_reference = null) {
         /* translators: order id */
         $this->log(sprintf(__('Callback process action running for order %1$s.', 'woo-vipps'), $order_id));
 
@@ -3606,6 +3607,14 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         if (!is_a($order, 'WC_Order')) {
             /* translators: order id */
             $this->log(sprintf(__('Callback process action failed, could not find order %1$s','woo-vipps'), $order_id), 'error');
+            return false;
+        }
+
+        // A queued callback must still belong to the current attempt and the saved payload. CDX 2026-12-11
+        $data = $order->get_meta('_vipps_callback_data');
+        $reference = (string) $payment_reference;
+        if ($reference === '' || $reference !== (string) $order->get_meta('_vipps_orderid')
+            || !is_array($data) || $reference !== (string) ($data['orderId'] ?? '')) {
             return false;
         }
 
@@ -3619,9 +3628,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $this->log(sprintf(__('Callback process action aborted since %1$s is not pending.','woo-vipps'), $order_id), 'info');
             return false;
         }
-        $data = $order->get_meta('_vipps_callback_data');
-
-
         // The payment details field is passed in Checkout, not in Express, but none of them are complete, so we fill out the values 
         // depending on which one we are IOK 2025-08-13
         $details = [];
