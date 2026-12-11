@@ -874,6 +874,16 @@
 
     /** Send the normalized express transaction to the plugin's REST endpoint. */
     async function createPaymentSession(transaction, path) {
+        // Apply the PHP allowlist after the transaction hooks have run.
+        const allowlist = config.expressCookieAllowlist;
+        if (allowlist != null) {
+            const cookies = Object.fromEntries(Object.entries(transaction.cookies || {}).filter(([name, value]) =>
+                typeof value === "string" && (
+                    allowlist.names.includes(name) || allowlist.prefixes.some((prefix) => name.startsWith(prefix))
+                )
+            ));
+            transaction = { ...transaction, cookies };
+        }
         const result = await wp.apiFetch({
             path,
             method: "POST",
