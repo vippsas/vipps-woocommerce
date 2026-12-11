@@ -287,6 +287,7 @@ function createVippsCheckoutController(setBusy) {
         let currentAttempt = null;
         let nextAttemptId = 0;
         let trigger = null;
+        let handedOffToWidget = false;
 
         /**
          * Reuse one trigger and start the shared host once. The resolver waits for Store API
@@ -330,20 +331,17 @@ function createVippsCheckoutController(setBusy) {
                                 }
                         })
                         .on('cancel', (_close, redirectUrl) => {
-                                clear();
-
-                                if (redirectUrl) {
-                                        const target = new URL(redirectUrl, window.location.href);
-                                        target.searchParams.set('pw', '1');
-                                        window.location.assign(target.href);
-                                } else {
-                                        checkoutHandoff.clear();
+                                if (!redirectUrl) {
+                                        closeWithoutRedirect();
+                                        return;
                                 }
-                        })
-                        .on('close', () => {
+
                                 clear();
-                                checkoutHandoff.clear();
+                                const target = new URL(redirectUrl, window.location.href);
+                                target.searchParams.set('pw', '1');
+                                window.location.assign(target.href);
                         })
+                        .on('close', closeWithoutRedirect)
                         .on('error', (error) => {
                                 clear();
                                 checkoutHandoff.clear();
@@ -437,6 +435,7 @@ function createVippsCheckoutController(setBusy) {
                         return true;
                 }
 
+                handedOffToWidget = true;
                 currentAttempt.resolvePaymentUrl(paymentUrl);
                 currentAttempt = null;
                 setBusy(false);
@@ -463,9 +462,21 @@ function createVippsCheckoutController(setBusy) {
          * Release local state after completion, cancellation, or failure.
          */
         function clear() {
+                handedOffToWidget = false;
                 currentAttempt?.resolvePaymentUrl(null);
                 currentAttempt = null;
                 setBusy(false);
+        }
+
+        function closeWithoutRedirect() {
+                const shouldReload = handedOffToWidget;
+                clear();
+                checkoutHandoff.clear();
+
+                // Blocks has completed checkout after handing the URL to the widget.
+                if (shouldReload) {
+                        window.location.reload();
+                }
         }
 
         /**
