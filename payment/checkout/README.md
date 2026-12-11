@@ -1,6 +1,6 @@
 # Payment integration with WooCommerce checkout
 
-The Checkout Block adapters and their entry scripts live here. The [Payment facade](../Vipps.class.php) loads the adapters when the WooCommerce payment-method registry is available. It also registers the wallet script, enqueues the [classic checkout and pay-for-order script](../js/vipps-classic-checkout.js), and prints the pay-for-order configuration. The [shared checkout module](../../shared/checkout/README.md) owns the reusable browser controllers.
+This module owns the Checkout Block adapters and Payment's classic checkout and pay-for-order integration. The [Payment facade](../Vipps.class.php) loads the Blocks adapters when WooCommerce's payment-method registry is available. [VippsClassicCheckout](VippsClassicCheckout.class.php) registers the classic hooks through the existing facade callbacks, loads the [wallet script](js/vipps-classic-checkout.js), and renders the branded submit button and pay-for-order config. The [shared checkout module](../../shared/checkout/README.md) owns the reusable browser controllers.
 
 ## Vipps (`vipps`)
 
@@ -132,8 +132,9 @@ button remains the fallback when the branded button or JavaScript is unavailable
 The button uses the same form-submit path, so it does not bypass WooCommerce
 validation or create a second payment request.
 
-On `woocommerce-order-pay` pages it uses the existing-order Store API route rather
-than cart checkout AJAX. WooCommerce renders `VippsOrderPayConfig` on
+Pay-for-order always renders the classic form, regardless of the shop's main checkout type.
+On that form, the adapter calls the existing-order Store API route.
+Payment renders `VippsOrderPayConfig` on
 `before_woocommerce_pay_form` after checking order access and any guest email
 verification:
 
@@ -170,9 +171,8 @@ with this one so it cannot initiate a second payment independently.
 
 ### Loading and dependencies
 
-Load `vipps-classic-checkout.js` only on the classic checkout and
-`woocommerce-order-pay` pages. Order-pay must remain enabled when the configured
-checkout page uses Blocks, because WooCommerce renders the pay form through the
-classic shortcode template in that case. The entry depends on the shared classic
+The `vipps-classic-checkout` handle loads on classic checkout and pay-for-order,
+including pay-for-order on shops whose main checkout uses Blocks. Its version
+comes from `filemtime()` of its own script. The entry depends on the shared classic
 controller, which loads `jquery`, `wc-checkout`, and the shared SDK runtime before
-the customer submits. Do not load this adapter on the Checkout Block itself.
+the customer submits.

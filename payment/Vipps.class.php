@@ -35,6 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit; // Exit if accessed directly
 }
 require_once(dirname(__FILE__) . "/VippsAPIException.class.php");
+require_once __DIR__ . '/checkout/VippsClassicCheckout.class.php';
 
 class Vipps {
     /* Rest api consts. LP 2026-03-30 */
@@ -288,8 +289,7 @@ class Vipps {
         // needs these to be defined in the backend. IOK 2024-04-16
         add_action('wp_loaded', array($this, 'wp_register_scripts'));
         add_action('wp_enqueue_scripts', array($this, 'wp_enqueue_scripts'));
-        add_action('wp_enqueue_scripts', array($this, 'enqueue_classic_checkout_scripts'), 20);
-        add_action('before_woocommerce_pay_form', array($this, 'print_order_pay_config'));
+        VippsClassicCheckout::register_checkout_hooks($this);
 
         // Remove the possibility of restarting failed orders etc. This will be fixed in the future. IOK 2023-05-26
         add_filter('woocommerce_my_account_my_orders_actions', array($this,'woocommerce_my_account_my_orders_actions'), 10, 2);
@@ -1274,49 +1274,12 @@ class Vipps {
         wp_enqueue_script(VippsButtonComponent::SCRIPT_HANDLE);
     }
 
-    // These scripts should be loaded only on the checkout screen and is used only for the classic shortcode checkout and
-    // the pay-for-order screen. IOK 2026-09-15
     public function enqueue_classic_checkout_scripts () {
-        if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_order_received_page() ) {
-            return;
-        }
-        // Order-pay is rendered by the classic form even with a Blocks checkout page.
-        // It must bypass the check for the parent checkout page's block content.
-        if ( ! is_checkout_pay_page() ) {
-            $utils = '\\Automattic\\WooCommerce\\Blocks\\Utils\\CartCheckoutUtils';
-            $uses_checkout_block = is_callable( array( $utils, 'is_checkout_block_default' ) )
-                ? $utils::is_checkout_block_default()                                                                                                 
-                : has_block( 'woocommerce/checkout', wc_get_page_id( 'checkout' ) );                                                                  
-
-            if ( $uses_checkout_block ) {                                                                                                             
-                return;                                                                                                                               
-            }                                                                                                                                         
-        }                                                                                                                                             
-
-        // This script uses jQuery because the classic checkout screen does too. IOK 2026-09-15
-        $relative_path = 'js/vipps-classic-checkout.js';                                                                                      
-        wp_enqueue_script(                                                                                                                            
-                VippsCheckoutAssets::CLASSIC_CHECKOUT_SCRIPT,
-                plugins_url( $relative_path, __FILE__ ),                                                                                                  
-                array( VippsCheckoutAssets::register_classic_checkout_controller() ),
-                filemtime( plugin_dir_path( __FILE__ ) . $relative_path ),                                                                                
-                true                                                                                                                                      
-                );        
-
+        VippsClassicCheckout::enqueue_scripts();
     }
 
-    // WooCommerce renders this hook after validating order access and any guest email verification.
     public function print_order_pay_config ($order) {
-        $config = array(
-            'orderId'         => $order->get_id(),
-            'orderKey'        => $order->get_order_key(),
-            'billingEmail'    => $order->get_billing_email(),
-            'endpoint'        => rest_url('wc/store/v1/checkout/' . $order->get_id()),
-            'nonce'           => wp_create_nonce('wc_store_api'),
-            'billingAddress'  => $order->get_address('billing'),
-            'shippingAddress' => $order->get_address('shipping'),
-        );
-        wp_print_inline_script_tag('window.VippsOrderPayConfig = ' . wp_json_encode($config, JSON_HEX_TAG) . ';');
+        VippsClassicCheckout::print_order_pay_config($order);
     }
 
     public function add_shortcodes() {
@@ -1393,12 +1356,8 @@ class Vipps {
         }
     }
 
-    // This is for the Vipps SDK button used instead of the normal "pay for order" and "confirm order" buttons
-    // on the classic checkout and pay-for-order pages. It gets swapped in when the user selects vipps, and swapped out otherwise.
     public function add_checkout_button_for_classic () {
-	$button = $this->get_html_button_for_context('checkout');
-        $submit = "<div class='vipps-classic-checkout-container'><button id='vipps-classic-checkout-submit' class='hidden vipps-submit-wrapper' type='submit'>$button</button></div>";
-        echo $submit;
+        VippsClassicCheckout::print_submit_button($this);
     }
 
     public function cart_express_checkout_button_html($context= 'cart') {
@@ -2300,10 +2259,7 @@ else:
         add_action('woocommerce_after_add_to_cart_button', array($this, 'single_product_buy_now_button'));
         add_action('woocommerce_after_shop_loop_item', array($this, 'loop_single_product_buy_now_button'), 20);
 
-        // For the classic checkout page and pay-for-order page, use a custom submit button when payment method 
-        // is Vipps
-        add_action('woocommerce_review_order_after_submit', array($this, 'add_checkout_button_for_classic'));
-        add_action('woocommerce_pay_order_after_submit', array($this, 'add_checkout_button_for_classic'));
+        VippsClassicCheckout::register_template_hooks($this);
 
         // Special pages and callbacks handled by template_redirect. IOK 2023-02-22
         add_action('template_redirect', array($this,'template_redirect'),1);

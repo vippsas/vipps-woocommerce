@@ -35,6 +35,6 @@ Register callbacks before Payment's `wp_enqueue_scripts` callback runs, for exam
 
 These globals are shared by all checkout methods on the page. Keep gateway-specific values in the relevant method's settings, especially when Payment and Recurring have different countries or branding. The separate `vipps-admin` localization keeps its existing payload and bypasses the frontend filters.
 
-The [classic controller](js/classic-checkout-controller.js) owns WooCommerce's classic checkout and pay-for-order submission and SDK handoff. It accepts method IDs and an optional button binder. The `vipps-classic-checkout` entry keeps the wallet's branded button and reads `VippsClassicCheckoutMethods`, which Recurring can extend. [Wallet classic entry](../../payment/js/vipps-classic-checkout.js)
+The [classic controller](js/classic-checkout-controller.js) owns WooCommerce's classic checkout and pay-for-order submission and SDK handoff. It accepts method IDs and an optional button binder. The `vipps-classic-checkout` entry keeps the wallet's branded button and reads `VippsClassicCheckoutMethods`, which Recurring can extend. [Wallet classic entry](../../payment/checkout/js/vipps-classic-checkout.js)
 
 For the Store API bridge and the behavior of the SDK handoff, see the [checkout integration README](../../payment/checkout/README.md). Verify wallet only, Recurring only, and both enabled. Each method should register once, submit checkout once, and hand the payment URL to the SDK. The checkout README explains why an active widget attempt clears WooCommerce's redirect.

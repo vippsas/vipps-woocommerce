@@ -9,7 +9,7 @@ Give code used by both gateways an explicit shared home and interface. Wallet an
 | Checkout surface | Shared behavior and current owner |
 | --- | --- |
 | Checkout Block | Wallet reads `vipps_data`. Recurring supplies its own method ID, settings, and filters. Both call the shared controller for browser-side checkout submission and SDK handoff. [Shared controller](../shared/checkout/README.md) · [Wallet registration](../payment/checkout/js/wc-payment-method-vipps.js) · [Recurring caller](../recurring/assets/js/vipps-recurring-payment-method-block.js) |
-| Classic checkout | The shared controller handles form submission and the SDK handoff. Recurring adds `vipps_recurring` to `VippsClassicCheckoutMethods`. Wallet's branded submit button is selected by the payment entry. [Classic controller](../shared/checkout/js/classic-checkout-controller.js) · [Wallet entry](../payment/js/vipps-classic-checkout.js) · [Recurring configuration](../recurring/includes/wc-vipps-recurring-express-checkout.php#L118) |
+| Classic checkout | The shared controller handles form submission and the SDK handoff. Recurring adds `vipps_recurring` to `VippsClassicCheckoutMethods`. Wallet's branded submit button is selected by the payment entry. [Classic controller](../shared/checkout/js/classic-checkout-controller.js) · [Wallet entry](../payment/checkout/js/vipps-classic-checkout.js) · [Recurring configuration](../recurring/includes/wc-vipps-recurring-express-checkout.php#L118) |
 | Pay-for-order | The shared classic controller contains a separate branch for the existing-order Store API route. Recurring leaves subscription gateway-change screens on their existing redirect path. [Pay-for-order branch](../shared/checkout/js/classic-checkout-controller.js#L13) · [Recurring development notes](../recurring/DEVELOPMENT.md#express-checkout-for-subscriptions) |
 | Recurring Express | Recurring owns the client purchase flow and its endpoints. It uses the shared SDK host, dialogs, validation, busy overlay, and handoff. [Recurring Express client](../recurring/assets/js/vipps-recurring-express.js) · [Shared runtime](../shared/checkout/js/checkout-runtime.js) |
 
@@ -17,21 +17,24 @@ Give code used by both gateways an explicit shared home and interface. Wallet an
 
 | Directory | Responsibility |
 | --- | --- |
-| `payment/checkout/` | Payment's integration with WooCommerce checkout. This is the home for the wallet and card Checkout Block adapters, the Store API payment bridge, and eventually the classic and pay-for-order adapters. The checkout README lives here and points to any entry points still elsewhere. |
+| `payment/checkout/` | Payment's integration with WooCommerce checkout. This is the home for the wallet and card Checkout Block adapters, the Store API payment bridge, and the classic and pay-for-order integration. |
 | `payment/blocks/` | The blocks the plugin provides, with their registration, source, build configuration, and generated `dist/`. See the separate [editor-blocks job](editor-blocks.md). |
 | `shared/checkout/` | Reusable checkout adapters and SDK helpers, with handle constants in `shared/checkout/VippsCheckoutAssets.class.php`. Wallet-specific registration and settings stay in `payment/checkout/`. [Shared checkout job](shared-checkout.md) |
 
 ## Implementation steps
 
 1. The wallet and card adapters, their scripts, and the README have moved from `payment/Blocks/Payment/` to `payment/checkout/`. The move keeps class names, script handles, and Store API processing. The relocated checkout passed browser testing after the master merge.
-2. The wallet adapter delegates to [VippsStoreApiPaymentBridge](../payment/checkout/VippsStoreApiPaymentBridge.class.php). The original callback, hook timing, published filters and their payloads, and the success status are preserved. Test the bridge in WooCommerce before moving on.
-3. Move Payment's classic checkout and pay-for-order integration into the module once the bridge is verified. Update the README as ownership moves. The plugin-provided blocks have their own refactor job.
+2. The wallet adapter delegates to [VippsStoreApiPaymentBridge](../payment/checkout/VippsStoreApiPaymentBridge.class.php). The original callback, hook timing, published filters and their payloads, and the success status are preserved. The extracted bridge passed Checkout Block browser testing.
+3. [VippsClassicCheckout](../payment/checkout/VippsClassicCheckout.class.php) owns Payment's classic checkout and pay-for-order hooks, markup, config, and script registration. The hook callbacks still use the existing Payment facade methods. The plugin-provided blocks have their own refactor job.
+
+The [jQuery follow-up](checkout-jquery.md) covers native checkout code and compatibility with existing classic hooks and Express events.
 
 ## Verify each step
 
 - For the checkout directory move, verify that the wallet and card integrations still register and their script URLs resolve. Check the card logo URL, the ordinary WooCommerce redirect for card, and Recurring’s handle after the physical path changes.
 - For the controller split, use the shared job's smoke checks. Verify that WooCommerce's redirect is cleared for an active widget attempt and that checkout submits only once.
 - For the Store API bridge, exercise a new wallet payment, dialog close and retry, recovery of an already-paid order, and the normal card redirect. Include one wallet pay-for-order check because it also uses the Store API.
+- For the classic move, verify wallet submission and switching to another method after a checkout refresh. Pay for an existing order on a shop whose main checkout uses Blocks, and check that the guest configuration is printed only after WooCommerce verifies access. Smoke-test Recurring's subscription payment-method change.
 - The module README should let someone find the relevant checkout implementation without first reading either gateway's payment lifecycle.
 
 ## Handoff smoke checks

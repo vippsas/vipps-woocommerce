@@ -16,7 +16,7 @@ Start in `payment/`. Keep the bundled Recurring integration working. Everyday ma
 | One-time wallet and card | [WC_Gateway_Vipps](payment/WC_Gateway_Vipps.class.php) owns `process_payment()`, payment retry, capture, cancellation, and refund. [WC_Gateway_VippsCard](payment/WC_Gateway_VippsCard.class.php) inherits the one-time flow and falls back to the wallet gateway for settings outside its own form. [VippsApi](payment/VippsApi.class.php) builds the ePayment request and selects wallet or card. |
 | Return, waiting page, webhook, and recovery | [Vipps](payment/Vipps.class.php) owns the return controller, AJAX waiting-page checks, callback entry point, and periodic scan. The gateway has separate return-poll and background status-processing methods. [check-order-status.js](payment/js/check-order-status.js) is the waiting-page client. |
 | Express | Start at the Express REST methods and `create_and_process_express_order()` in [Vipps](payment/Vipps.class.php). Follow `create_partial_order()`, the shipping callback, and the gateway's `rest_order_set_shipping()` and `set_order_shipping_details()`. [VippsCallbackSessionHandler](payment/VippsCallbackSessionHandler.class.php) recovers the saved session. |
-| Classic and Blocks checkout | [Classic checkout script](payment/js/vipps-classic-checkout.js), [Payment checkout module](payment/checkout/README.md), which owns the wallet and card adapters and the Store API bridge. Recurring consumes some of these assets and registration helpers. |
+| Classic and Blocks checkout | [Classic checkout script](payment/checkout/js/vipps-classic-checkout.js), [Payment checkout module](payment/checkout/README.md), which owns the wallet and card adapters and the Store API bridge. Recurring consumes some of these assets and registration helpers. |
 | Editor blocks | [Block registration](payment/Blocks/woo-vipps-blocks.php) loads the generated files in `payment/Blocks/dist`. The current build command for those blocks lives in [payment/src/Blocks](payment/src/Blocks/package.json). |
 | Hosted Checkout | [VippsCheckout](payment/VippsCheckout.class.php), [Checkout shipping methods](payment/VippsCheckoutShippingMethods.php), and [Checkout browser code](payment/js/vipps-checkout.js). Shared session, status, API, shipping, and admin branches also need an inventory. |
 | Admin and merchant accounts | [VippsAdminSettings](payment/admin/settings/VippsAdminSettings.class.php) supplies the settings screen and save handlers. [React source and build configuration](payment/src/admin/settings) produce the loaded bundle under `payment/admin/settings/dist`. The gateway defines settings, MSN lookup, and credential selection. |
@@ -86,6 +86,8 @@ Each subproject can be reviewed and verified on its own. **Start with the shared
 
 The cutoff guard can ship independently of the other refactor slices. Reconsider the reconciliation design after the baseline is in place, and simplify compatibility paths only when their remaining consumers are understood.
 
+After the classic checkout move is tested, see the [jQuery follow-up](refactor-jobs/checkout-jquery.md) for removing direct script dependencies and preserving the legacy event contracts that are still in use.
+
 ### Checkout handoff and module documentation
 
 Preserve the handoff behavior merged from master. The [checkout job](refactor-jobs/checkout-integration.md#handoff-smoke-checks) covers tab switches, browser-history restoration, and recovery of an existing payment.
@@ -112,6 +114,6 @@ Before merging the fulfilments branch, review the line-level bookkeeping against
 | Existing sandbox setups | Verify real wallet and Express flows, browser return, shipping and tax, callback processing, and the periodic recovery path. Exercise both classic and Blocks when affected. |
 | Live environment | Record features that require an agreed live check. Card initiation is the known example because the test environment does not implement it. |
 
-For each completed subproject, record the changes to entry points and persisted data, the tests and environments actually exercised, any cases still outstanding, and what happens if the change is reverted after orders or jobs have been created. Update the navigation map when ownership moves. At the end, distill proven navigation and verification guidance into `AGENTS.md`. Sign new explanatory comments consistently as CDX.
+For each completed subproject, record the changes to entry points and persisted data, the tests and environments actually exercised, any cases still outstanding, and what happens if the change is reverted after orders or jobs have been created. Update the navigation map when ownership moves. At the end, distill proven navigation and verification guidance into `AGENTS.md`. Sign and date new explanatory comments, especially comments about the change being made. Use `CDX YYYY-MM-DD` for Codex comments.
 
 Branch observations and questions are in [refactor-notes.md](refactor-notes.md).
