@@ -267,18 +267,18 @@ msgstr "%1$s: kundvagnen ändrades medan session %2$d pågick - nu avbruten"
 msgid "%1$s: Could not deserialize the chosen shipping method %2$s for order %3$d"
 msgstr "%1$s: Kunde inte deserialisera den valda fraktmetoden %2$s för beställning %3$d"
 
-#: payment/Blocks/Payment/Vipps.class.php:128
+#: payment/checkout/Vipps.class.php:123
 #, php-format
 msgid "%s could not process the order."
 msgstr "%s kunde inte behandla ordern."
 
-#: payment/Blocks/Payment/Vipps.class.php:147
-#: payment/Blocks/Payment/Vipps.class.php:168
+#: payment/checkout/Vipps.class.php:142
+#: payment/checkout/Vipps.class.php:163
 #, php-format
 msgid "%s could not start the payment."
 msgstr "%s kunde inte starta betalningen."
 
-#: payment/Blocks/Payment/Vipps.class.php:182
+#: payment/checkout/Vipps.class.php:188
 #, php-format
 msgid "%s did not return a payment URL."
 msgstr "%s returnerade ingen betalnings-URL."
@@ -288,7 +288,7 @@ msgstr "%s returnerade ingen betalnings-URL."
 msgid "%s is currently disabled for all products in the %s settings."
 msgstr "%s är för närvarande inaktiverat för alla produkter i inställningarna för %s."
 
-#: payment/Blocks/Payment/Vipps.class.php:134
+#: payment/checkout/Vipps.class.php:129
 #, php-format
 msgid "%s is not available."
 msgstr "%s är inte tillgängligt."
@@ -299,7 +299,7 @@ msgstr "%s är inte tillgängligt."
 msgid "%s is your shortcut to faster and seamless payments. Designed for businesses and customers, it eliminates the hassle of traditional checkout processes, enabling frictionless transactions in seconds."
 msgstr "%s gör betalningar snabbare och enklare. Lösningen är utformad för företag och kunder och gör det möjligt att slutföra betalningar på några sekunder utan en krånglig kassaprocess."
 
-#: payment/Blocks/Payment/Vipps.class.php:162
+#: payment/checkout/Vipps.class.php:157
 #, php-format
 msgid "%s returned an invalid payment response."
 msgstr "%s returnerade ett ogiltigt betalningssvar."

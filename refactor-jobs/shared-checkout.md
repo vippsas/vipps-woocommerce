@@ -2,7 +2,7 @@
 
 ## Before
 
-Both Blocks adapters register the payment script, and Recurring resolves a path inside `payment/`. That script defines the reusable controller and also registers wallet using `vipps_data`. Recurring Express loads `vipps-gw` for UI and SDK helpers alongside one-time Express code. [Recurring registration](../recurring/includes/wc-vipps-recurring-blocks-support.php#L51) · [Blocks controller](../payment/Blocks/Payment/js/wc-payment-method-vipps.js) · [Recurring Express](../recurring/assets/js/vipps-recurring-express.js)
+Both Blocks adapters register the payment script, and Recurring resolves a path inside `payment/`. That script defines the reusable controller and also registers wallet using `vipps_data`. Recurring Express loads `vipps-gw` for UI and SDK helpers alongside one-time Express code. [Recurring registration](../recurring/includes/wc-vipps-recurring-blocks-support.php#L51) · [Current wallet adapter](../payment/checkout/js/wc-payment-method-vipps.js) · [Recurring Express](../recurring/assets/js/vipps-recurring-express.js)
 
 ## After
 

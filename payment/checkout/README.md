@@ -1,9 +1,11 @@
-# Checkout payment methods
+# Payment integration with WooCommerce checkout
+
+The Checkout Block adapters and their entry scripts live here. The [Payment facade](../Vipps.class.php) loads the adapters when the WooCommerce payment-method registry is available. It also registers the wallet script, enqueues the [classic checkout and pay-for-order script](../js/vipps-classic-checkout.js), and prints the pay-for-order configuration. The [shared checkout module](../../shared/checkout/README.md) owns the reusable browser controllers.
 
 ## Vipps (`vipps`)
 
 `Vipps.class.php` registers the Blocks integration and supplies `vipps_data`.
-`js/wc-payment-method-vipps.js` passes that data to the [shared Blocks controller](../../../shared/checkout/README.md), which registers the label, description/event subscriber, and custom place-order button. The button and subscriber share a controller because WooCommerce renders them as separate components.
+`js/wc-payment-method-vipps.js` passes that data to the [shared Blocks controller](../../shared/checkout/README.md), which registers the label, description/event subscriber, and custom place-order button. The button and subscriber share a controller because WooCommerce renders them as separate components.
 
 ### Order creation and widget handoff
 
@@ -54,7 +56,7 @@ Source references (reviewed September 2026; upstream paths may change):
 
 ### SDK lifecycle and recovery
 
-[The checkout runtime](../../../shared/checkout/js/checkout-runtime.js) exposes
+[The checkout runtime](../../shared/checkout/js/checkout-runtime.js) exposes
 `ensureVippsWidgetHostStarted()` so Express and standard checkout share one desktop
 host. The Blocks controller can also start the host if the
 helper is absent. Host initialization alone does not affect WooCommerce navigation.
@@ -81,7 +83,7 @@ A session-storage handoff marker lets the Blocks controller refresh a checkout p
 
 ## Express Vipps (`vippsexpress`)
 
-`ExpressCheckoutButton` renders the server shortcode markup. [`express-checkout.js`](../../js/express-checkout.js) handles
+`ExpressCheckoutButton` renders the server shortcode markup. [`express-checkout.js`](../js/express-checkout.js) handles
 the express button, calls the express session endpoint, and supplies its URL
 directly to the SDK. Although registration maps `paymentMethodId` to `vipps`,
 this express flow does not use the standard button's pending Store API promise.
@@ -90,7 +92,7 @@ Its confirmation dialog and history-restoration helper remain in the shared chec
 ## Classic shortcode checkout
 
 `vipps-classic-checkout.js` binds the optional branded
-`#vipps-classic-checkout-submit` button and starts the [shared classic controller](../../../shared/checkout/js/classic-checkout-controller.js)
+`#vipps-classic-checkout-submit` button and starts the [shared classic controller](../../shared/checkout/js/classic-checkout-controller.js)
 on the existing WooCommerce form. The controller handles
 `checkout_place_order_vipps` synchronously, suppresses core's default AJAX request,
 and submits the full checkout form to `wc_checkout_params.checkout_url` from the

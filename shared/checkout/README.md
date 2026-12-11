@@ -4,9 +4,9 @@ The [Blocks payment controller](js/blocks-payment-controller.js) exposes `regist
 
 `VippsCheckoutAssets::register_blocks_payment_controller()` registers and returns the `vipps-blocks-payment-controller` WordPress handle. Wallet and Recurring request it from their own adapters, including when WooCommerce asks for handles before `wp_enqueue_scripts`. [Asset registration](VippsCheckoutAssets.class.php)
 
-- Wallet keeps `wc-payment-method-vipps`. Its entry script reads `vipps_data` and calls the controller. [Wallet entry](../../payment/Blocks/Payment/js/wc-payment-method-vipps.js)
+- Wallet keeps `wc-payment-method-vipps`. Its entry script reads `vipps_data` and calls the controller. [Wallet entry](../../payment/checkout/js/wc-payment-method-vipps.js)
 - Recurring keeps `wc-payment-method-vipps_recurring`. Its entry script supplies recurring settings and filter names. It loads the shared controller independently of the wallet entry. [Recurring entry](../../recurring/assets/js/vipps-recurring-payment-method-block.js)
-- Card keeps its own Blocks adapter and WooCommerce redirect behavior. [Card adapter](../../payment/Blocks/Payment/VippsCard.class.php)
+- Card keeps its own Blocks adapter and WooCommerce redirect behavior. [Card adapter](../../payment/checkout/VippsCard.class.php)
 
 | Script handle | Purpose |
 | --- | --- |
@@ -37,4 +37,4 @@ These globals are shared by all checkout methods on the page. Keep gateway-speci
 
 The [classic controller](js/classic-checkout-controller.js) owns WooCommerce's classic checkout and pay-for-order submission and SDK handoff. It accepts method IDs and an optional button binder. The `vipps-classic-checkout` entry keeps the wallet's branded button and reads `VippsClassicCheckoutMethods`, which Recurring can extend. [Wallet classic entry](../../payment/js/vipps-classic-checkout.js)
 
-For the Store API bridge and the behavior of the SDK handoff, see the [checkout integration README](../../payment/Blocks/Payment/README.md). Verify wallet only, Recurring only, and both enabled. Each method should register once, submit checkout once, and hand the payment URL to the SDK. The checkout README explains why an active widget attempt clears WooCommerce's redirect.
+For the Store API bridge and the behavior of the SDK handoff, see the [checkout integration README](../../payment/checkout/README.md). Verify wallet only, Recurring only, and both enabled. Each method should register once, submit checkout once, and hand the payment URL to the SDK. The checkout README explains why an active widget attempt clears WooCommerce's redirect.

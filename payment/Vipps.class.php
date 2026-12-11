@@ -1181,7 +1181,7 @@ class Vipps {
 
     // Keep wallet registration on its existing handle and load the shared controller first. CDX
     public static function register_blocks_payment_script(): string {
-        $path = 'Blocks/Payment/js/wc-payment-method-vipps.js';
+        $path = 'checkout/js/wc-payment-method-vipps.js';
         wp_register_script(
             VippsCheckoutAssets::BLOCKS_PAYMENT_SCRIPT,
             plugins_url($path, __FILE__),
@@ -2409,8 +2409,8 @@ else:
             require_once(dirname(__FILE__) . '/WC_Gateway_Vipps.class.php');
 
             // Then the payment blocks
-            require_once(dirname(__FILE__) . "/Blocks/Payment/Vipps.class.php");
-            require_once(dirname(__FILE__) . "/Blocks/Payment/VippsCard.class.php");
+            require_once(dirname(__FILE__) . "/checkout/Vipps.class.php");
+            require_once(dirname(__FILE__) . "/checkout/VippsCard.class.php");
             Automattic\WooCommerce\Blocks\Payments\Integrations\Vipps::register();
             Automattic\WooCommerce\Blocks\Payments\Integrations\VippsCard::register();
         }

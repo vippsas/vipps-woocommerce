@@ -3549,24 +3549,24 @@ msgstr ""
 msgid "Install %s"
 msgstr ""
 
-#: payment/Blocks/Payment/Vipps.class.php:128
+#: payment/checkout/Vipps.class.php:123
 msgid "%s could not process the order."
 msgstr ""
 
-#: payment/Blocks/Payment/Vipps.class.php:134
+#: payment/checkout/Vipps.class.php:129
 msgid "%s is not available."
 msgstr ""
 
-#: payment/Blocks/Payment/Vipps.class.php:147
-#: payment/Blocks/Payment/Vipps.class.php:168
+#: payment/checkout/Vipps.class.php:142
+#: payment/checkout/Vipps.class.php:163
 msgid "%s could not start the payment."
 msgstr ""
 
-#: payment/Blocks/Payment/Vipps.class.php:162
+#: payment/checkout/Vipps.class.php:157
 msgid "%s returned an invalid payment response."
 msgstr ""
 
-#: payment/Blocks/Payment/Vipps.class.php:182
+#: payment/checkout/Vipps.class.php:188
 msgid "%s did not return a payment URL."
 msgstr ""
 
