@@ -35,6 +35,7 @@ Give code used by both gateways an explicit shared home and interface. Wallet an
 
 ## Handoff smoke checks
 
+- Close the Checkout Block widget after it receives the payment URL. The checkout should reload once so the shopper can retry or choose another method. Closing before the handoff should leave the page in place.
 - Switch tabs while a wallet or Recurring widget is active. The checkout page should stay loaded and retain the current attempt.
 - Return from the app and revisit the original checkout through browser history. When a handoff marker calls for a refresh, the Blocks and Express history guards allow one refresh per path. Compare classic and pay-for-order separately because they have their own restored-page checks.
 - Retry a WooCommerce order that Vipps has already authorized or paid. Check that checkout follows the merchant return URL and recovers the existing payment. [Checkout behavior](../payment/checkout/README.md#sdk-lifecycle-and-recovery)

@@ -1258,6 +1258,11 @@ class Vipps {
         $gateway = $this->gateway();
         // Add late: if this value isn't 'yes' we wil not add order attribution to express orders. IOK 2026-09-10
         $this->vippsJSConfig['expressOrderAttribution'] = $gateway->get_option('vippsorderattribution');
+        // Cache proxies can strip tracking cookies, so Express also sends them in JSON. To control this,
+        // we supply a filter 'woo_vipps_express_cookie_allowlist' to control what cookies are sent like this. IOK 2026-12-11
+        // Supply case-sensitive names or trailing-* prefixes, such as ['_ga', '_ga_*', 'sbjs_*']. Null keeps existing forwarding, [] forwards none.
+        $allowlist = apply_filters('woo_vipps_express_cookie_allowlist', null);
+        $this->vippsJSConfig['expressCookieAllowlist'] = $allowlist === null ? null : $this->compile_express_cookie_allowlist($allowlist);
         VippsCheckoutConfig::publish_config($this->vippsJSConfig);
         // Add certain translations very late so translation plugins get a chance to work. IOK 2026-02-02
         $this->script_add_vippslocale(VippsCheckoutAssets::CHECKOUT_CONFIG_SCRIPT);
@@ -4294,6 +4299,61 @@ else:
 
     }
 
+    // This is used to control an allowlist for the cookies sent in POST in express checkout.
+    // This recieves an allowlist of the format ['_ga', '_sjbs*'] and compiles it into a javascript
+    // structure with a list of exact names and a list of prefixes. Only matching cookies will then be sent. IOK 2026-12-11
+    private function compile_express_cookie_allowlist($allowlist): array {
+        $rules = ['names' => [], 'prefixes' => []];
+        foreach (is_array($allowlist) ? $allowlist : [] as $pattern) {
+            if (!is_string($pattern) || $pattern === '') {
+                continue;
+            }
+            $wildcard = strpos($pattern, '*');
+            if ($wildcard === false) {
+                $rules['names'][] = $pattern;
+            } elseif ($wildcard > 0 && $wildcard === strlen($pattern) - 1) {
+                $rules['prefixes'][] = substr($pattern, 0, $wildcard);
+            }
+        }
+        return $rules;
+    }
+
+    // In express checkout, cookies are POSTed as well as sent in headers to make sure tracking cookies
+    // aren't being deleted by proxies. If the 'woo_vipps_express_cookie_allowlist' filter is used, we'll filter
+    // this list using the allowlist (of exact names and prefixes) before they are re-added to the _COOKIE global.
+    private function restore_express_request_cookies($cookies): array {
+        if (!is_array($cookies)) {
+            return [];
+        }
+
+        $allowlist = apply_filters('woo_vipps_express_cookie_allowlist', null);
+        if ($allowlist !== null) {
+            ['names' => $names, 'prefixes' => $prefixes] = $this->compile_express_cookie_allowlist($allowlist);
+            $cookies = array_filter($cookies, static function ($value, $key) use ($names, $prefixes) {
+                if (!is_string($value)) {
+                    return false;
+                }
+                $name = (string) $key;
+                if (in_array($name, $names, true)) {
+                    return true;
+                }
+                foreach ($prefixes as $prefix) {
+                    if (str_starts_with($name, $prefix)) {
+                        return true;
+                    }
+                }
+                return false;
+            }, ARRAY_FILTER_USE_BOTH);
+        }
+
+        foreach ($cookies as $name => $value) {
+            if (!isset($_COOKIE[$name])) {
+                $_COOKIE[$name] = $value;
+            }
+        }
+        return $cookies;
+    }
+
     public function rest_do_express_checkout ($request) {
         Vipps::nocache();
         check_ajax_referer('express', 'sec');
@@ -4342,14 +4402,10 @@ else:
             return $result;
         }
 
-        // Then the cookies. These would be the _ga and sbjs_ cookies typically, but we'll let users handle these themselves.
-        // These are passed as arguments from the javascript, since proxies are likely to strip them. This should allow
-        // systems like MonsterInsights that look for the _GA cookie to succeed. IOK 2026-08-30
-        $cookies = $args['cookies'] ?? [];
-        foreach($cookies as $key => $value) {
-            if (!isset($_COOKIE[$key])) {
-                $_COOKIE[$key] = $value;
-            }
+        // Then the cookies. Cache proxies may have stripped tracking cookies from the header.
+        // We'll re-add them from the POST, but possibly filtered by an allowlist.
+        if (isset($args['cookies'])) {
+            $args['cookies'] = $this->restore_express_request_cookies($args['cookies']);
         }
         // There might be extra values here now, which would typically have been posted as POST arguments, in a form.
         // User-defined stuff and so on. We'll initiate the POST value with these to simulate this for backwards compatibility.
@@ -4407,14 +4463,10 @@ else:
             $variations[ sanitize_title( wp_unslash( $key ) ) ] = wp_unslash( $value );
         }
 
-        // Then the cookies. These would be the _ga and sbjs_ cookies typically, but we'll let users handle these themselves.
-        // These are passed as arguments from the javascript, since proxies are likely to strip them. This should allow
-        // systems like MonsterInsights that look for the _GA cookie to succeed. IOK 2026-08-30
-        $cookies = $args['cookies'] ?? [];
-        foreach($cookies as $key => $value) {
-            if (!isset($_COOKIE[$key])) {
-                $_COOKIE[$key] = $value;
-            }
+        // Then the cookies. Cache proxies may have stripped tracking cookies from the header.
+        // We'll re-add them from the POST, but possibly filtered by an allowlist.
+        if (isset($args['cookies'])) {
+            $args['cookies'] = $this->restore_express_request_cookies($args['cookies']);
         }
 
         // There might be extra values here now, which would typically have been posted as POST arguments, in a form.
