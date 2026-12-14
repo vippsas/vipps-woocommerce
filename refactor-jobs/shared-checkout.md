@@ -10,7 +10,7 @@ Both Blocks adapters register the payment script, and Recurring resolves a path 
 - `shared/checkout/` owns reusable checkout code and registration for the assets it provides. Wallet and Recurring supply their own method settings. The plugin can load the shared code with either gateway family disabled.
 - First centralize registration. Everyday updates the Recurring adapter to use that registration before the payment script moves. Then separate the reusable Blocks controller from wallet registration. Keep wallet's existing handle and have both adapters depend on the shared controller. The [payment checkout job](checkout-integration.md) owns the wallet and card adapters.
 - Extract the shared SDK host, dialog and validation factories, busy overlay, and handoff helpers from the original gateway script. Keep the existing `vipps-gw` handle and leave one-time Express behavior with payment. Trace Recurring's globals, translations, styles, and initialization order before switching its dependency.
-- Preserve `vipps-button-webcomponent` for Login with Vipps. Admin and block-editor previews must still be able to load the local button without requesting the Widget SDK, with the correct pre- or post-brand-merge variant. [Current SDK and button registration](../payment/Vipps.class.php#L1222)
+- Preserve `vipps-button-webcomponent` for Login with Vipps. Admin and block-editor previews must still be able to load the local button without requesting the Widget SDK, with the correct pre- or post-brand-merge variant. [Current SDK and button registration](../payment/Vipps.class.php#L1223)
 
 ## Verify
 

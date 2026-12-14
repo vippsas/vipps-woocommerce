@@ -1036,7 +1036,7 @@ msgstr "Ei voitu palauttaa %1$s-maksua tilaustunnisteelle:"
 msgid "Could not register webhooks for merchant serial number %1$s callback %2$s: "
 msgstr "Webhookeja ei voitu rekisteröidä merchant serial number %1$s callback:ia %2$s varten: "
 
-#: payment/Vipps.class.php:2829
+#: payment/express/VippsExpress.class.php:96
 #, php-format
 msgid "Could not restore cart from session of order %1$d"
 msgstr ""

@@ -1464,7 +1464,7 @@ msgstr "Kunne ikke registrere webhooks for Merchant Serial Number %1$s med callb
 msgid "Could not remove coupon"
 msgstr "Kunne ikke fjerne kupon"
 
-#: payment/Vipps.class.php:2829
+#: payment/express/VippsExpress.class.php:96
 #, php-format
 msgid "Could not restore cart from session of order %1$d"
 msgstr "Kunne ikke gendanne kurv fra session af ordre %1$d"

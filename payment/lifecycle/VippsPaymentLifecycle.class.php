@@ -70,10 +70,10 @@ final class VippsPaymentLifecycle {
                 return $attempt_result;
             }
 
-            // This is needed to ensure that the callbacks from Vipps have access to the customers' session which is important for some plugins.  IOK 2019-11-22
-            $gateway->save_session_in_order($order);
-
-            // Vipps-terminal-page return url to poll/await return
+            // Only unfinished Express orders need the shipping session. Hosted Checkout saves it at session start. CDX 2026-12-14
+            if ($order->get_meta('_vipps_express_checkout') && !$order->get_meta('_vipps_shipping_set')) {
+                $gateway->save_session_in_order($order);
+            }
             $returnurl= $Vipps->payment_return_url();
             // If we are using express checkout, use this to handle the address stuff
             // IOK 2018-11-19 also when *not* using express checkout. This allows us to pass the order-id in the return URL and use this as a password in case the sesson has been lost.

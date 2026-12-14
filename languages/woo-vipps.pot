@@ -2115,7 +2115,7 @@ msgstr ""
 msgid "There is no order with this order id, callback fails:"
 msgstr ""
 
-#: payment/Vipps.class.php:2829
+#: payment/express/VippsExpress.class.php:96
 msgid "Could not restore cart from session of order %1$d"
 msgstr ""
 

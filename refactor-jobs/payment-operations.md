@@ -2,7 +2,7 @@
 
 ## Before
 
-`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds before capture. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../payment/gateways/WC_Gateway_Vipps.class.php#L986) · [Capture](../payment/gateways/WC_Gateway_Vipps.class.php#L1904) · [ePayment calls](../payment/api/VippsApi.class.php#L1116)
+`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds before capture. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../payment/gateways/WC_Gateway_Vipps.class.php#L987) · [Capture](../payment/gateways/WC_Gateway_Vipps.class.php#L1905) · [ePayment calls](../payment/api/VippsApi.class.php#L1116)
 
 ## After
 

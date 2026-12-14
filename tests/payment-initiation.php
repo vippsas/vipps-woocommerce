@@ -39,6 +39,10 @@ class WC_Order {
     public function save() { $this->save_meta_data(); }
 }
 
+class WC_Countries {
+    public function get_allowed_countries() { return ['NO' => 'Norway']; }
+}
+
 class WC_Session_Handler {
     private array $data = [];
     public function get($key) { return $this->data[$key] ?? null; }
@@ -58,6 +62,8 @@ class TestPaymentGateway extends WC_Gateway_Vipps {
     public function get_key($msn = '') { return 'test-subscription-key'; }
     public function apiurl($msn = '') { return 'https://vipps.test'; }
     public function payment_callback_url($token = '', $reference = 0) { return 'https://shop.test/callback'; }
+    public function shipping_details_callback_url($token = '', $reference = 0) { return 'https://shop.test/shipping'; }
+    public function get_option($key, $empty_value = null) { return $empty_value; }
     public function get_payment_method_name() { return 'Vipps'; }
     public function log($what, $type = 'info') {}
 }
@@ -176,9 +182,21 @@ foreach (['vipps' => 'WALLET', 'vipps_card' => 'CARD'] as $method => $type) {
     expect_new_payment($requests[0], $reference, 'order-key', $type);
     expect(array_column($actions, 0), ['woo_vipps_before_process_payment', 'woo_vipps_before_redirect_to_vipps', 'woo_vipps_unlock_order'], 'fresh hook order');
     expect($woo->session->get('_vipps_session_orders'), [42 => 1], 'order available to session status checks');
-    expect(json_decode($order->saved_meta['_vipps_sessiondata'], true), $woo->session->get_session_cookie(), 'session saved on the order');
+    expect(isset($order->saved_meta['_vipps_sessiondata']), false, 'ordinary payment skips shipping session');
+    expect($woo->session->get('express_customer_id'), null, 'ordinary payment leaves Express customer untouched');
+    $data = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+    parse_str(parse_url($data['returnUrl'], PHP_URL_QUERY), $return_args);
+    expect($order->saved_meta['_vipps_limited_session'], wp_hash_password($return_args['ls']), 'browser return token retained');
 }
 echo "Fresh wallet and card starts passed.\n";
+
+foreach ([true, false] as $needs_shipping) {
+    setup_payment(new WC_Order('pending', 'vipps', ['_vipps_express_checkout' => 1, '_vipps_needs_shipping' => $needs_shipping]));
+    expect($gateway->process_payment(42)['result'], 'success', 'Express start');
+    expect(json_decode($order->saved_meta['_vipps_sessiondata'], true), $woo->session->get_session_cookie(), 'Express session saved for finalization');
+    expect($woo->session->get('express_customer_id'), 0, 'Express guest customer recorded');
+}
+echo "Express session storage with and without physical shipping passed.\n";
 
 setup_payment(new WC_Order('pending', 'vipps', $existing));
 expect($gateway->process_payment(42), ['result' => 'success', 'redirect' => $old_url], 'open-session reuse');
@@ -194,6 +212,10 @@ expect_new_payment($requests[1], $reference . '-2', 'order-key-2');
 expect($order->saved_meta['_vipps_retry_count'], 2, 'incremented retry index');
 expect(isset($order->saved_meta['_vipps_attempt_finalized']), false, 'new attempt clears finalized marker');
 expect($order->status, 'pending', 'retry moves failed order back to pending');
+
+setup_payment(new WC_Order('failed', 'vipps', $existing + ['_vipps_express_checkout' => 1, '_vipps_shipping_set' => true]), 'EXPIRED');
+expect($gateway->process_payment(42)['result'], 'success', 'retry after Express finalization');
+expect(isset($order->saved_meta['_vipps_sessiondata']), false, 'finalized retry skips shipping session');
 
 setup_payment(new WC_Order('pending', 'vipps', $existing), 'CREATED', 502);
 expect($gateway->process_payment(42), [], 'status lookup error result');
