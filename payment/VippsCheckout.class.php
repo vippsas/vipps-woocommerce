@@ -282,13 +282,28 @@ jQuery(document).ready(function () {
 # Don't assign the order to its user if we are not logged in - we are not completing this order using Vipps IOK 2024-05-15
             $assignuser = is_user_logged_in();
 
-            WC_Gateway_Vipps::instance()->set_order_shipping_details($order,($paymentdetails['shippingDetails'] ?? []), $paymentdetails['userDetails'], $billing, $paymentdetails, $assignuser);
+            // A return poll or the shipping endpoint may already be finalizing this order. CDX 2026-12-14
+            $lock = WC_Gateway_Vipps::lockOrder($order);
+            if (!$lock) {
+                wp_die(__('Unable to start payment right now. Please try again shortly.', 'woo-vipps'), '', ['response' => 409]);
+            }
+            try {
+                $current = VippsPaymentLifecycle::reload_order($orderid);
+                if (!$current || $current->get_status() !== 'pending') {
+                    wp_redirect($order->get_checkout_order_received_url());
+                    return;
+                }
+                $order = $current;
+                WC_Gateway_Vipps::instance()->set_order_shipping_details($order,($paymentdetails['shippingDetails'] ?? []), $paymentdetails['userDetails'], $billing, $paymentdetails, $assignuser);
 
-# Now reset payment gateway and clear out the VC session
-            $order->set_payment_method($gw);
-            $order->update_meta_data('_vc_proceed', ($gw ? $gw : 'any'));
-            $order->add_order_note(sprintf(__('Alternative payment method "%1$s" chosen, customer returned from Checkout', 'woo-vipps'), $gw));
-            $order->save();
+                // Now reset payment gateway and clear out the VC session
+                $order->set_payment_method($gw);
+                $order->update_meta_data('_vc_proceed', ($gw ? $gw : 'any'));
+                $order->add_order_note(sprintf(__('Alternative payment method "%1$s" chosen, customer returned from Checkout', 'woo-vipps'), $gw));
+                $order->save();
+            } finally {
+                WC_Gateway_Vipps::unlockOrder($lock);
+            }
             // Should not be neccessary but we'll add this just so any caching does not cause other systems to return the wrong data here  IOK 2025-03-18
             clean_post_cache($order->get_id());
 

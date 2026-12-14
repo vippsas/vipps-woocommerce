@@ -20,6 +20,8 @@ class WC_Order {
     }
 
     public function get_id() { return $this->id; }
+    public function has_shipping_address() { return false; }
+    public function has_billing_address() { return false; }
     public function get_status() { return $this->status; }
     public function get_meta($name) { return $this->meta[$name] ?? ''; }
     public function update_meta_data($name, $value) { $this->meta[$name] = $value; }
@@ -74,6 +76,9 @@ function details($id, $state) {
 class ReconciliationGateway extends WC_Gateway_Vipps {
     public $states = [];
     public $polls = [];
+    public $missing_shipping = false;
+    public $interrupt_shipping = false;
+    public $skip_shipping = false;
     public static $locked = false;
     public function __construct() {}
     public function get_payment_method_name() { return 'Vipps'; }
@@ -88,13 +93,16 @@ class ReconciliationGateway extends WC_Gateway_Vipps {
         $this->polls[] = $order->id;
         $state = $this->states[$order->id];
         if ($state instanceof Exception) throw $state;
-        return details($order->id, $state);
+        $data = details($order->id, $state);
+        if ($this->missing_shipping) unset($data['shippingDetails']);
+        return $data;
     }
     public function reset_erroneous_payment_method($order) {}
     public function payment_complete($order, $transactionid = '') { $order->payment_complete(); }
     public function set_order_shipping_details($order, $shipping, $user, $billing=false, $alldata=null, $assigncustomer=true) {
-        expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, 'return marks attempt before shipping');
-        $order->meta['_vipps_shipping_set'] = true;
+        if ($this->interrupt_shipping) throw new RuntimeException('shipping interrupted');
+        expect($order->get_meta('_vipps_attempt_finalized'), '', 'return waits for shipping');
+        if (!$this->skip_shipping) $order->meta['_vipps_shipping_set'] = true;
     }
 }
 
@@ -117,6 +125,7 @@ foreach (['CREATED', new Exception('temporary')] as $state) {
 $order->meta['_vipps_express_checkout'] = true;
 $gateway->states[1] = 'AUTHORIZED';
 expect($gateway->poll_and_check_order_status($order), 'processing', 'Express return');
+expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, 'successful Express return finalized');
 expect($actions['woo_vipps_express_checkout_get_order_status'][0], [details(1, 'AUTHORIZED')], 'Express hook');
 $order->meta['_vipps_callback_data'] = ['orderId' => 'ref-1'];
 $gateway->action_process_callback(1, false, true, 'ref-1');
@@ -165,4 +174,40 @@ expect(wc_get_order(8)->completions, 1, 'missing callback recovery');
 expect(wc_get_order(9)->status, 'cancelled', 'scan disables retry');
 expect($failures, ['cancelled', 'cancelled', 'cancelled'], 'periodic failure filter also receives interpreted status');
 expect(wc_get_order(9)->get_meta('_vipps_status'), 'EXPIRED', 'scan retains provider status');
+// The periodic failsafe must still see an authorized order if return shipping never finished. CDX 2026-12-14
+foreach ([10 => 'AUTHORIZED', 11 => 'SALE', 12 => 'AUTHORIZED'] as $id => $state) {
+    $order = new WC_Order($id);
+    $order->meta['_vipps_express_checkout'] = true;
+    $gateway->states[$id] = $state;
+    $gateway->missing_shipping = $id === 10;
+    $gateway->interrupt_shipping = $id === 11;
+    $gateway->skip_shipping = $id === 12;
+    try {
+        expect($gateway->poll_and_check_order_status($order), 'pending', 'return awaiting address');
+        expect($gateway->interrupt_shipping, false, 'expected shipping interruption');
+    } catch (RuntimeException $e) {
+        expect($e->getMessage(), 'shipping interrupted', 'shipping exception');
+        expect($gateway->interrupt_shipping, true, 'unexpected shipping interruption');
+    }
+    expect($gateway::$locked, false, 'return releases lock');
+    expect($order->get_meta('_vipps_status'), $state, 'provider status recorded');
+    expect($order->get_meta('_vipps_attempt_finalized'), '', 'interrupted return remains recoverable');
+    expect($order->completions, 0, 'no premature completion');
+}
+$gateway->missing_shipping = $gateway->interrupt_shipping = $gateway->skip_shipping = false;
+$gateway->polls = [];
+$Vipps->cron_check_for_missing_callbacks();
+expect($gateway->polls, [10, 11, 11, 12], 'scan retries incomplete returns and refreshes the direct sale');
+foreach ([10, 11, 12] as $id) {
+    expect(wc_get_order($id)->completions, 1, 'recovered after shipping');
+    expect((bool) wc_get_order($id)->get_meta('_vipps_attempt_finalized'), true, 'recovered attempt finalized');
+}
+$order = new WC_Order(13);
+$order->meta['_vipps_express_checkout'] = true;
+$order->meta['_vipps_init_timestamp'] = time() - 91 * 60;
+$gateway->states[13] = 'AUTHORIZED';
+$gateway->missing_shipping = true;
+$gateway->poll_and_check_order_status($order);
+expect($order->status, 'cancelled', 'expired session without an address');
+expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, 'expired cancellation finalized');
 echo "Return, delayed processing and periodic recovery checks passed.\n";

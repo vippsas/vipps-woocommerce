@@ -2649,11 +2649,23 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     }
 
     public function set_order_shipping_details($order,$shipping, $user, $billing=false, $alldata=null, $assigncustomer=true) {
-        global $Vipps;
-        $done = $order->get_meta('_vipps_shipping_set');
-        if ($done) return true;
-        $order->update_meta_data('_vipps_shipping_set', true);
-        $order->save(); // Limit the window for double shipping as much as possible.
+        if ($order->get_meta('_vipps_shipping_set')) return true;
+
+        // The old early marker also prevented shipping hooks from re-entering this method. CDX 2026-12-14
+        static $in_progress = [];
+        $id = $order->get_id();
+        if (isset($in_progress[$id])) return false;
+        $in_progress[$id] = true;
+        try {
+            return $this->apply_order_shipping_details($order, $shipping, $user, $billing, $alldata, $assigncustomer);
+        } finally {
+            unset($in_progress[$id]);
+        }
+    }
+
+    private function apply_order_shipping_details($order, $shipping, $user, $billing, $alldata, $assigncustomer) {
+        // Callers hold the order lock. Keep the original object for callers if customer assignment reloads it. CDX 2026-12-14
+        $original_order = $order;
 
         // This is for handling a custom consent checkbox for mailing lists etc. IOK 2023-02-09
         if ($alldata && isset($alldata['customConsentProvided'])) {
@@ -2723,6 +2735,17 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // We may need the order total early on, so start with that
         $ordertotal = $order->get_total() ?: 0;
 
+        // The item can survive an interrupted order save. Reuse it and the original total on retry. CDX 2026-12-14
+        $it = null;
+        foreach ($order->get_items('shipping') as $line) {
+            $base = $line->get_meta('_vipps_shipping_base_total');
+            if (is_numeric($base)) {
+                $it = $line;
+                $ordertotal = $base;
+                break;
+            }
+        }
+
         $vipps_reserved = $alldata['paymentDetails']['amount']['value'] ?? null;
         // i dont expect order total to ever be greater than vipps reserved total here, so i dont use abs(). LP 2026-01-28
         $diff_reserved_ordertotal = is_numeric($vipps_reserved) ? ($vipps_reserved / 100 - $ordertotal) : 0;
@@ -2739,7 +2762,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         $tol = 0.01;
         $has_shipping = $method || $diff_reserved_ordertotal > $tol;
 
-        if ($needs_shipping && $has_shipping) {
+        $line_saved = $it && $order->get_meta('_vipps_shipping_line_saved');
+        if (!$line_saved && ($it || ($needs_shipping && $has_shipping))) {
             $shipping_rate=null;
             $option_table = [];
 
@@ -2840,7 +2864,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
             $total_shipping = 0;
             $total_shipping_tax = 0;
-            $it = null;
 
             // Recover the Shipping Method class
             $methods_classes = WC()->shipping->get_shipping_method_class_names();
@@ -2862,17 +2885,20 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 $shipping_rate->set_taxes( [ 1 => $difftax] );
             }
 
-            $it = new WC_Order_Item_Shipping();
-            $it->set_shipping_rate($shipping_rate);
-            $it->set_order_id( $order->get_id() );
-            // This should actually have been done by the "set_shipping_rate" call above, but as of 3.9.2 at least, this does not work.
-            // Therefore, do it manually/forcefully IOK 2020-02-17
-            foreach($shipping_rate->get_meta_data() as $key => $value) {
-                $it->add_meta_data($key,$value,true);
-            }
-            $it->save();
+            if (!$it) {
+                $it = new WC_Order_Item_Shipping();
+                $it->set_shipping_rate($shipping_rate);
+                $it->set_order_id( $order->get_id() );
+                // This should actually have been done by the "set_shipping_rate" call above, but as of 3.9.2 at least, this does not work.
+                // Therefore, do it manually/forcefully IOK 2020-02-17
+                foreach($shipping_rate->get_meta_data() as $key => $value) {
+                    $it->add_meta_data($key,$value,true);
+                }
+                $it->add_meta_data('_vipps_shipping_base_total', $ordertotal, true);
+                $it->save();
 
-            $order->add_item($it);
+                $order->add_item($it);
+            }
 
             $total_shipping = $it->get_total() ?: 0;
             $total_shipping_tax = $it->get_total_tax() ?: 0;
@@ -2892,7 +2918,9 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 do_action('woo_vipps_checkout_special_shipping_method', $order, $shipping_rate, $metadata['type']);
             }
 
-            $order->save(); 
+            // A later customer or extension failure must not repeat the shipping charge or special method hook. CDX 2026-12-14
+            $order->update_meta_data('_vipps_shipping_line_saved', true);
+            $order->save();
             // NB: WE DO NOT CALL CALCULATE TOTALS!
             // THIS WILL CALCULATE SHIPPING FOR TAX IF THERE IS A TAX RATE FOR THE GIVEN AREA WITH THE 'shipping' PROPERTY CHECKED - EVEN IF THE SHIPPING RATE IT SELF IS NOT THUS CONFIGURED.
             // Same thing happens when using the "recalculate" button in the backend
@@ -2930,6 +2958,14 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         do_action('woo_vipps_set_order_shipping_details', $order, $shipping, $user);
         $order->save(); // I'm not sure why this is neccessary - but be sure.
+
+        // Publish completion only after customer assignment, shipping hooks and the final order save. CDX 2026-12-14
+        $order->delete_meta_data('_vipps_shipping_line_saved');
+        $order->update_meta_data('_vipps_shipping_set', true);
+        $order->save_meta_data();
+        if ($original_order !== $order) {
+            $original_order->read_meta_data(true);
+        }
 
     }
   
@@ -2970,9 +3006,21 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     /* finalize shipping for express/checkout order. LP 2026-03-30 */
     public function rest_order_set_shipping($request) {
         $order_id = $request->get_param('order_id');
-        $data = $request->get_param('vipps_order_data');
+        // Serialize with return polling before restoring the order's Woo session. CDX 2026-12-14
+        $lock = static::lockOrder($order_id);
+        if (!$lock) {
+            return new WP_Error('order_locked', __('Unable to start payment right now. Please try again shortly.', 'woo-vipps'), ['status' => 409]);
+        }
+        try {
+            return $this->restore_session_and_set_shipping($request, $order_id);
+        } finally {
+            static::unlockOrder($lock);
+        }
+    }
 
-        $order = wc_get_order($order_id);
+    private function restore_session_and_set_shipping($request, $order_id) {
+        $data = $request->get_param('vipps_order_data');
+        $order = VippsPaymentLifecycle::reload_order($order_id);
         if (!is_a($order, 'WC_Order')) {
             return new WP_Error('order_not_found', __('Order not found', 'woo-vipps'), ['status' => 404]);
         }
@@ -2986,7 +3034,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // Ensure we use the same session as for the original order from here on. IOK 2019-10-21
         // IOK 2023-07-18 but because of the race condition issue, we cannot guarantee that any changes
         // made to the session here will be saved. Sorry. 
-        // UPDATE: Should be no more race condition since we moved callback into the action scheduler, and this shipping finalization into this rest endpoint. LP 2026-03-30
         Vipps::instance()->callback_restore_session($order_id);
 
         // For Checkout version 3 there are no more userDetails, so we will add it, including defaults for anonymous purchases IOK 2023-01-10

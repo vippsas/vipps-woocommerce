@@ -42,6 +42,6 @@ Use an isolated WooCommerce test shop with a wallet sandbox merchant and an unpa
 
 1. Delay the first worker for about two seconds. Start the second while the first holds the lease. Check whether it waits, polls, and reuses the saved URL, and whether the provider sees a single POST.
 2. Delay the first worker past the five-second wait but keep it within the ten-second lease. Start the second immediately. Check the timeout response and verify whether it makes any provider request.
-3. Hold the first worker at the same point for more than ten seconds. Start the second after the lease expires and while the first is still running. Record whether both reach the provider and which reference and response end up on the order. The [database lock](../payment/lifecycle/VippsPaymentLifecycle.class.php#L908) clears expired leases on entry and has no lease renewal. The CLI test does not exercise this timing or provider idempotency.
+3. Hold the first worker at the same point for more than ten seconds. Start the second after the lease expires and while the first is still running. Record whether both reach the provider and which reference and response end up on the order. The [database lock](../payment/lifecycle/VippsPaymentLifecycle.class.php#L913) clears expired leases on entry and has no lease renewal. The CLI test does not exercise this timing or provider idempotency.
 
 Use this procedure to reproduce lock timing cases when needed. Rerun the CLI checks after the initiation extraction. Map return, callbacks, and Express finalization in their own slices.

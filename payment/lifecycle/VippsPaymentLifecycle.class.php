@@ -266,29 +266,20 @@ final class VippsPaymentLifecycle {
         global $Vipps;
         $orderid = $order->get_id();
 
-        clean_post_cache($order->get_id());
-        $order = wc_get_order($orderid); // Ensure a fresh copy is read.
-
-        $oldstatus = $order->get_status();
-        $newstatus = $oldstatus;
-
-        // Only do work when the orders woo status is pending
-        if ($oldstatus != 'pending') return $oldstatus;
-
-        $oldvippsstatus = $gateway->interpret_vipps_order_status($order->get_meta('_vipps_status'));
-        $vippsstatus = "";
-
-        /* Now read the payment details and update the order with the relevant values, finding the new Vipps status IOK 2021-01-20 */
-        $paymentdetails = array();
-
         $lock = $gateway::lockOrder($order);
         if (!$lock) {
            $msg = sprintf(__("Order %d is locked when checking order status at %s - the return url or template_redirect may be called repeatedly. This is likely an error", 'woo-vipps'), $orderid, Vipps::CompanyName());
            $gateway->log($msg);
-           return $oldstatus;
+           return $order->get_status();
         }
 
         try { // unlock order at end
+            $order = self::reload_order($orderid);
+            if (!$order) return 'cancelled';
+            $oldstatus = $order->get_status();
+            if ($oldstatus != 'pending') return $oldstatus;
+            $oldvippsstatus = $gateway->interpret_vipps_order_status($order->get_meta('_vipps_status'));
+
             try {
                 $paymentdetails = $gateway->get_payment_details($order);
                 $newvippsstatus = $paymentdetails['status'];
@@ -312,8 +303,6 @@ final class VippsPaymentLifecycle {
                     $gateway->reset_erroneous_payment_method($order);
                 }
 
-                // Note that this order is indeed completed; this gets reset in process_payment when required. IOK 2026-11-24
-                $order->update_meta_data('_vipps_attempt_finalized', time());
                 $order->update_meta_data('_vipps_status',$newvippsstatus);
                 if ($paymentdetails['captureGuaranteedUntil'] ?? 0) {
                     $order->update_meta_data('_vipps_capture_guaranteed_until', strtotime($paymentdetails['captureGuaranteedUntil']));
@@ -361,6 +350,10 @@ final class VippsPaymentLifecycle {
                     // We need to set shipping details here
                     $billing = isset($paymentdetails['billingDetails']) ? $paymentdetails['billingDetails'] : false;
                     $gateway->set_order_shipping_details($order,$paymentdetails['shippingDetails'], $paymentdetails['userDetails'], $billing, $paymentdetails);
+                    if (!$order->get_meta('_vipps_shipping_set')) {
+                        clean_post_cache($orderid);
+                        return $oldstatus;
+                    }
                 } else {
                     //  IN THIS CASE we actually need to cancel the order as we have no way of determining whose order this is.
                     //  But first check to see if it has customer info!
@@ -371,6 +364,7 @@ final class VippsPaymentLifecycle {
                         $then = intval($order->get_meta('_vipps_init_timestamp'));
                         if ($then < $sessiontimeout)  {
                             $gateway->log(sprintf(__("Order %2\$d has no address info and any %1\$s session is dead - have to cancel.", 'woo-vipps'), Vipps::CheckoutName(), $order->get_id()));
+                            $order->update_meta_data('_vipps_attempt_finalized', time());
                             $order->update_status('cancelled', sprintf(__('Could not get address info for order from %1$s', 'woo-vipps'), Vipps::CompanyName()));
                             $order->save();
                         } else {
@@ -381,6 +375,11 @@ final class VippsPaymentLifecycle {
                     clean_post_cache($order->get_id());
                     return $oldstatus;
                 }
+            }
+
+            // Leave interrupted Express shipping eligible for periodic recovery. CDX 2026-12-14
+            if ($ready || $vippsstatus == 'cancelled') {
+                $order->update_meta_data('_vipps_attempt_finalized', time());
             }
 
             # Since the order is pending, and the vipps status has changed, switch to the correct vipps status in woo too IOK 2025-10-24
@@ -710,10 +709,7 @@ final class VippsPaymentLifecycle {
 
             // The endpoint set the address and email in another request, so reload the order. On the old copy
             // the billing email is empty and WooCommerce skips the order confirmation to the customer.
-            if (class_exists('Automattic\WooCommerce\Caches\OrderCache')) {
-                wc_get_container()->get('Automattic\WooCommerce\Caches\OrderCache')->remove($order_id);
-            }
-            $order = wc_get_order($order_id) ?: $order;
+            $order = self::reload_order($order_id) ?: $order;
         }
 
         // Test is done here instead of checking error on the call above; that may time out with the order still in a valid state. IOK 2026-11-24
@@ -900,6 +896,15 @@ final class VippsPaymentLifecycle {
         $result['epaymentLog'] = null;
 
         return $result;
+    }
+
+    // A request may have read the order before another shipping writer released the lock. CDX 2026-12-14
+    public static function reload_order($order_id) {
+        clean_post_cache($order_id);
+        if (class_exists('Automattic\WooCommerce\Caches\OrderCache')) {
+            wc_get_container()->get('Automattic\WooCommerce\Caches\OrderCache')->remove($order_id);
+        }
+        return wc_get_order($order_id);
     }
 
     // Reworked completely because somehow the "pay for order"-endpoint can very rarely do two process_payment calls, so we need a
