@@ -340,7 +340,7 @@ jQuery(document).ready(function () {
 
         if ($post && is_page() &&  has_shortcode($post->post_content, 'vipps_checkout')) {
             // Add fonts for the widgets on this page IOK 2025-05-02
-            wp_enqueue_style('vipps-fonts',plugins_url('assets/css/fonts.css',__FILE__),array(),filemtime(dirname(__FILE__) . "/assets/css/fonts.css"), 'all');
+            wp_enqueue_style('vipps-fonts',plugins_url('assets/css/fonts.css', WC_VIPPS_PAYMENT_MAIN_FILE),array(),filemtime(dirname(WC_VIPPS_PAYMENT_MAIN_FILE) . '/assets/css/fonts.css'), 'all');
 
             add_filter('woocommerce_is_checkout', '__return_true');
             add_filter('body_class', function ($classes) {
@@ -450,12 +450,12 @@ jQuery(document).ready(function () {
     public function wp_register_scripts () {
         $sdkurl = 'https://checkout.vipps.no/vippsCheckoutSDK.js';
         wp_register_script('vipps-sdk',$sdkurl,array());
-        wp_register_script('vipps-checkout-widgets', plugins_url('assets/js/vipps-checkout-widgets.js', __FILE__), [], filemtime(dirname(__FILE__) . "/assets/js/vipps-checkout-widgets.js"), 'true');
+        wp_register_script('vipps-checkout-widgets', plugins_url('js/vipps-checkout-widgets.js', __FILE__), [], filemtime(__DIR__ . '/js/vipps-checkout-widgets.js'), 'true');
         wp_register_script(
             'vipps-checkout',
-            plugins_url('assets/js/vipps-checkout.js', __FILE__),
+            plugins_url('js/vipps-checkout.js', __FILE__),
             ['jquery', 'wp-hooks', VippsCheckoutAssets::register_checkout_config(), 'vipps-sdk', 'vipps-checkout-widgets'],
-            filemtime(__DIR__ . '/assets/js/vipps-checkout.js'),
+            filemtime(__DIR__ . '/js/vipps-checkout.js'),
             true
         );
     }

@@ -54,7 +54,7 @@ VippsQRCodeController::register_hooks();
 
 /* If Checkout is activated, load its support. It can still be turned on and off. */
 if (get_option('woo_vipps_checkout_activated', false)) {
-    require_once(dirname(__FILE__) . '/VippsCheckout.class.php');
+    require_once(dirname(__FILE__) . '/vipps_checkout/VippsCheckout.class.php');
     VippsCheckout::register_hooks();
 }
 
@@ -82,6 +82,6 @@ add_action ('before_woocommerce_init', function () {
 // Load the extra Checkout Shipping classes only when necessary
 add_action( 'woocommerce_shipping_init', function () {
     if (!class_exists('VippsCheckout_Shipping_Method') && get_option('woo_vipps_checkout_activated', false)) {
-        require_once(dirname(__FILE__) . '/VippsCheckoutShippingMethods.php');
+        require_once(dirname(__FILE__) . '/vipps_checkout/VippsCheckoutShippingMethods.php');
     }
 });

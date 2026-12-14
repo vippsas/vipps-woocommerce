@@ -275,7 +275,7 @@ msgid "No, forget it"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:343
-#: payment/VippsCheckout.class.php:878
+#: payment/vipps_checkout/VippsCheckout.class.php:878
 msgid "OK"
 msgstr ""
 
@@ -896,8 +896,8 @@ msgid "If this option is checked we will start automatically capturing MobilePay
 msgstr ""
 
 #: payment/lib/recurring-translations.php:28
-#: payment/VippsCheckoutShippingMethods.php:119
-#: payment/VippsCheckoutShippingMethods.php:146
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:119
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:146
 #: payment/compatibility/VippsKCSupport.class.php:67
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:90
 msgid "Description"
@@ -1566,7 +1566,7 @@ msgid "Migrated old special page setting."
 msgstr ""
 
 #: payment/Vipps.class.php:569
-#: payment/VippsCheckout.class.php:1435
+#: payment/vipps_checkout/VippsCheckout.class.php:1435
 msgid "%1$s Page"
 msgstr ""
 
@@ -1680,7 +1680,7 @@ msgstr ""
 #: payment/Vipps.class.php:1199
 #: payment/Vipps.class.php:1250
 #: payment/Vipps.class.php:1496
-#: payment/VippsCheckout.class.php:1252
+#: payment/vipps_checkout/VippsCheckout.class.php:1252
 #: payment/compatibility/VippsKCSupport.class.php:64
 msgid "%1$s"
 msgstr ""
@@ -2553,292 +2553,292 @@ msgstr ""
 msgid "No response from Vipps"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:109
+#: payment/vipps_checkout/VippsCheckout.class.php:109
 msgid "Cannot expire checkout session for order %d: %s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:195
+#: payment/vipps_checkout/VippsCheckout.class.php:195
 msgid "Orderid %1$s: Wrong nonce when trying to switch payment methods."
 msgstr ""
 
-#: payment/VippsCheckout.class.php:202
+#: payment/vipps_checkout/VippsCheckout.class.php:202
 msgid "Orderid %1$s is not pending when choosing another payment method from Vipps Checkout"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:221
+#: payment/vipps_checkout/VippsCheckout.class.php:221
 msgid "Orderid %1$s: Wrong current pending order when trying to switch payment methods."
 msgstr ""
 
-#: payment/VippsCheckout.class.php:254
+#: payment/vipps_checkout/VippsCheckout.class.php:254
 msgid "No session choosing other gateway from Vipps Checkout"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:272
+#: payment/vipps_checkout/VippsCheckout.class.php:272
 msgid "Session terminated with no payment"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:290
+#: payment/vipps_checkout/VippsCheckout.class.php:290
 msgid "Alternative payment method \"%1$s\" chosen, customer returned from Checkout"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:303
+#: payment/vipps_checkout/VippsCheckout.class.php:303
 msgid "Could not select other payment gateway for order %1$s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:505
+#: payment/vipps_checkout/VippsCheckout.class.php:505
 msgid "Error calculating static shipping for order %1$s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:511
+#: payment/vipps_checkout/VippsCheckout.class.php:511
 msgid "Unknown error creating %1$s partial order"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:572
+#: payment/vipps_checkout/VippsCheckout.class.php:572
 #: payment/lifecycle/VippsPaymentLifecycle.class.php:128
 msgid "%1$s payment initiated"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:573
+#: payment/vipps_checkout/VippsCheckout.class.php:573
 msgid "Customer passed to %1$s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:579
+#: payment/vipps_checkout/VippsCheckout.class.php:579
 msgid "Unknown error creating %1$s session"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:582
+#: payment/vipps_checkout/VippsCheckout.class.php:582
 msgid "Could not initiate %1$s session: %2$s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:612
+#: payment/vipps_checkout/VippsCheckout.class.php:612
 msgid "Vipps MobilePay Checkout callback with unknown action: %s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:635
-#: payment/VippsCheckout.class.php:811
+#: payment/vipps_checkout/VippsCheckout.class.php:635
+#: payment/vipps_checkout/VippsCheckout.class.php:811
 msgid "Problem modifying Checkout session: "
 msgstr ""
 
-#: payment/VippsCheckout.class.php:701
+#: payment/vipps_checkout/VippsCheckout.class.php:701
 msgid "%1$s session %2$d cancelled (payment status)"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:733
+#: payment/vipps_checkout/VippsCheckout.class.php:733
 msgid "%1$s session %2$d expired after %3$d minutes (limit 50)"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:746
+#: payment/vipps_checkout/VippsCheckout.class.php:746
 msgid "%1$s session %2$d failed with message %3$s"
 msgstr ""
 
 #. translators: order id
-#: payment/VippsCheckout.class.php:827
+#: payment/vipps_checkout/VippsCheckout.class.php:827
 msgid "Checkout ajax new shipping: session not ok for order %1$s."
 msgstr ""
 
 #. translators: order id, shipping rate key
-#: payment/VippsCheckout.class.php:842
+#: payment/vipps_checkout/VippsCheckout.class.php:842
 msgid "Checkout ajax new shipping: did not find shipping rate id for the new shipping choice \"%2$s\" order %1$s."
 msgstr ""
 
-#: payment/VippsCheckout.class.php:875
+#: payment/vipps_checkout/VippsCheckout.class.php:875
 msgid "Vipps Checkout cannot be used for orders less than %1$s %2$s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:904
+#: payment/vipps_checkout/VippsCheckout.class.php:904
 msgid "%1$s session %2$d cancelled (pending session)"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:924
+#: payment/vipps_checkout/VippsCheckout.class.php:924
 msgid "%1$s session %2$d is gone"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:954
+#: payment/vipps_checkout/VippsCheckout.class.php:954
 msgid "Your coupon code %s has been removed from your cart and your Checkout session has ended. You can add the code again either here or on the Checkout page"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1100
+#: payment/vipps_checkout/VippsCheckout.class.php:1100
 #: payment/WC_Gateway_Vipps.class.php:1348
 msgid "Coupon code"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1118
+#: payment/vipps_checkout/VippsCheckout.class.php:1118
 msgid "Enter your code"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1119
+#: payment/vipps_checkout/VippsCheckout.class.php:1119
 msgid "Invalid coupon code"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1120
+#: payment/vipps_checkout/VippsCheckout.class.php:1120
 msgid "Could not remove coupon"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1121
+#: payment/vipps_checkout/VippsCheckout.class.php:1121
 msgid "Coupon code added!"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1123
+#: payment/vipps_checkout/VippsCheckout.class.php:1123
 msgid "Add"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1131
+#: payment/vipps_checkout/VippsCheckout.class.php:1131
 #: payment/WC_Gateway_Vipps.class.php:1338
 msgid "Order notes"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1136
+#: payment/vipps_checkout/VippsCheckout.class.php:1136
 msgid "Is there anything you wish to inform the store about? Include it here"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1137
+#: payment/vipps_checkout/VippsCheckout.class.php:1137
 msgid "Notes"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1138
+#: payment/vipps_checkout/VippsCheckout.class.php:1138
 msgid "Something went wrong"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1139
+#: payment/vipps_checkout/VippsCheckout.class.php:1139
 msgid "Saved"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1149
+#: payment/vipps_checkout/VippsCheckout.class.php:1149
 msgid "Save"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1244
+#: payment/vipps_checkout/VippsCheckout.class.php:1244
 msgid "An error has occured - please reload the page to restart your transaction, or return to the shop"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1245
+#: payment/vipps_checkout/VippsCheckout.class.php:1245
 msgid "Your session has expired - please reload the page to restart, or return to the shop"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1251
+#: payment/vipps_checkout/VippsCheckout.class.php:1251
 msgid "Press the button to complete your order with %1$s!"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1301
+#: payment/vipps_checkout/VippsCheckout.class.php:1301
 msgid "%1$s: cart changed while session %2$d in progress - now cancelled"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1332
+#: payment/vipps_checkout/VippsCheckout.class.php:1332
 msgid "Could not get Checkout status for order %1$s in progress while cancelling"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1337
+#: payment/vipps_checkout/VippsCheckout.class.php:1337
 msgid "Cancelling Checkout order because order changed: %1$s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1338
+#: payment/vipps_checkout/VippsCheckout.class.php:1338
 msgid "Order specification changed - this order abandoned by customer in Checkout  "
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1436
+#: payment/vipps_checkout/VippsCheckout.class.php:1436
 msgid "This page is used for the alternative %1$s page, which you can choose to use instead of the normal WooCommerce checkout page. "
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1522
+#: payment/vipps_checkout/VippsCheckout.class.php:1522
 msgid "Cannot add pickup point: A pickup point needs to have keys id, name, address, city, postalCode and country: "
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1560
+#: payment/vipps_checkout/VippsCheckout.class.php:1560
 msgid "Cannot add timeslot: A timeslot needs to have keys id, date, start and end: "
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:121
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:121
 msgid "Short description of shipping method used in %1$s"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:139
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:139
 msgid "Title"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:141
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:141
 msgid "Title to be display on site"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:148
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:148
 msgid "Short description of shipping method"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:155
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:155
 msgid "Calculate cost in Checkout"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:156
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:156
 msgid "Calculate costs in the Checkout window"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:159
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:159
 msgid "If checked, cost of shipping will be calculated dynamically in the %1$s window"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:166
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:166
 msgid "Cost"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:169
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:169
 msgid "Cost of shipping"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:177
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:177
 msgid "No delivery method specified"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:182
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:182
 msgid "Deliver to customers' mailbox"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:185
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:185
 msgid "Allow user to choose pickup point"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:188
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:188
 msgid "Deliver to customers' home address"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:198
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:198
 msgid "If you are using %1$s, you can select extended delivery method options here. If you do, these methods will not appear in %2$s or the standard WooCommerce checkout page."
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:473
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:473
 #: payment/WC_Gateway_Vipps.class.php:1206
 msgid "Posten Norge"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:474
-#: payment/VippsCheckoutShippingMethods.php:490
-#: payment/VippsCheckoutShippingMethods.php:510
-#: payment/VippsCheckoutShippingMethods.php:526
-#: payment/VippsCheckoutShippingMethods.php:548
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:474
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:490
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:510
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:526
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:548
 msgid "%1$s: %2$s"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:475
-#: payment/VippsCheckoutShippingMethods.php:491
-#: payment/VippsCheckoutShippingMethods.php:511
-#: payment/VippsCheckoutShippingMethods.php:527
-#: payment/VippsCheckoutShippingMethods.php:549
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:475
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:491
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:511
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:527
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:549
 msgid "Shipping method for %1$s only: %2$s"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:489
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:489
 #: payment/WC_Gateway_Vipps.class.php:1216
 msgid "Posti"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:509
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:509
 #: payment/WC_Gateway_Vipps.class.php:1269
 msgid "Helthjem"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:525
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:525
 msgid "Postnord"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:547
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:547
 #: payment/WC_Gateway_Vipps.class.php:1236
 msgid "Porterbuddy"
 msgstr ""

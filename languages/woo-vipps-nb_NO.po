@@ -33,7 +33,7 @@ msgstr "\"Fortsett å handle\"-lenke"
 #: payment/Vipps.class.php:1199
 #: payment/Vipps.class.php:1250
 #: payment/Vipps.class.php:1496
-#: payment/VippsCheckout.class.php:1252
+#: payment/vipps_checkout/VippsCheckout.class.php:1252
 #: payment/compatibility/VippsKCSupport.class.php:64
 #, php-format
 msgid "%1$s"
@@ -156,7 +156,7 @@ msgid "%1$s orders will keep the customer's shopping cart intact.<br>%2$s orders
 msgstr "For %1$s-ordrer beholdes innholdet i kundens handlekurv.<br>%2$s-ordrer kan startes på nytt, eventuelt med en annen betalingsmåte."
 
 #: payment/Vipps.class.php:569
-#: payment/VippsCheckout.class.php:1435
+#: payment/vipps_checkout/VippsCheckout.class.php:1435
 #, php-format
 msgid "%1$s Page"
 msgstr "%1$s Side"
@@ -171,7 +171,7 @@ msgstr "%1$s-betaling kansellert:"
 msgid "%1$s Payment captured:"
 msgstr "%1$s -betaling belastet:"
 
-#: payment/VippsCheckout.class.php:572
+#: payment/vipps_checkout/VippsCheckout.class.php:572
 #: payment/lifecycle/VippsPaymentLifecycle.class.php:128
 #, php-format
 msgid "%1$s payment initiated"
@@ -214,27 +214,27 @@ msgstr "%1$s QR-Koder"
 msgid "%1$s requires that your site uses HTTPS."
 msgstr "%1$s krever at nettstedet ditt bruker HTTPS."
 
-#: payment/VippsCheckout.class.php:701
+#: payment/vipps_checkout/VippsCheckout.class.php:701
 #, php-format
 msgid "%1$s session %2$d cancelled (payment status)"
 msgstr "%1$s session %2$d er avbrutt (betalingsstatus)"
 
-#: payment/VippsCheckout.class.php:904
+#: payment/vipps_checkout/VippsCheckout.class.php:904
 #, php-format
 msgid "%1$s session %2$d cancelled (pending session)"
 msgstr "%1$s session %2$d avbrutt (pending session)"
 
-#: payment/VippsCheckout.class.php:733
+#: payment/vipps_checkout/VippsCheckout.class.php:733
 #, php-format
 msgid "%1$s session %2$d expired after %3$d minutes (limit 50)"
 msgstr "%1$s session %2$d utløpt etter %3$d minuttter (grense 50)"
 
-#: payment/VippsCheckout.class.php:746
+#: payment/vipps_checkout/VippsCheckout.class.php:746
 #, php-format
 msgid "%1$s session %2$d failed with message %3$s"
 msgstr "%1$s session %2$d mislyktes med melding %3$s"
 
-#: payment/VippsCheckout.class.php:924
+#: payment/vipps_checkout/VippsCheckout.class.php:924
 #, php-format
 msgid "%1$s session %2$d is gone"
 msgstr "%1$s session %2$d er forsvunnet"
@@ -249,16 +249,16 @@ msgstr "%1$s støttede valutaer: %2$s"
 msgid "%1$s supports recurring payments through the plugin <a href='%2$s' target='_blank'>WooCommerce Subscriptions</a>. This support is written and supported by <a href='%3$s' target='_blank'>Everyday</a>, and is perfect for you if you run a web shop with subscription based services or other products that would benefit from subscriptions."
 msgstr "%1$s støtter gjentakende betalinger gjennom utvidelsen <a href='%2$s' target='_blank'>WooCommerce Abonnementer</a>. Denne støtten er skrevet og støttet av <a href='%3$s' target='_blank'>Everyday</a> og er perfekt for deg hvis du har en nettbutikk med abonnementsbaserte tjenester eller andre produkter som vil ha nytte av abonnementer."
 
-#: payment/VippsCheckoutShippingMethods.php:474
-#: payment/VippsCheckoutShippingMethods.php:490
-#: payment/VippsCheckoutShippingMethods.php:510
-#: payment/VippsCheckoutShippingMethods.php:526
-#: payment/VippsCheckoutShippingMethods.php:548
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:474
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:490
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:510
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:526
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:548
 #, php-format
 msgid "%1$s: %2$s"
 msgstr "%1$s: %2$s"
 
-#: payment/VippsCheckout.class.php:1301
+#: payment/vipps_checkout/VippsCheckout.class.php:1301
 #, php-format
 msgid "%1$s: cart changed while session %2$d in progress - now cancelled"
 msgstr "%1$s: handlekurven endret seg mens %2$d pågikk - nå avbrutt"
@@ -381,7 +381,7 @@ msgstr "Aktiver %s"
 msgid "Activate Vipps/MobilePay Recurring Payments as an external payment method for Klarna Checkout"
 msgstr "Aktiver Vipps MobilePay faste betalinger som en ekstern betalingsmåte i Klarna-kassen"
 
-#: payment/VippsCheckout.class.php:1123
+#: payment/vipps_checkout/VippsCheckout.class.php:1123
 msgid "Add"
 msgstr "Legg til"
 
@@ -480,7 +480,7 @@ msgstr "Alle produkter"
 msgid "Allow external payment methods in %s. Selecting one of these returns payment control to WooCommerce."
 msgstr "Tillat eksterne betalingsmåter i %s. Hvis kunden velger en av dem, går betalingsprosessen tilbake til WooCommerce."
 
-#: payment/VippsCheckoutShippingMethods.php:185
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:185
 msgid "Allow user to choose pickup point"
 msgstr "La kunden velge leveringssted"
 
@@ -492,7 +492,7 @@ msgstr "Lar kunden bruke rabattkoder."
 msgid "Allows the customer to add a customer note with their order."
 msgstr "Lar kunden legge til en merknad til ordren."
 
-#: payment/VippsCheckout.class.php:290
+#: payment/vipps_checkout/VippsCheckout.class.php:290
 #, php-format
 msgid "Alternative payment method \"%1$s\" chosen, customer returned from Checkout"
 msgstr "Alternative betalingsmåte valgt \"%1$s\" valgt, kunden returnerte fra kassen"
@@ -522,7 +522,7 @@ msgstr "En alfanumerisk tekststreng som brukes som en prefiks til ordre i kassen
 msgid "An alphanumeric textstring to use as a prefix on orders from your shop, to avoid duplicate order-ids"
 msgstr "En kort tekst med bokstaver og tall som brukes som prefiks på ordre-id fra butikken, slik at det ikke oppstår duplikater hos Vipps"
 
-#: payment/VippsCheckout.class.php:1244
+#: payment/vipps_checkout/VippsCheckout.class.php:1244
 msgid "An error has occured - please reload the page to restart your transaction, or return to the shop"
 msgstr "En feil har oppstått - vennligst last inn siden omigjen for å restarte transaksjonen, eller gå tilbake til butikken."
 
@@ -741,11 +741,11 @@ msgstr "Kjøp nå med %1$s"
 msgid "Buy now with %1$s!"
 msgstr "Kjøp nå med %1$s!"
 
-#: payment/VippsCheckoutShippingMethods.php:155
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:155
 msgid "Calculate cost in Checkout"
 msgstr "Beregn faktkostnader i kassen"
 
-#: payment/VippsCheckoutShippingMethods.php:156
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:156
 msgid "Calculate costs in the Checkout window"
 msgstr "Beregn fraktkostnader i kasse-vinduet"
 
@@ -809,7 +809,7 @@ msgstr "Kansellert beløp"
 msgid "Cancelled due charge in Vipps/MobilePay."
 msgstr "Kansellerte ventende betaling i Vipps MobilePay."
 
-#: payment/VippsCheckout.class.php:1337
+#: payment/vipps_checkout/VippsCheckout.class.php:1337
 #, php-format
 msgid "Cancelling Checkout order because order changed: %1$s"
 msgstr "Kansellerer kasse-ordren fordi ordren endret seg: %1$s"
@@ -820,7 +820,7 @@ msgstr "Kansellerer kasse-ordren fordi ordren endret seg: %1$s"
 msgid "Cannot add category for order %1$d: No vipps id present"
 msgstr "Kan ikke legge til kategori for ordre %1$d: Ingen Vipps-id"
 
-#: payment/VippsCheckout.class.php:1522
+#: payment/vipps_checkout/VippsCheckout.class.php:1522
 msgid "Cannot add pickup point: A pickup point needs to have keys id, name, address, city, postalCode and country: "
 msgstr "Kan ikke legge til hentepunkt: Et hentepunkt må ha nøklene id, name, adress, city, postalCode og country: "
 
@@ -829,7 +829,7 @@ msgstr "Kan ikke legge til hentepunkt: Et hentepunkt må ha nøklene id, name, a
 msgid "Cannot add receipt for order %1$d: No vipps id present"
 msgstr "Kan ikke legge til kvittering for ordre %1$d: Ingen Vipps-id for ordren"
 
-#: payment/VippsCheckout.class.php:1560
+#: payment/vipps_checkout/VippsCheckout.class.php:1560
 msgid "Cannot add timeslot: A timeslot needs to have keys id, date, start and end: "
 msgstr "Kan ikke legge til tidsvindu: Et tidsvindu må ha nøklene id, date, start og end: "
 
@@ -856,7 +856,7 @@ msgstr "Kan ikke belaste betalingen på ordre som ikke gjort med %1$s"
 msgid "Cannot create receipt for order %1$d: %2$s"
 msgstr "Kan ikke lage ordrekvittering for bestilling %1$d: %2$s"
 
-#: payment/VippsCheckout.class.php:109
+#: payment/vipps_checkout/VippsCheckout.class.php:109
 #, php-format
 msgid "Cannot expire checkout session for order %d: %s"
 msgstr "Kan ikke sette checkout-økt for ordre %d til utløpt: %s"
@@ -1019,13 +1019,13 @@ msgid "Checkout - Important Update"
 msgstr "Checkout - Viktig oppdatering"
 
 #. translators: order id, shipping rate key
-#: payment/VippsCheckout.class.php:842
+#: payment/vipps_checkout/VippsCheckout.class.php:842
 #, php-format
 msgid "Checkout ajax new shipping: did not find shipping rate id for the new shipping choice \"%2$s\" order %1$s."
 msgstr "Checkout ajax ny frakt: Kunne ikke finne noen fraktrate-id for det nye fraktvalget  \"%2$s\" bestilling %1$s."
 
 #. translators: order id
-#: payment/VippsCheckout.class.php:827
+#: payment/vipps_checkout/VippsCheckout.class.php:827
 #, php-format
 msgid "Checkout ajax new shipping: session not ok for order %1$s."
 msgstr "Checkout ajax ny frakt: Session er feilaktig for ordre %1$s."
@@ -1220,11 +1220,11 @@ msgstr "Angir merket som brukes i betalingen (Vipps eller MobilePay)."
 msgid "Copy"
 msgstr "Kopier"
 
-#: payment/VippsCheckoutShippingMethods.php:166
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:166
 msgid "Cost"
 msgstr "Kostnad"
 
-#: payment/VippsCheckoutShippingMethods.php:169
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:169
 msgid "Cost of shipping"
 msgstr "Fraktkostnad"
 
@@ -1369,7 +1369,7 @@ msgstr "Kunne ikke hente adgangstegn ved start av %1$s-betaling for ordre-id:"
 msgid "Could not get address info for order from %1$s"
 msgstr "Kunne ikke hente addresseinfo for ordren fra %1$s"
 
-#: payment/VippsCheckout.class.php:1332
+#: payment/vipps_checkout/VippsCheckout.class.php:1332
 #, php-format
 msgid "Could not get Checkout status for order %1$s in progress while cancelling"
 msgstr "Kan ikke hente kasse-status for ordre %1$s under utførelse ved kansellering"
@@ -1432,7 +1432,7 @@ msgstr "Kunne ikke initalisere webhooks for dette nettstedet: %1$s"
 msgid "Could not initiate %1$s payment"
 msgstr "Kunne ikke opprette %1$s-betaling"
 
-#: payment/VippsCheckout.class.php:582
+#: payment/vipps_checkout/VippsCheckout.class.php:582
 #, php-format
 msgid "Could not initiate %1$s session: %2$s"
 msgstr "Kunne ikke starte %1$s-økten: %2$s"
@@ -1460,7 +1460,7 @@ msgstr "Kunne ikke registrere webhooken"
 msgid "Could not register webhooks for merchant serial number %1$s callback %2$s: "
 msgstr "Kan ikke registrere webhooks for merchant serial number %1$s callback %2$s: "
 
-#: payment/VippsCheckout.class.php:1120
+#: payment/vipps_checkout/VippsCheckout.class.php:1120
 msgid "Could not remove coupon"
 msgstr "Kunne ikke fjerne rabattkode"
 
@@ -1478,7 +1478,7 @@ msgstr "Kunne ikke lagre innstillingene"
 msgid "Could not save settings. Please try again."
 msgstr "Kunne ikke lagre innstillingene. Prøv igjen."
 
-#: payment/VippsCheckout.class.php:303
+#: payment/vipps_checkout/VippsCheckout.class.php:303
 #, php-format
 msgid "Could not select other payment gateway for order %1$s"
 msgstr "Kunne ikke velge annen betalingsløsning for ordre %1$s"
@@ -1510,12 +1510,12 @@ msgstr "Kunne ikke laste ned QR-bilde: Prøv å lagre siden på nytt! Feilen var
 msgid "Country"
 msgstr "Land"
 
-#: payment/VippsCheckout.class.php:1100
+#: payment/vipps_checkout/VippsCheckout.class.php:1100
 #: payment/WC_Gateway_Vipps.class.php:1348
 msgid "Coupon code"
 msgstr "Rabattkode"
 
-#: payment/VippsCheckout.class.php:1121
+#: payment/vipps_checkout/VippsCheckout.class.php:1121
 msgid "Coupon code added!"
 msgstr "Rabattkode lagt til!"
 
@@ -1579,7 +1579,7 @@ msgstr "Tilpasset"
 msgid "Custom description"
 msgstr "Tilpasset beskrivelse"
 
-#: payment/VippsCheckout.class.php:573
+#: payment/vipps_checkout/VippsCheckout.class.php:573
 #, php-format
 msgid "Customer passed to %1$s"
 msgstr "Kunde sendt til %1$s"
@@ -1653,11 +1653,11 @@ msgstr "Slett utvidelsens innstillinger når den deaktiveres"
 msgid "Delete webhook?"
 msgstr "Slette webhooken?"
 
-#: payment/VippsCheckoutShippingMethods.php:188
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:188
 msgid "Deliver to customers' home address"
 msgstr "Lever til kundens hjemmeaddresse"
 
-#: payment/VippsCheckoutShippingMethods.php:182
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:182
 msgid "Deliver to customers' mailbox"
 msgstr "Lever til kundens postkasse"
 
@@ -1666,8 +1666,8 @@ msgid "Denmark"
 msgstr "Danmark"
 
 #: payment/lib/recurring-translations.php:28
-#: payment/VippsCheckoutShippingMethods.php:119
-#: payment/VippsCheckoutShippingMethods.php:146
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:119
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:146
 #: payment/compatibility/VippsKCSupport.class.php:67
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:90
 msgid "Description"
@@ -1833,7 +1833,7 @@ msgstr "Slutt: %s"
 msgid "English"
 msgstr "Engelsk"
 
-#: payment/VippsCheckout.class.php:1118
+#: payment/vipps_checkout/VippsCheckout.class.php:1118
 msgid "Enter your code"
 msgstr "Skriv inn koden din"
 
@@ -1841,7 +1841,7 @@ msgstr "Skriv inn koden din"
 msgid "Error calculating static shipping"
 msgstr "Feil under beregning av statisk fraktvalg"
 
-#: payment/VippsCheckout.class.php:505
+#: payment/vipps_checkout/VippsCheckout.class.php:505
 #, php-format
 msgid "Error calculating static shipping for order %1$s"
 msgstr "Feil under kalkulering av statisk frakt for ordre %1$s"
@@ -2136,7 +2136,7 @@ msgstr "Grå"
 msgid "Guest orders use your store’s base location; logged-in customers use their saved address. Enable this only when those locations produce accurate shipping options, such as with flat-rate or free shipping."
 msgstr "For gjesteordrer brukes butikkens adresse, mens innloggede kunder bruker den lagrede adressen sin. Aktiver dette bare hvis disse adressene gir riktige fraktalternativer, for eksempel ved fast fraktpris eller gratis frakt."
 
-#: payment/VippsCheckoutShippingMethods.php:509
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:509
 #: payment/WC_Gateway_Vipps.class.php:1269
 msgid "Helthjem"
 msgstr "Helthjem"
@@ -2181,7 +2181,7 @@ msgstr "https://www.wp-hosting.no/"
 msgid "Id"
 msgstr "Id"
 
-#: payment/VippsCheckoutShippingMethods.php:159
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:159
 #, php-format
 msgid "If checked, cost of shipping will be calculated dynamically in the %1$s window"
 msgstr "Hvis avhuket så vil fraktkostnaden bli dynamisk beregnet i %1$s-vinduet"
@@ -2318,7 +2318,7 @@ msgstr "Utilstrekkelige rettigheter"
 msgid "Invalid checkbox value."
 msgstr "Ugyldig verdi i avkrysningsboksen."
 
-#: payment/VippsCheckout.class.php:1119
+#: payment/vipps_checkout/VippsCheckout.class.php:1119
 msgid "Invalid coupon code"
 msgstr "Ugyldig rabattkode"
 
@@ -2338,7 +2338,7 @@ msgstr "Ugyldig valg."
 msgid "Invalid settings data."
 msgstr "Ugyldige innstillingsdata."
 
-#: payment/VippsCheckout.class.php:1136
+#: payment/vipps_checkout/VippsCheckout.class.php:1136
 msgid "Is there anything you wish to inform the store about? Include it here"
 msgstr "Er det noe du ønsker å informere butikken om? Legg det til her"
 
@@ -2594,7 +2594,7 @@ msgstr "Ikke noe merke"
 msgid "No cart, so will try to calculate shipping based on order contents for order %1$d"
 msgstr "Ingen handlekurv, så vil prøve å beregne frakt basert på ordrens innhold for ordre nr %1$d"
 
-#: payment/VippsCheckoutShippingMethods.php:177
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:177
 msgid "No delivery method specified"
 msgstr "Ingen leveringsmetode valgt"
 
@@ -2611,7 +2611,7 @@ msgstr "Manglende respons fra Vipps"
 msgid "No response from Vipps/MobilePay"
 msgstr "Intet svar fra Vipps MobilePay"
 
-#: payment/VippsCheckout.class.php:254
+#: payment/vipps_checkout/VippsCheckout.class.php:254
 msgid "No session choosing other gateway from Vipps Checkout"
 msgstr "Ingen sesjon ved valg av annen betalingsløsning fra Vipps-kassen"
 
@@ -2678,7 +2678,7 @@ msgstr "Merk: Reservasjoner i MobilePay vil bli kansellert etter 14 dager. Husk 
 msgid "Note: Vipps is only available with the NOK currency. Your store currency is set to %s"
 msgstr "Merk: Vipps er bare tilgjengelig med valutaen NOK. Valutaen i butikken din er %s"
 
-#: payment/VippsCheckout.class.php:1137
+#: payment/vipps_checkout/VippsCheckout.class.php:1137
 msgid "Notes"
 msgstr "Notater"
 
@@ -2706,7 +2706,7 @@ msgid "Offer Vipps or MobilePay as a payment method"
 msgstr "Tilby Vipps eller MobilePay som betalingsmåte"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:343
-#: payment/VippsCheckout.class.php:878
+#: payment/vipps_checkout/VippsCheckout.class.php:878
 msgid "OK"
 msgstr "OK"
 
@@ -2834,7 +2834,7 @@ msgstr "Prefiks for ordre-ID"
 msgid "Order not found"
 msgstr "Ordre ikke funnet"
 
-#: payment/VippsCheckout.class.php:1131
+#: payment/vipps_checkout/VippsCheckout.class.php:1131
 #: payment/WC_Gateway_Vipps.class.php:1338
 msgid "Order notes"
 msgstr "Bestillingsnotater"
@@ -2849,7 +2849,7 @@ msgstr "Ordre-innstillinger"
 msgid "Order specification changed - order abandoned by customer in Checkout"
 msgstr "Ordrespesifikasjonen er endret - ordren forlatt av kunden i kassen"
 
-#: payment/VippsCheckout.class.php:1338
+#: payment/vipps_checkout/VippsCheckout.class.php:1338
 msgid "Order specification changed - this order abandoned by customer in Checkout  "
 msgstr "Ordrespesifiksasjon har endret seg - ordren er forlatt av kunden i kassen  "
 
@@ -2876,17 +2876,17 @@ msgstr "Ordrestatus når betalingen reserveres"
 msgid "Order with captured funds older than %d days cancelled - because the order is this old, it will not be automatically refunded at Vipps. Manual refund may be required."
 msgstr "En ordre med belastede midler eldre enn %d dager ble kansellert - fordi ordren er så gammel vil den ikke automatisk bli refundert av Vipps MobilePay. Manuell refusjon kan være nødvendig."
 
-#: payment/VippsCheckout.class.php:202
+#: payment/vipps_checkout/VippsCheckout.class.php:202
 #, php-format
 msgid "Orderid %1$s is not pending when choosing another payment method from Vipps Checkout"
 msgstr "Ordre-id %1$s er ikke ventende ved valg av annen betalingsmåte fra Vipps-kassen"
 
-#: payment/VippsCheckout.class.php:221
+#: payment/vipps_checkout/VippsCheckout.class.php:221
 #, php-format
 msgid "Orderid %1$s: Wrong current pending order when trying to switch payment methods."
 msgstr "Ordre-id %1$s: Feil gjeldende ordre når det forsøkes å bytte betalingsmetode"
 
-#: payment/VippsCheckout.class.php:195
+#: payment/vipps_checkout/VippsCheckout.class.php:195
 #, php-format
 msgid "Orderid %1$s: Wrong nonce when trying to switch payment methods."
 msgstr "Ordre-id %1$s: Feil engangskode ved forsøk på å bytte betalingsmåter."
@@ -3082,7 +3082,7 @@ msgstr "Vær oppmerkom på at det er normalt en grense på <em><strong>5</strong
 msgid "Please wait while we are preparing your order"
 msgstr "Vent mens vi forbereder ordren din"
 
-#: payment/VippsCheckoutShippingMethods.php:547
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:547
 #: payment/WC_Gateway_Vipps.class.php:1236
 msgid "Porterbuddy"
 msgstr "Porterbuddy"
@@ -3109,12 +3109,12 @@ msgctxt "Post Type Singular Name"
 msgid "Vipps QR Code"
 msgstr "Vipps QR-kode"
 
-#: payment/VippsCheckoutShippingMethods.php:473
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:473
 #: payment/WC_Gateway_Vipps.class.php:1206
 msgid "Posten Norge"
 msgstr "Posten Norge"
 
-#: payment/VippsCheckoutShippingMethods.php:489
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:489
 #: payment/WC_Gateway_Vipps.class.php:1216
 msgid "Posti"
 msgstr "Posti"
@@ -3123,7 +3123,7 @@ msgstr "Posti"
 msgid "PostNord"
 msgstr "PostNord"
 
-#: payment/VippsCheckoutShippingMethods.php:525
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:525
 msgid "Postnord"
 msgstr "PostNord"
 
@@ -3131,7 +3131,7 @@ msgstr "PostNord"
 msgid "Prepend '+'"
 msgstr "Legg til '+' foran"
 
-#: payment/VippsCheckout.class.php:1251
+#: payment/vipps_checkout/VippsCheckout.class.php:1251
 #, php-format
 msgid "Press the button to complete your order with %1$s!"
 msgstr "Trykk på knappen for å fullføre din ordre med %1$s!"
@@ -3145,8 +3145,8 @@ msgstr "Forrige trinn"
 msgid "Primary"
 msgstr "Primær"
 
-#: payment/VippsCheckout.class.php:635
-#: payment/VippsCheckout.class.php:811
+#: payment/vipps_checkout/VippsCheckout.class.php:635
+#: payment/vipps_checkout/VippsCheckout.class.php:811
 msgid "Problem modifying Checkout session: "
 msgstr "Problem med å endre Checkout-økt: "
 
@@ -3339,7 +3339,7 @@ msgstr "Retry-gren: feil ved henting av betalingsdetaljer fra %1$s for ordreid %
 msgid "Rounded"
 msgstr "Avrundet"
 
-#: payment/VippsCheckout.class.php:1149
+#: payment/vipps_checkout/VippsCheckout.class.php:1149
 msgid "Save"
 msgstr "Lagre"
 
@@ -3352,7 +3352,7 @@ msgstr "Lagre endringene"
 msgid "Save debug messages to the WooCommerce System Status log."
 msgstr "Lagre feilsøkingsmeldinger i WooCommerce' systemstatus-loggen."
 
-#: payment/VippsCheckout.class.php:1139
+#: payment/vipps_checkout/VippsCheckout.class.php:1139
 msgid "Saved"
 msgstr "Lagt til"
 
@@ -3414,7 +3414,7 @@ msgstr "Sender en kvittering til kundens %1$s-app med ordrelinjer, frakt og anne
 msgid "Serialized data was %1$s"
 msgstr "Serialisert data var %1$s"
 
-#: payment/VippsCheckout.class.php:272
+#: payment/vipps_checkout/VippsCheckout.class.php:272
 msgid "Session terminated with no payment"
 msgstr "Økten utløp uten betaling"
 
@@ -3466,11 +3466,11 @@ msgstr "Fraktdetaljer"
 msgid "Shipping method"
 msgstr "Fraktmetode"
 
-#: payment/VippsCheckoutShippingMethods.php:475
-#: payment/VippsCheckoutShippingMethods.php:491
-#: payment/VippsCheckoutShippingMethods.php:511
-#: payment/VippsCheckoutShippingMethods.php:527
-#: payment/VippsCheckoutShippingMethods.php:549
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:475
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:491
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:511
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:527
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:549
 #, php-format
 msgid "Shipping method for %1$s only: %2$s"
 msgstr "Fraktmetode kun for %1$s: %2$s"
@@ -3483,11 +3483,11 @@ msgstr "Fraktmetode-id"
 msgid "Shipping Methods"
 msgstr "Fraktmetoder"
 
-#: payment/VippsCheckoutShippingMethods.php:148
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:148
 msgid "Short description of shipping method"
 msgstr "Kort beskrivelse av fraktmetoden"
 
-#: payment/VippsCheckoutShippingMethods.php:121
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:121
 #, php-format
 msgid "Short description of shipping method used in %1$s"
 msgstr "Kort beskrivelse av fraktmetoden som blir brukt i %1$s"
@@ -3524,7 +3524,7 @@ msgstr "Noen veldig få temaer virker ikke med de simulerte sidene som denne utv
 msgid "Somehow, this QR code has disappeard at %1$s. Save it to make it work again!"
 msgstr "På en eller annen måte har denne QR-koden blitt slettet hos %1$s. Lagre nå for å få den til å virke igjen!"
 
-#: payment/VippsCheckout.class.php:1138
+#: payment/vipps_checkout/VippsCheckout.class.php:1138
 msgid "Something went wrong"
 msgstr "Noe gikk galt"
 
@@ -3884,7 +3884,7 @@ msgstr "Denne ordren kan ikke betales med %1$s - forsøk en annen betalingsmåte
 msgid "This order has not yet been captured."
 msgstr "Denn ordren er ennå ikke belastet."
 
-#: payment/VippsCheckout.class.php:1436
+#: payment/vipps_checkout/VippsCheckout.class.php:1436
 #, php-format
 msgid "This page is used for the alternative %1$s page, which you can choose to use instead of the normal WooCommerce checkout page. "
 msgstr "Denne siden brukes av den alternative %1$s-kassesiden, som du kan velge å bruke i stedet for den vanlige WooCommerce-kassesiden "
@@ -3966,7 +3966,7 @@ msgstr "Tidsvindu-ID"
 msgid "Timestamp"
 msgstr "Tidsstempel"
 
-#: payment/VippsCheckoutShippingMethods.php:139
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:139
 msgid "Title"
 msgstr "Tittel"
 
@@ -3975,7 +3975,7 @@ msgstr "Tittel"
 msgid "Title for %1$s payment method. This controls the title which the user sees in the checkout form."
 msgstr "Tittel for %1$s-betalingsmåten. Dette kontrollerer tittelen som vises til kunde på kassesiden."
 
-#: payment/VippsCheckoutShippingMethods.php:141
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:141
 msgid "Title to be display on site"
 msgstr "Tittel som vises på nettstedet"
 
@@ -4078,12 +4078,12 @@ msgstr "Dessverre så er %1$s-betaling ikke tilgjengelig for øyeblikket. Velg e
 msgid "Unfortunately, the %1$s payment method is temporarily unavailable. Please wait or choose another method."
 msgstr "Dessverre så er %1$s-betaling ikke tilgjengelig for øyeblikket. Vennligst velg en annen metode eller vent en stund."
 
-#: payment/VippsCheckout.class.php:511
+#: payment/vipps_checkout/VippsCheckout.class.php:511
 #, php-format
 msgid "Unknown error creating %1$s partial order"
 msgstr "Ukjent feil under opprettelse av ordre for %1$s"
 
-#: payment/VippsCheckout.class.php:579
+#: payment/vipps_checkout/VippsCheckout.class.php:579
 #, php-format
 msgid "Unknown error creating %1$s session"
 msgstr "Ukjent feil under opprettelse av %1$s-økt"
@@ -4268,7 +4268,7 @@ msgstr "Vis QR-koder"
 msgid "Vipps"
 msgstr "Vipps"
 
-#: payment/VippsCheckout.class.php:875
+#: payment/vipps_checkout/VippsCheckout.class.php:875
 #, php-format
 msgid "Vipps Checkout cannot be used for orders less than %1$s %2$s"
 msgstr "Vipps-kassen kan ikke brukes for ordre mindre enn %1$s %2$s"
@@ -4279,7 +4279,7 @@ msgstr "Vipps-kassen kan ikke brukes for ordre mindre enn %1$s %2$s"
 msgid "Vipps MobilePay"
 msgstr "Vipps MobilePay"
 
-#: payment/VippsCheckout.class.php:612
+#: payment/vipps_checkout/VippsCheckout.class.php:612
 #, php-format
 msgid "Vipps MobilePay Checkout callback with unknown action: %s"
 msgstr "Vipps MobilePay Checkout callback med ukjent handling: %s"
@@ -4574,7 +4574,7 @@ msgstr "Ditt “Merchant Serial Number” under “Utvikler” fanen på https:/
 msgid "Your client key or secret is wrong."
 msgstr "Din 'client key' eller 'secret' er feil."
 
-#: payment/VippsCheckout.class.php:954
+#: payment/vipps_checkout/VippsCheckout.class.php:954
 #, php-format
 msgid "Your coupon code %s has been removed from your cart and your Checkout session has ended. You can add the code again either here or on the Checkout page"
 msgstr "Kupongkoden din %s har blitt fjernet fra handlekurven din, og din Checkout-økt er avsluttet. Du kan legge til koden igjen enten her eller på utsjekkingssiden"
@@ -4593,7 +4593,7 @@ msgstr "Telefonnummeret ditt hvor Porterbuddy kan sende deg viktige meldinger. F
 msgid "Your product is temporarily no longer available for purchase"
 msgstr "Produktet ditt er midlertidig ikke tilgjengelig for kjøp"
 
-#: payment/VippsCheckout.class.php:1245
+#: payment/vipps_checkout/VippsCheckout.class.php:1245
 msgid "Your session has expired - please reload the page to restart, or return to the shop"
 msgstr "Økten din har utløpt - vennligst last inn siden på nytt for å restarte, eller gå tilbake til butikken."
 
@@ -5313,7 +5313,7 @@ msgstr "Feil ved oppretting av bruker i %s: "
 msgid "Whether to hide the %1$s %2$s in the cart"
 msgstr "Om %1$s %2$s skal skjules i handlekurven"
 
-#: payment/VippsCheckoutShippingMethods.php:198
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:198
 msgid "If you are using %1$s, you can select extended delivery method options here. If you do, these methods will not appear in %2$s or the standard WooCommerce checkout page."
 msgstr "Hvis du bruker %1$s , kan du gjøre valg for utvidede leveringsmetoder her. Hvis du gjør dette, så vil disse metodene ikke dukke opp i %2$s eller standardkassen til WooCommerce."
 

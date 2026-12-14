@@ -1,15 +1,15 @@
 # Isolate hosted Vipps Checkout before retirement
 
-Extract hosted Vipps Checkout into `payment/vipps_checkout/` while the service is still active. This gives us time to verify the move against a working hosted flow before deactivation at **00:00 CEST on 30 April 2027**. The WooCommerce payment adapters have their own home in `payment/checkout/`.
+The [hosted Vipps Checkout module](../payment/vipps_checkout/README.md) now contains the controller, shipping classes and both hosted scripts. This gives us time to verify the move against a working hosted flow before deactivation at **00:00 CEST on 30 April 2027**. The WooCommerce payment adapters have their own home in `payment/checkout/`.
 
 ## Before
 
-The hosted controller and shipping method classes live at the root of `payment/`. The bootstrap loads them conditionally, and hosted routes and settings also reach into the main payment classes. The hosted scripts live in `payment/assets/js/`.
+The hosted controller and shipping method classes lived at the root of `payment/`. The bootstrap loads them conditionally, and hosted routes and settings also reach into the main payment classes. The hosted scripts lived in `payment/assets/js/`.
 
 ## After extraction and before the cutoff
 
-1. Move the hosted controller, its shipping method classes, and feature-specific registration and glue into the module. Keep the existing classes, shipping method IDs, hooks, routes, shortcode, and script handles stable. Update relative asset paths when moving files. [Controller](../payment/VippsCheckout.class.php) · [Shipping methods](../payment/VippsCheckoutShippingMethods.php) · [Bootstrap](../payment/payment.php)
-2. Give the module a README that maps page replacement, session start and polling, callbacks, shipping, assets, and its dependencies. Hosted Checkout can call into Express for order session and shipping behavior. Keep Express usable with the hosted module absent.
+1. Payment retains both conditional loads. The controller registers its hooks at startup and shipping classes load during `woocommerce_shipping_init`. Class names, shipping IDs, hooks, routes, shortcode and script handles are unchanged. [Controller](../payment/vipps_checkout/VippsCheckout.class.php) · [Shipping methods](../payment/vipps_checkout/VippsCheckoutShippingMethods.php) · [Bootstrap](../payment/payment.php)
+2. Leave mixed widget styles in `payment/assets/css/vipps.css` until stylesheet loading is reviewed or hosted Checkout is retired. Hosted Checkout can call into Express for order session and shipping behavior. Keep Express usable with the hosted module absent.
 3. Verify a hosted purchase while the service still works, then verify wallet and Express with hosted Checkout disabled. Ship the cutoff guard and redirect before deactivation. Keep the redirect reachable after the hosted module is removed. [Cutoff behavior and checks](../refactor.md#hosted-checkout-cutoff-and-fallback)
 
 ## After the cutoff
@@ -22,7 +22,7 @@ The cutoff stops new sessions. Orders with `_vipps_checkout_session` still take 
 
 Everyday manages the corresponding Recurring cutoff, including direct visits to its hosted shortcode with a subscription cart. [Recurring page override](../recurring/includes/wc-vipps-recurring-checkout.php#L549) · [Shortcode session creation](../recurring/includes/wc-vipps-recurring-checkout.php#L669)
 
-When removing hosted Checkout, check external callers of the public `WC_Gateway_Vipps::check_payment_status()` method. Remove it and its lifecycle implementation together with the [last internal caller](../payment/VippsCheckout.class.php#L715). Keep `VippsPaymentLifecycle::get_payment_status()` for reading stored status.
+When removing hosted Checkout, check external callers of the public `WC_Gateway_Vipps::check_payment_status()` method. Remove it and its lifecycle implementation together with the [last internal caller](../payment/vipps_checkout/VippsCheckout.class.php#L715). Keep `VippsPaymentLifecycle::get_payment_status()` for reading stored status.
 
 In a simulated successful Finnish bank transfer, poll normalization produced `SALE` while the delayed worker supplied a top-level `AUTHORIZED` that took precedence over the nested `SALE`. No merchant issue has been reported. The gateway separately checks `_vipps_api = banktransfer` before making capture, cancellation or refund requests. Retain support for existing orders when reviewing status normalization after retirement.
 

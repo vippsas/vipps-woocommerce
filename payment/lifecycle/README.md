@@ -38,7 +38,7 @@ Repeated polls usually see an unchanged initiated payment and skip order writes.
 
 If Woo still reports `pending`, show the waiting page. Each [AJAX check](../Vipps.class.php#L4581) can poll once. The return controller's local `$do_poll` switch only controls polling at return.
 
-Use [get_payment_status](VippsPaymentLifecycle.class.php#L251) to interpret the status already stored on the order. The return controller and waiting page use it after checking Woo status. Cancellation and refund handlers use it after their own payment details refresh. The public gateway method [check_payment_status](VippsPaymentLifecycle.class.php#L255) can also poll and finalize a pending order when the stored status has advanced. The [hosted Checkout session poll](../VippsCheckout.class.php#L715) still uses that behavior.
+Use [get_payment_status](VippsPaymentLifecycle.class.php#L251) to interpret the status already stored on the order. The return controller and waiting page use it after checking Woo status. Cancellation and refund handlers use it after their own payment details refresh. The public gateway method [check_payment_status](VippsPaymentLifecycle.class.php#L255) can also poll and finalize a pending order when the stored status has advanced. The [hosted Checkout session poll](../vipps_checkout/VippsCheckout.class.php#L715) still uses that behavior.
 
 ### First failsafe when the shopper never returns
 
@@ -86,7 +86,7 @@ The delayed callback worker and periodic failsafe share `set_order_status_by_pay
 
 `_vipps_shipping_set` means the [shipping writer](../WC_Gateway_Vipps.class.php#L2651) finished addresses, any shipping line and tax, customer assignment, extension hooks and the final order save. Address-only orders also get this marker. Earlier versions wrote it at the start to discourage duplicate lines. Existing markers are still honored.
 
-The return poll, [shipping REST endpoint](../WC_Gateway_Vipps.class.php#L3007) and [hosted Checkout gateway switch](../VippsCheckout.class.php#L185) take the same order lock and reload the order before writing. The REST endpoint returns HTTP 409 on contention before restoring the session. The poll leaves the order for a later check. The gateway switch asks the shopper to retry. A hook calling the writer recursively in the same request gets `false`. Callers outside the plugin must also hold the order lock and use a fresh order.
+The return poll, [shipping REST endpoint](../WC_Gateway_Vipps.class.php#L3007) and [hosted Checkout gateway switch](../vipps_checkout/VippsCheckout.class.php#L185) take the same order lock and reload the order before writing. The REST endpoint returns HTTP 409 on contention before restoring the session. The poll leaves the order for a later check. The gateway switch asks the shopper to retry. A hook calling the writer recursively in the same request gets `false`. Callers outside the plugin must also hold the order lock and use a fresh order.
 
 A lock cannot undo a partial save. Inspect these records if the order is still pending without `_vipps_shipping_set`.
 

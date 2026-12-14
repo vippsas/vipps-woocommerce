@@ -33,7 +33,7 @@ msgstr ""
 #: payment/Vipps.class.php:1199
 #: payment/Vipps.class.php:1250
 #: payment/Vipps.class.php:1496
-#: payment/VippsCheckout.class.php:1252
+#: payment/vipps_checkout/VippsCheckout.class.php:1252
 #: payment/compatibility/VippsKCSupport.class.php:64
 #, php-format
 msgid "%1$s"
@@ -130,7 +130,7 @@ msgid "%1$s Order with no order status, so session was never completed; setting 
 msgstr "%1$s-tilaukselle ei ole asetettu tilaa, joten istuntoa ei koskaan suoritettu loppuun; tila asetetaan peruuntuneeksi"
 
 #: payment/Vipps.class.php:569
-#: payment/VippsCheckout.class.php:1435
+#: payment/vipps_checkout/VippsCheckout.class.php:1435
 #, php-format
 msgid "%1$s Page"
 msgstr "%1$s Sivu"
@@ -145,7 +145,7 @@ msgstr "%1$s-maksu peruutettu:"
 msgid "%1$s Payment captured:"
 msgstr "%1$s-maksu kirjattu:"
 
-#: payment/VippsCheckout.class.php:572
+#: payment/vipps_checkout/VippsCheckout.class.php:572
 #: payment/lifecycle/VippsPaymentLifecycle.class.php:128
 #, php-format
 msgid "%1$s payment initiated"
@@ -178,27 +178,27 @@ msgstr "%1$s QR-koodit"
 msgid "%1$s requires that your site uses HTTPS."
 msgstr "%1$s edellyttää, että sivustosi käyttää HTTPS:ää."
 
-#: payment/VippsCheckout.class.php:701
+#: payment/vipps_checkout/VippsCheckout.class.php:701
 #, php-format
 msgid "%1$s session %2$d cancelled (payment status)"
 msgstr "%1$s istunto %2$d peruutettu (maksun tila)"
 
-#: payment/VippsCheckout.class.php:904
+#: payment/vipps_checkout/VippsCheckout.class.php:904
 #, php-format
 msgid "%1$s session %2$d cancelled (pending session)"
 msgstr "%1$s istunto %2$d peruutettu (odottava istunto)"
 
-#: payment/VippsCheckout.class.php:733
+#: payment/vipps_checkout/VippsCheckout.class.php:733
 #, php-format
 msgid "%1$s session %2$d expired after %3$d minutes (limit 50)"
 msgstr "%1$s istunto %2$d päättyi %3$d minuutin jälkeen (rajoitus 50)"
 
-#: payment/VippsCheckout.class.php:746
+#: payment/vipps_checkout/VippsCheckout.class.php:746
 #, php-format
 msgid "%1$s session %2$d failed with message %3$s"
 msgstr "%1$s istunto %2$d epäonnistui viestillä %3$s"
 
-#: payment/VippsCheckout.class.php:924
+#: payment/vipps_checkout/VippsCheckout.class.php:924
 #, php-format
 msgid "%1$s session %2$d is gone"
 msgstr "%1$s istunto %2$d on hävinnyt"
@@ -208,16 +208,16 @@ msgstr "%1$s istunto %2$d on hävinnyt"
 msgid "%1$s supported currencies: %2$s"
 msgstr "%1$s tukee valuuttoja: %2$s"
 
-#: payment/VippsCheckoutShippingMethods.php:474
-#: payment/VippsCheckoutShippingMethods.php:490
-#: payment/VippsCheckoutShippingMethods.php:510
-#: payment/VippsCheckoutShippingMethods.php:526
-#: payment/VippsCheckoutShippingMethods.php:548
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:474
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:490
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:510
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:526
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:548
 #, php-format
 msgid "%1$s: %2$s"
 msgstr "%1$s: %2$s"
 
-#: payment/VippsCheckout.class.php:1301
+#: payment/vipps_checkout/VippsCheckout.class.php:1301
 #, php-format
 msgid "%1$s: cart changed while session %2$d in progress - now cancelled"
 msgstr "%1$s: ostoskoria muutettiin istunnon %2$d ollessa käynnissä - nyt peruutettu"
@@ -361,11 +361,11 @@ msgstr "Sopimus pysäytetty"
 msgid "All products"
 msgstr "Kaikki tuotteet"
 
-#: payment/VippsCheckoutShippingMethods.php:185
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:185
 msgid "Allow user to choose pickup point"
 msgstr "Anna käyttäjän valita noutopiste"
 
-#: payment/VippsCheckout.class.php:290
+#: payment/vipps_checkout/VippsCheckout.class.php:290
 #, php-format
 msgid "Alternative payment method \"%1$s\" chosen, customer returned from Checkout"
 msgstr ""
@@ -386,7 +386,7 @@ msgstr ""
 msgid "An alphanumeric textstring to use as a prefix on orders from your shop, to avoid duplicate order-ids"
 msgstr "Aakkosnumeerinen merkkijono, jota käytetään etuliitteenä myymälästäsi tulevissa tilauksissa päällekkäisten tilaustunnisteiden välttämiseksi"
 
-#: payment/VippsCheckout.class.php:1244
+#: payment/vipps_checkout/VippsCheckout.class.php:1244
 msgid "An error has occured - please reload the page to restart your transaction, or return to the shop"
 msgstr "On tapahtunut virhe - lataa sivu uudelleen aloittaaksesi tapahtuman uudelleen tai palaa kauppaan"
 
@@ -514,11 +514,11 @@ msgstr "Osta nyt %1$s:illä"
 msgid "Buy now with %1$s!"
 msgstr "Osta nyt %1$s:illä!"
 
-#: payment/VippsCheckoutShippingMethods.php:155
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:155
 msgid "Calculate cost in Checkout"
 msgstr "Laske kustannukset kassalla"
 
-#: payment/VippsCheckoutShippingMethods.php:156
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:156
 msgid "Calculate costs in the Checkout window"
 msgstr "Laske kustannukset Checkout-ikkunassa"
 
@@ -548,7 +548,7 @@ msgstr "Peruutettu määrä"
 msgid "Cancelled due charge in Vipps/MobilePay."
 msgstr "Peruutettu Osto"
 
-#: payment/VippsCheckout.class.php:1337
+#: payment/vipps_checkout/VippsCheckout.class.php:1337
 #, php-format
 msgid "Cancelling Checkout order because order changed: %1$s"
 msgstr "Kassatilauksen peruuttaminen, koska tilaus muuttui: %1$s"
@@ -808,11 +808,11 @@ msgstr "Ohjaa maksuliikennemerkin (Vipps tai MobilePay) maksuvirtausta."
 msgid "Copy"
 msgstr "Kopioi"
 
-#: payment/VippsCheckoutShippingMethods.php:166
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:166
 msgid "Cost"
 msgstr "Kustannukset"
 
-#: payment/VippsCheckoutShippingMethods.php:169
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:169
 msgid "Cost of shipping"
 msgstr "Toimituskustannukset"
 
@@ -949,7 +949,7 @@ msgstr "Access tokenia ei saatu, kun %1$s-maksua aloitettiin tilaustunnukselle:"
 msgid "Could not get address info for order from %1$s"
 msgstr "Osoitetietoja ei saatu %1$s:n tilaukselle"
 
-#: payment/VippsCheckout.class.php:1332
+#: payment/vipps_checkout/VippsCheckout.class.php:1332
 #, php-format
 msgid "Could not get Checkout status for order %1$s in progress while cancelling"
 msgstr "Tilauksen %1$s kassatilaa ei saatu peruutuksen aikana."
@@ -1012,7 +1012,7 @@ msgstr "Sivuston %1$s webhookeja ei voitu alustaa."
 msgid "Could not initiate %1$s payment"
 msgstr "%1$s-maksua ei voitu käynnistää"
 
-#: payment/VippsCheckout.class.php:582
+#: payment/vipps_checkout/VippsCheckout.class.php:582
 #, php-format
 msgid "Could not initiate %1$s session: %2$s"
 msgstr "%1$s istuntoa ei voitu aloittaa: %2$s"
@@ -1107,7 +1107,7 @@ msgstr "Mukautettu"
 msgid "Custom description"
 msgstr "Mukautettu kuvaus"
 
-#: payment/VippsCheckout.class.php:573
+#: payment/vipps_checkout/VippsCheckout.class.php:573
 #, php-format
 msgid "Customer passed to %1$s"
 msgstr "Asiakas siirretty %1$s:lle"
@@ -1150,11 +1150,11 @@ msgstr "Poista"
 msgid "delete"
 msgstr "poista"
 
-#: payment/VippsCheckoutShippingMethods.php:188
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:188
 msgid "Deliver to customers' home address"
 msgstr "Toimitetaan asiakkaiden kotiosoitteeseen"
 
-#: payment/VippsCheckoutShippingMethods.php:182
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:182
 msgid "Deliver to customers' mailbox"
 msgstr "Toimitetaan asiakkaiden postilaatikkoon"
 
@@ -1163,8 +1163,8 @@ msgid "Denmark"
 msgstr ""
 
 #: payment/lib/recurring-translations.php:28
-#: payment/VippsCheckoutShippingMethods.php:119
-#: payment/VippsCheckoutShippingMethods.php:146
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:119
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:146
 #: payment/compatibility/VippsKCSupport.class.php:67
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:90
 msgid "Description"
@@ -1295,7 +1295,7 @@ msgstr "Englanti"
 msgid "Error calculating static shipping"
 msgstr "Virhe staattisen toimituksen laskennassa"
 
-#: payment/VippsCheckout.class.php:505
+#: payment/vipps_checkout/VippsCheckout.class.php:505
 #, php-format
 msgid "Error calculating static shipping for order %1$s"
 msgstr "Virhe staattisen toimituksen laskemisessa tilaukselle %1$s"
@@ -1516,7 +1516,7 @@ msgstr "Hanki Merchant Serial Number Vipps/MobilePay kehittäjäportaalista."
 msgid "Grey"
 msgstr "Harmaa"
 
-#: payment/VippsCheckoutShippingMethods.php:509
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:509
 #: payment/WC_Gateway_Vipps.class.php:1269
 msgid "Helthjem"
 msgstr "Helthjem"
@@ -1556,7 +1556,7 @@ msgstr "https://www.wp-hosting.no/"
 msgid "Id"
 msgstr "Id"
 
-#: payment/VippsCheckoutShippingMethods.php:159
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:159
 #, php-format
 msgid "If checked, cost of shipping will be calculated dynamically in the %1$s window"
 msgstr "Jos tämä valitaan, toimituskulut lasketaan dynaamisesti %1$s -ikkunassa"
@@ -1844,7 +1844,7 @@ msgstr "Ei merkkiä"
 msgid "No cart, so will try to calculate shipping based on order contents for order %1$d"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:177
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:177
 msgid "No delivery method specified"
 msgstr "Toimitustapaa ei ole määritetty"
 
@@ -1861,7 +1861,7 @@ msgstr "Ei vastausta Vippsiltä"
 msgid "No response from Vipps/MobilePay"
 msgstr "Ei vastausta Vipps/MobilePay-palvelusta"
 
-#: payment/VippsCheckout.class.php:254
+#: payment/vipps_checkout/VippsCheckout.class.php:254
 msgid "No session choosing other gateway from Vipps Checkout"
 msgstr ""
 
@@ -1943,7 +1943,7 @@ msgid "Offer Vipps or MobilePay as a payment method"
 msgstr "Tarjoa Vipps tai MobilePay maksutapana"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:343
-#: payment/VippsCheckout.class.php:878
+#: payment/vipps_checkout/VippsCheckout.class.php:878
 msgid "OK"
 msgstr "OK"
 
@@ -2017,7 +2017,7 @@ msgstr ""
 msgid "Order specification changed - order abandoned by customer in Checkout"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1338
+#: payment/vipps_checkout/VippsCheckout.class.php:1338
 msgid "Order specification changed - this order abandoned by customer in Checkout  "
 msgstr "Tilauksen erittely muuttui - asiakas hylkäsi tämän tilauksen kassalla  "
 
@@ -2030,12 +2030,12 @@ msgstr "Tilauksen tila"
 msgid "Order with captured funds older than %d days cancelled - because the order is this old, it will not be automatically refunded at Vipps. Manual refund may be required."
 msgstr ""
 
-#: payment/VippsCheckout.class.php:202
+#: payment/vipps_checkout/VippsCheckout.class.php:202
 #, php-format
 msgid "Orderid %1$s is not pending when choosing another payment method from Vipps Checkout"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:195
+#: payment/vipps_checkout/VippsCheckout.class.php:195
 #, php-format
 msgid "Orderid %1$s: Wrong nonce when trying to switch payment methods."
 msgstr ""
@@ -2174,7 +2174,7 @@ msgstr "Huomaa, että tavallisesti MSN:ää kohden on rajoitettu <em><strong>5</
 msgid "Please wait while we are preparing your order"
 msgstr "Odota hetki, valmistelemme tilaustasi"
 
-#: payment/VippsCheckoutShippingMethods.php:547
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:547
 #: payment/WC_Gateway_Vipps.class.php:1236
 msgid "Porterbuddy"
 msgstr "Porterbuddy"
@@ -2201,12 +2201,12 @@ msgctxt "Post Type Singular Name"
 msgid "Vipps QR Code"
 msgstr "Vipps QR-koodi"
 
-#: payment/VippsCheckoutShippingMethods.php:473
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:473
 #: payment/WC_Gateway_Vipps.class.php:1206
 msgid "Posten Norge"
 msgstr "Posten Norge"
 
-#: payment/VippsCheckoutShippingMethods.php:489
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:489
 #: payment/WC_Gateway_Vipps.class.php:1216
 msgid "Posti"
 msgstr "Posti"
@@ -2215,11 +2215,11 @@ msgstr "Posti"
 msgid "PostNord"
 msgstr "PostNord"
 
-#: payment/VippsCheckoutShippingMethods.php:525
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:525
 msgid "Postnord"
 msgstr "Postnord"
 
-#: payment/VippsCheckout.class.php:1251
+#: payment/vipps_checkout/VippsCheckout.class.php:1251
 #, php-format
 msgid "Press the button to complete your order with %1$s!"
 msgstr "Paina painiketta suorittaaksesi tilauksesi %1$s:lla loppuun!"
@@ -2367,7 +2367,7 @@ msgstr "Valittu tuotevaihtoehto ei ole saatavilla"
 msgid "Selected product variant is not available for purchase"
 msgstr "Valittu tuotevaihtoehto ei ole ostettavissa"
 
-#: payment/VippsCheckout.class.php:272
+#: payment/vipps_checkout/VippsCheckout.class.php:272
 msgid "Session terminated with no payment"
 msgstr "Istunto päättyi ilman maksua"
 
@@ -2415,11 +2415,11 @@ msgstr "Toimitustiedot"
 msgid "Shipping method"
 msgstr "Toimitustapa"
 
-#: payment/VippsCheckoutShippingMethods.php:475
-#: payment/VippsCheckoutShippingMethods.php:491
-#: payment/VippsCheckoutShippingMethods.php:511
-#: payment/VippsCheckoutShippingMethods.php:527
-#: payment/VippsCheckoutShippingMethods.php:549
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:475
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:491
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:511
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:527
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:549
 #, php-format
 msgid "Shipping method for %1$s only: %2$s"
 msgstr "Toimitustapa %1$s:lle: %2$s"
@@ -2428,11 +2428,11 @@ msgstr "Toimitustapa %1$s:lle: %2$s"
 msgid "Shipping method ID"
 msgstr "Toimitustavan tunnus"
 
-#: payment/VippsCheckoutShippingMethods.php:148
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:148
 msgid "Short description of shipping method"
 msgstr "Lyhyt kuvaus toimitustavasta"
 
-#: payment/VippsCheckoutShippingMethods.php:121
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:121
 #, php-format
 msgid "Short description of shipping method used in %1$s"
 msgstr "Lyhyt kuvaus toimitustavasta, jota käytetään %1$s:ssä"
@@ -2698,7 +2698,7 @@ msgstr "Tätä tilausta ei voi maksaa %1$s:n avulla - yritä toista maksutapaa t
 msgid "This order has not yet been captured."
 msgstr "Tilausta ei ole vielä varattu."
 
-#: payment/VippsCheckout.class.php:1436
+#: payment/vipps_checkout/VippsCheckout.class.php:1436
 #, php-format
 msgid "This page is used for the alternative %1$s page, which you can choose to use instead of the normal WooCommerce checkout page. "
 msgstr "Tätä sivua käytetään vaihtoehtoista %1$s-sivua varten, jota voit käyttää WooCommercen tavallisen kassasivun sijaan. "
@@ -2743,7 +2743,7 @@ msgstr "Tämä Vippsin/MobilePayn sopimustunnus on virheellinen."
 msgid "Timestamp"
 msgstr "Aikaleima"
 
-#: payment/VippsCheckoutShippingMethods.php:139
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:139
 msgid "Title"
 msgstr "Otsikko"
 
@@ -2752,7 +2752,7 @@ msgstr "Otsikko"
 msgid "Title for %1$s payment method. This controls the title which the user sees in the checkout form."
 msgstr "%1$s-maksutavan otsikko. Tämä ohjaa otsikkoa, jonka käyttäjä näkee kassasivulla."
 
-#: payment/VippsCheckoutShippingMethods.php:141
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:141
 msgid "Title to be display on site"
 msgstr "Sivustolla näytettävä otsikko"
 
@@ -2841,12 +2841,12 @@ msgstr "Valitettavasti %1$s-maksutapa ei ole tällä hetkellä käytettävissä.
 msgid "Unfortunately, the %1$s payment method is temporarily unavailable. Please wait or choose another method."
 msgstr "Valitettavasti %1$s-maksutapa ei ole tilapäisesti käytettävissä. Odota tai valitse toinen maksutapa."
 
-#: payment/VippsCheckout.class.php:511
+#: payment/vipps_checkout/VippsCheckout.class.php:511
 #, php-format
 msgid "Unknown error creating %1$s partial order"
 msgstr "Tuntematon virhe %1$s osittaisen tilauksen luomisessa"
 
-#: payment/VippsCheckout.class.php:579
+#: payment/vipps_checkout/VippsCheckout.class.php:579
 #, php-format
 msgid "Unknown error creating %1$s session"
 msgstr "Tuntematon virhe %1$s istunnon luomisessa"
@@ -2983,7 +2983,7 @@ msgstr "Näytä QR-koodit"
 msgid "Vipps"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:875
+#: payment/vipps_checkout/VippsCheckout.class.php:875
 #, php-format
 msgid "Vipps Checkout cannot be used for orders less than %1$s %2$s"
 msgstr ""
@@ -3225,7 +3225,7 @@ msgstr "Puhelinnumerosi, johon Porterbuddy voi lähettää sinulle tärkeitä vi
 msgid "Your product is temporarily no longer available for purchase"
 msgstr "Tuote ei ole tilapäisesti enää ostettavissa"
 
-#: payment/VippsCheckout.class.php:1245
+#: payment/vipps_checkout/VippsCheckout.class.php:1245
 msgid "Your session has expired - please reload the page to restart, or return to the shop"
 msgstr "Istuntosi on päättynyt - lataa sivu uudelleen aloittaaksesi uudelleen tai palaa kauppaan"
 
@@ -3810,96 +3810,96 @@ msgstr ""
 msgid "The option to show privacy policy in the customer's app is enabled, but there is no privacy page published. Set it in WordPress privacy settings."
 msgstr ""
 
-#: payment/VippsCheckout.class.php:109
+#: payment/vipps_checkout/VippsCheckout.class.php:109
 msgid "Cannot expire checkout session for order %d: %s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:221
+#: payment/vipps_checkout/VippsCheckout.class.php:221
 msgid "Orderid %1$s: Wrong current pending order when trying to switch payment methods."
 msgstr ""
 
-#: payment/VippsCheckout.class.php:303
+#: payment/vipps_checkout/VippsCheckout.class.php:303
 msgid "Could not select other payment gateway for order %1$s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:612
+#: payment/vipps_checkout/VippsCheckout.class.php:612
 msgid "Vipps MobilePay Checkout callback with unknown action: %s"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:635
-#: payment/VippsCheckout.class.php:811
+#: payment/vipps_checkout/VippsCheckout.class.php:635
+#: payment/vipps_checkout/VippsCheckout.class.php:811
 msgid "Problem modifying Checkout session: "
 msgstr ""
 
 #. translators: order id
-#: payment/VippsCheckout.class.php:827
+#: payment/vipps_checkout/VippsCheckout.class.php:827
 msgid "Checkout ajax new shipping: session not ok for order %1$s."
 msgstr ""
 
 #. translators: order id, shipping rate key
-#: payment/VippsCheckout.class.php:842
+#: payment/vipps_checkout/VippsCheckout.class.php:842
 msgid "Checkout ajax new shipping: did not find shipping rate id for the new shipping choice \"%2$s\" order %1$s."
 msgstr ""
 
-#: payment/VippsCheckout.class.php:954
+#: payment/vipps_checkout/VippsCheckout.class.php:954
 msgid "Your coupon code %s has been removed from your cart and your Checkout session has ended. You can add the code again either here or on the Checkout page"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1100
+#: payment/vipps_checkout/VippsCheckout.class.php:1100
 #: payment/WC_Gateway_Vipps.class.php:1348
 msgid "Coupon code"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1118
+#: payment/vipps_checkout/VippsCheckout.class.php:1118
 msgid "Enter your code"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1119
+#: payment/vipps_checkout/VippsCheckout.class.php:1119
 msgid "Invalid coupon code"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1120
+#: payment/vipps_checkout/VippsCheckout.class.php:1120
 msgid "Could not remove coupon"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1121
+#: payment/vipps_checkout/VippsCheckout.class.php:1121
 msgid "Coupon code added!"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1123
+#: payment/vipps_checkout/VippsCheckout.class.php:1123
 msgid "Add"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1131
+#: payment/vipps_checkout/VippsCheckout.class.php:1131
 #: payment/WC_Gateway_Vipps.class.php:1338
 msgid "Order notes"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1136
+#: payment/vipps_checkout/VippsCheckout.class.php:1136
 msgid "Is there anything you wish to inform the store about? Include it here"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1137
+#: payment/vipps_checkout/VippsCheckout.class.php:1137
 msgid "Notes"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1138
+#: payment/vipps_checkout/VippsCheckout.class.php:1138
 msgid "Something went wrong"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1139
+#: payment/vipps_checkout/VippsCheckout.class.php:1139
 msgid "Saved"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1149
+#: payment/vipps_checkout/VippsCheckout.class.php:1149
 msgid "Save"
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1522
+#: payment/vipps_checkout/VippsCheckout.class.php:1522
 msgid "Cannot add pickup point: A pickup point needs to have keys id, name, address, city, postalCode and country: "
 msgstr ""
 
-#: payment/VippsCheckout.class.php:1560
+#: payment/vipps_checkout/VippsCheckout.class.php:1560
 msgid "Cannot add timeslot: A timeslot needs to have keys id, date, start and end: "
 msgstr ""
 
@@ -5117,7 +5117,7 @@ msgstr ""
 msgid "Whether to hide the %1$s %2$s in the cart"
 msgstr ""
 
-#: payment/VippsCheckoutShippingMethods.php:198
+#: payment/vipps_checkout/VippsCheckoutShippingMethods.php:198
 msgid "If you are using %1$s, you can select extended delivery method options here. If you do, these methods will not appear in %2$s or the standard WooCommerce checkout page."
 msgstr ""
 

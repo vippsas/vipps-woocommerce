@@ -6,7 +6,7 @@
 
 The [loader](VippsCompatibility.class.php) checks for `KCO`, `KCO_WC_VERSION` at least 2.0.0 and an enabled Vipps gateway. If Krokedil's `kcoepm_create_order_vipps` already handles `kco_wc_api_request_args`, the loader skips the bundled adapter to avoid registering Vipps twice.
 
-[VippsKCSupport](VippsKCSupport.class.php#L39) offers Vipps as an external payment method in the KCO iframe. Hosted Vipps Checkout has its [own controller](../VippsCheckout.class.php).
+[VippsKCSupport](VippsKCSupport.class.php#L39) offers Vipps as an external payment method in the KCO iframe. Hosted Vipps Checkout has its [own controller](../vipps_checkout/VippsCheckout.class.php).
 
 | Symptom | Where to look |
 | --- | --- |
