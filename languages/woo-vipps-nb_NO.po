@@ -814,8 +814,8 @@ msgstr "Kansellerte ventende betaling i Vipps MobilePay."
 msgid "Cancelling Checkout order because order changed: %1$s"
 msgstr "Kansellerer kasse-ordren fordi ordren endret seg: %1$s"
 
-#: payment/VippsApi.class.php:436
-#: payment/VippsApi.class.php:469
+#: payment/api/VippsApi.class.php:436
+#: payment/api/VippsApi.class.php:469
 #, php-format
 msgid "Cannot add category for order %1$d: No vipps id present"
 msgstr "Kan ikke legge til kategori for ordre %1$d: Ingen Vipps-id"
@@ -824,7 +824,7 @@ msgstr "Kan ikke legge til kategori for ordre %1$d: Ingen Vipps-id"
 msgid "Cannot add pickup point: A pickup point needs to have keys id, name, address, city, postalCode and country: "
 msgstr "Kan ikke legge til hentepunkt: Et hentepunkt må ha nøklene id, name, adress, city, postalCode og country: "
 
-#: payment/VippsApi.class.php:403
+#: payment/api/VippsApi.class.php:403
 #, php-format
 msgid "Cannot add receipt for order %1$d: No vipps id present"
 msgstr "Kan ikke legge til kvittering for ordre %1$d: Ingen Vipps-id for ordren"
@@ -851,7 +851,7 @@ msgstr "Kan ikke kansellere ordren; den er ikke gjort med %1$s"
 msgid "Cannot capture payment on orders not made by %1$s"
 msgstr "Kan ikke belaste betalingen på ordre som ikke gjort med %1$s"
 
-#: payment/VippsApi.class.php:392
+#: payment/api/VippsApi.class.php:392
 #, php-format
 msgid "Cannot create receipt for order %1$d: %2$s"
 msgstr "Kan ikke lage ordrekvittering for bestilling %1$d: %2$s"
@@ -1171,9 +1171,9 @@ msgstr "Konfigurer utvidelsen på dens <a href='%1$s'>innstillingsside</a> og he
 msgid "Confirm"
 msgstr "Bekreft"
 
-#: payment/VippsApi.class.php:661
-#: payment/VippsApi.class.php:840
-#: payment/VippsApi.class.php:1033
+#: payment/api/VippsApi.class.php:661
+#: payment/api/VippsApi.class.php:840
+#: payment/api/VippsApi.class.php:1033
 msgid "Confirm your order from"
 msgstr "Bekreft din bestilling fra"
 
@@ -1228,17 +1228,17 @@ msgstr "Kostnad"
 msgid "Cost of shipping"
 msgstr "Fraktkostnad"
 
-#: payment/VippsApi.class.php:725
+#: payment/api/VippsApi.class.php:725
 #, php-format
 msgid "Could not add all keys to the payment metadata of order %1$s - only 5 items are allowed"
 msgstr "Kan ikke legge til alle nøklene til betalings-metadataene til ordre %1$s - kun 5 nøkler er tillatt"
 
-#: payment/VippsApi.class.php:460
+#: payment/api/VippsApi.class.php:460
 #, php-format
 msgid "Could not add category %1$s to Vipps: "
 msgstr "Kunne ikke legge til kategori %1$s til Vipps-appen: "
 
-#: payment/VippsApi.class.php:720
+#: payment/api/VippsApi.class.php:720
 #, php-format
 msgid "Could not add key %1$s to payment metadata of order %2$s - key or value is too long (100, 500 respectively)"
 msgstr "Kunne ikke legge til nøkkel %1$s til betalingsmetadataene til ordre %2$s - nøkkel eller verdi er for lang (100 og 500 tegn henholdsvis)"
@@ -1314,7 +1314,7 @@ msgstr "Kunne ikke opprette ordre"
 msgid "Could not delete webhook"
 msgstr "Kunne ikke slette webhooken"
 
-#: payment/VippsApi.class.php:150
+#: payment/api/VippsApi.class.php:150
 #, php-format
 msgid "Could not delete webhook for merchant serial number %1$s id %2$s: "
 msgstr "Kan ikke slette webhook for merchant serial number %1$s id %2$s: "
@@ -1396,7 +1396,7 @@ msgstr "Kan ikke hente betalingsresultater for ordre %1$s"
 msgid "Could not get payment results for order %1$s - you may have the wrong MSN for the order. Please check logs for more information"
 msgstr "Kan ikke hente betalingsresultater for ordre %1$s - det er mulig du har feil MSN for bestillingen. Vennligst sjekk loggene for mer informasjon."
 
-#: payment/VippsApi.class.php:483
+#: payment/api/VippsApi.class.php:483
 #, php-format
 msgid "Could not get receipt data for order %1$s from Vipps: "
 msgstr "Kunne ikke hente kvitteringsdata for ordre %1$s fra Vipps: "
@@ -1405,8 +1405,8 @@ msgstr "Kunne ikke hente kvitteringsdata for ordre %1$s fra Vipps: "
 msgid "Could not get user email from order before thankyou-page"
 msgstr "Kunne ikke hente e-post til brukeren før takk-siden"
 
-#: payment/VippsApi.class.php:187
-#: payment/VippsApi.class.php:190
+#: payment/api/VippsApi.class.php:187
+#: payment/api/VippsApi.class.php:190
 msgid "Could not get Vipps access token"
 msgstr "Kunne ikke hente adgangskoden for Vipps"
 
@@ -1415,7 +1415,7 @@ msgstr "Kunne ikke hente adgangskoden for Vipps"
 msgid "Could not get webhooks for Merchant Serial Number  %1$s: %2$s"
 msgstr "Kan ikke hente webhooks for merchant serial number %1$s: %2$s"
 
-#: payment/VippsApi.class.php:105
+#: payment/api/VippsApi.class.php:105
 #, php-format
 msgid "Could not get webhooks for merchant serial number %1$s: "
 msgstr "Kan ikke hente webhooks for merchant serial number %1$s: "
@@ -1437,7 +1437,7 @@ msgstr "Kunne ikke opprette %1$s-betaling"
 msgid "Could not initiate %1$s session: %2$s"
 msgstr "Kunne ikke starte %1$s-økten: %2$s"
 
-#: payment/VippsApi.class.php:206
+#: payment/api/VippsApi.class.php:206
 msgid "Could not read image file: "
 msgstr "Kunne ikke lese bildefil: "
 
@@ -1455,7 +1455,7 @@ msgstr "Kunne ikke refundere %1$s-betalingen for ordreid:"
 msgid "Could not register webhook"
 msgstr "Kunne ikke registrere webhooken"
 
-#: payment/VippsApi.class.php:136
+#: payment/api/VippsApi.class.php:136
 #, php-format
 msgid "Could not register webhooks for merchant serial number %1$s callback %2$s: "
 msgstr "Kan ikke registrere webhooks for merchant serial number %1$s callback %2$s: "
@@ -1483,12 +1483,12 @@ msgstr "Kunne ikke lagre innstillingene. Prøv igjen."
 msgid "Could not select other payment gateway for order %1$s"
 msgstr "Kunne ikke velge annen betalingsløsning for ordre %1$s"
 
-#: payment/VippsApi.class.php:238
+#: payment/api/VippsApi.class.php:238
 msgid "Could not send image to Vipps: "
 msgstr "Kunne ikke sende bilde til Vipps "
 
-#: payment/VippsApi.class.php:415
-#: payment/VippsApi.class.php:425
+#: payment/api/VippsApi.class.php:415
+#: payment/api/VippsApi.class.php:425
 msgid "Could not send receipt to Vipps: "
 msgstr "Kunne ikke sende kvittering til Vipps "
 
@@ -1920,8 +1920,8 @@ msgstr "Feil under henting av betalingsdetaljer fra %1$s for ordre-id:"
 msgid "Error importing unsynched QR code with id %1$s: %2$s"
 msgstr "Feil under import av usynkronisert QR-kode med id %1$s: %2$s"
 
-#: payment/VippsApi.class.php:1100
-#: payment/VippsApi.class.php:1105
+#: payment/api/VippsApi.class.php:1100
+#: payment/api/VippsApi.class.php:1105
 #, php-format
 msgid "Error polling status - error message %1$s"
 msgstr "Feil under henting av status - feilmeldingen er %1$s"
@@ -2254,11 +2254,11 @@ msgstr "Hvis din MSN har registrert andre callbacks, foreksempel for et annet ne
 msgid "Image %1$s is too small - height %2$dpx (minimum 167px required)"
 msgstr "Bildet %1$s er for lite - høyde %2$dpx (minimum 167px påkrevet)"
 
-#: payment/VippsApi.class.php:213
+#: payment/api/VippsApi.class.php:213
 msgid "Image height too small - minimum height requirement is 167px"
 msgstr "Bildets høyde er for liten - minimumskrav til høyde er 167px"
 
-#: payment/VippsApi.class.php:234
+#: payment/api/VippsApi.class.php:234
 msgid "Image rejected by Vipps - minimum height requirement is 167px"
 msgstr "Bildet avvvist av Vipps - minimumskrav til høyde er 167px"
 
@@ -2603,7 +2603,7 @@ msgstr "Ingen leveringsmetode valgt"
 msgid "No failed charges found."
 msgstr "Ingen mislykkede betalinger funnet."
 
-#: payment/VippsApi.class.php:1432
+#: payment/api/VippsApi.class.php:1432
 msgid "No response from Vipps"
 msgstr "Manglende respons fra Vipps"
 
@@ -3233,7 +3233,7 @@ msgstr "Dataene som ble sendt var"
 msgid "Read more"
 msgstr "Les mer"
 
-#: payment/VippsApi.class.php:422
+#: payment/api/VippsApi.class.php:422
 #, php-format
 msgid "Receipt for order %1$d sent to Vipps "
 msgstr "Kvittering for ordre %1$d sent til Vipps "
@@ -3782,8 +3782,8 @@ msgstr "Statusen å gi til ordre hvor beløpet er reservert i Vipps og ikke truk
 msgid "The subtotal is zero, the order is free for this subscription period."
 msgstr "Delsummen er lik null, ordren er gratis i denne abonnementsperioden."
 
-#: payment/VippsApi.class.php:666
-#: payment/VippsApi.class.php:846
+#: payment/api/VippsApi.class.php:666
+#: payment/api/VippsApi.class.php:846
 msgid "The transaction text is too long! We are using a shorter transaction text to allow the transaction text to go through, but please check the 'woo_vipps_transaction_text_shop_id' filter so that you can use a shorter name for your store"
 msgstr "Transaksjonsteksten er for lang! Vi har byttet den med en kortere tekst for å la transaksjonen gå igjennom, men sjekk ut filteret 'woo_vipps_transaction_text_shop_id' hvor du kan sette et kortere navn på butikken din."
 
@@ -3795,46 +3795,46 @@ msgstr "Det opplastede bildet er for lite. Det må være minst 167 piksler i hø
 msgid "The Username provided to you by Helthjem"
 msgstr "Brukernavnet du fikk fra Helthjem"
 
-#: payment/VippsApi.class.php:501
-#: payment/VippsApi.class.php:502
-#: payment/VippsApi.class.php:505
-#: payment/VippsApi.class.php:506
-#: payment/VippsApi.class.php:789
-#: payment/VippsApi.class.php:790
-#: payment/VippsApi.class.php:793
-#: payment/VippsApi.class.php:794
-#: payment/VippsApi.class.php:1122
-#: payment/VippsApi.class.php:1123
-#: payment/VippsApi.class.php:1126
-#: payment/VippsApi.class.php:1127
-#: payment/VippsApi.class.php:1149
-#: payment/VippsApi.class.php:1150
-#: payment/VippsApi.class.php:1153
-#: payment/VippsApi.class.php:1154
-#: payment/VippsApi.class.php:1184
-#: payment/VippsApi.class.php:1185
-#: payment/VippsApi.class.php:1188
-#: payment/VippsApi.class.php:1189
-#: payment/VippsApi.class.php:1227
-#: payment/VippsApi.class.php:1228
-#: payment/VippsApi.class.php:1231
-#: payment/VippsApi.class.php:1232
-#: payment/VippsApi.class.php:1251
-#: payment/VippsApi.class.php:1252
-#: payment/VippsApi.class.php:1255
-#: payment/VippsApi.class.php:1256
-#: payment/VippsApi.class.php:1276
-#: payment/VippsApi.class.php:1277
-#: payment/VippsApi.class.php:1280
-#: payment/VippsApi.class.php:1281
-#: payment/VippsApi.class.php:1317
-#: payment/VippsApi.class.php:1318
-#: payment/VippsApi.class.php:1321
-#: payment/VippsApi.class.php:1322
-#: payment/VippsApi.class.php:1342
-#: payment/VippsApi.class.php:1343
-#: payment/VippsApi.class.php:1346
-#: payment/VippsApi.class.php:1347
+#: payment/api/VippsApi.class.php:501
+#: payment/api/VippsApi.class.php:502
+#: payment/api/VippsApi.class.php:505
+#: payment/api/VippsApi.class.php:506
+#: payment/api/VippsApi.class.php:789
+#: payment/api/VippsApi.class.php:790
+#: payment/api/VippsApi.class.php:793
+#: payment/api/VippsApi.class.php:794
+#: payment/api/VippsApi.class.php:1122
+#: payment/api/VippsApi.class.php:1123
+#: payment/api/VippsApi.class.php:1126
+#: payment/api/VippsApi.class.php:1127
+#: payment/api/VippsApi.class.php:1149
+#: payment/api/VippsApi.class.php:1150
+#: payment/api/VippsApi.class.php:1153
+#: payment/api/VippsApi.class.php:1154
+#: payment/api/VippsApi.class.php:1184
+#: payment/api/VippsApi.class.php:1185
+#: payment/api/VippsApi.class.php:1188
+#: payment/api/VippsApi.class.php:1189
+#: payment/api/VippsApi.class.php:1227
+#: payment/api/VippsApi.class.php:1228
+#: payment/api/VippsApi.class.php:1231
+#: payment/api/VippsApi.class.php:1232
+#: payment/api/VippsApi.class.php:1251
+#: payment/api/VippsApi.class.php:1252
+#: payment/api/VippsApi.class.php:1255
+#: payment/api/VippsApi.class.php:1256
+#: payment/api/VippsApi.class.php:1276
+#: payment/api/VippsApi.class.php:1277
+#: payment/api/VippsApi.class.php:1280
+#: payment/api/VippsApi.class.php:1281
+#: payment/api/VippsApi.class.php:1317
+#: payment/api/VippsApi.class.php:1318
+#: payment/api/VippsApi.class.php:1321
+#: payment/api/VippsApi.class.php:1322
+#: payment/api/VippsApi.class.php:1342
+#: payment/api/VippsApi.class.php:1343
+#: payment/api/VippsApi.class.php:1346
+#: payment/api/VippsApi.class.php:1347
 msgid "The Vipps gateway is not correctly configured."
 msgstr "Betal med Vipps for Woocommerce er ikke korrekt konfigurert"
 
@@ -4541,7 +4541,7 @@ msgstr "Du har ikke nok rettigheter til å redigere dette produktet"
 msgid "You have unsaved changes."
 msgstr "Du har endringer som ikke er lagret."
 
-#: payment/VippsApi.class.php:907
+#: payment/api/VippsApi.class.php:907
 #, php-format
 msgid "You need a newer version of WooCommerce to use %1$s!"
 msgstr "Du trenger en nyere versjon av WooCommerce for å kunne bruke  %1$s!"
@@ -4605,7 +4605,7 @@ msgstr "Økten din har utløpt. Last inn siden på nytt og prøv igjen."
 msgid "Your shopping cart is empty"
 msgstr "Handlekurven din er tom"
 
-#: payment/VippsApi.class.php:916
+#: payment/api/VippsApi.class.php:916
 #, php-format
 msgid "Your site does not have a Terms and Conditions page defined - starting %1$s anyway, but this should be defined"
 msgstr "Nettstedet ditt har ingen Vilkår-side definert - starter %1$s  likevel, men en slik side er påkrevet"
@@ -5060,11 +5060,11 @@ msgstr "Fullføring av %s-profilen krever oppfølging. Kontroller API-konfiguras
 msgid "Waiting for %s profile/customer completion. Automatic status checks will retry the existing purchase."
 msgstr "Venter på fullføring av %s-profil/kunde. Automatiske statuskontroller prøver det eksisterende kjøpet på nytt."
 
-#: payment/VippsApi.class.php:744
+#: payment/api/VippsApi.class.php:744
 msgid "The option to show terms and conditions in the customer's app is enabled, but there is no terms page published. Set it in WooCommerce advanced settings."
 msgstr "Alternativet for å vise vilkår og betingelser i kundens app er skrudd på, men det finnes ingen publisert side for vilkår. Sett det i WooCommerce sine avanserte innstillinger."
 
-#: payment/VippsApi.class.php:758
+#: payment/api/VippsApi.class.php:758
 msgid "The option to show privacy policy in the customer's app is enabled, but there is no privacy page published. Set it in WordPress privacy settings."
 msgstr "Alternativet for å vise personvernerklæring i kundens app er skrudd på, men det finnes ingen publisert side for personvernerklæring. Sett det i WordPress sine innstillinger for personvern."
 

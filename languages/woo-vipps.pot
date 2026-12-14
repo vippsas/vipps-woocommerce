@@ -2403,153 +2403,153 @@ msgstr ""
 msgid "Express pill mini"
 msgstr ""
 
-#: payment/VippsApi.class.php:105
+#: payment/api/VippsApi.class.php:105
 msgid "Could not get webhooks for merchant serial number %1$s: "
 msgstr ""
 
-#: payment/VippsApi.class.php:136
+#: payment/api/VippsApi.class.php:136
 msgid "Could not register webhooks for merchant serial number %1$s callback %2$s: "
 msgstr ""
 
-#: payment/VippsApi.class.php:150
+#: payment/api/VippsApi.class.php:150
 msgid "Could not delete webhook for merchant serial number %1$s id %2$s: "
 msgstr ""
 
-#: payment/VippsApi.class.php:187
-#: payment/VippsApi.class.php:190
+#: payment/api/VippsApi.class.php:187
+#: payment/api/VippsApi.class.php:190
 msgid "Could not get Vipps access token"
 msgstr ""
 
-#: payment/VippsApi.class.php:206
+#: payment/api/VippsApi.class.php:206
 msgid "Could not read image file: "
 msgstr ""
 
-#: payment/VippsApi.class.php:213
+#: payment/api/VippsApi.class.php:213
 msgid "Image height too small - minimum height requirement is 167px"
 msgstr ""
 
-#: payment/VippsApi.class.php:234
+#: payment/api/VippsApi.class.php:234
 msgid "Image rejected by Vipps - minimum height requirement is 167px"
 msgstr ""
 
-#: payment/VippsApi.class.php:238
+#: payment/api/VippsApi.class.php:238
 msgid "Could not send image to Vipps: "
 msgstr ""
 
-#: payment/VippsApi.class.php:392
+#: payment/api/VippsApi.class.php:392
 msgid "Cannot create receipt for order %1$d: %2$s"
 msgstr ""
 
-#: payment/VippsApi.class.php:403
+#: payment/api/VippsApi.class.php:403
 msgid "Cannot add receipt for order %1$d: No vipps id present"
 msgstr ""
 
-#: payment/VippsApi.class.php:415
-#: payment/VippsApi.class.php:425
+#: payment/api/VippsApi.class.php:415
+#: payment/api/VippsApi.class.php:425
 msgid "Could not send receipt to Vipps: "
 msgstr ""
 
-#: payment/VippsApi.class.php:422
+#: payment/api/VippsApi.class.php:422
 msgid "Receipt for order %1$d sent to Vipps "
 msgstr ""
 
-#: payment/VippsApi.class.php:436
-#: payment/VippsApi.class.php:469
+#: payment/api/VippsApi.class.php:436
+#: payment/api/VippsApi.class.php:469
 msgid "Cannot add category for order %1$d: No vipps id present"
 msgstr ""
 
-#: payment/VippsApi.class.php:460
+#: payment/api/VippsApi.class.php:460
 msgid "Could not add category %1$s to Vipps: "
 msgstr ""
 
-#: payment/VippsApi.class.php:483
+#: payment/api/VippsApi.class.php:483
 msgid "Could not get receipt data for order %1$s from Vipps: "
 msgstr ""
 
-#: payment/VippsApi.class.php:501
-#: payment/VippsApi.class.php:502
-#: payment/VippsApi.class.php:505
-#: payment/VippsApi.class.php:506
-#: payment/VippsApi.class.php:789
-#: payment/VippsApi.class.php:790
-#: payment/VippsApi.class.php:793
-#: payment/VippsApi.class.php:794
-#: payment/VippsApi.class.php:1122
-#: payment/VippsApi.class.php:1123
-#: payment/VippsApi.class.php:1126
-#: payment/VippsApi.class.php:1127
-#: payment/VippsApi.class.php:1149
-#: payment/VippsApi.class.php:1150
-#: payment/VippsApi.class.php:1153
-#: payment/VippsApi.class.php:1154
-#: payment/VippsApi.class.php:1184
-#: payment/VippsApi.class.php:1185
-#: payment/VippsApi.class.php:1188
-#: payment/VippsApi.class.php:1189
-#: payment/VippsApi.class.php:1227
-#: payment/VippsApi.class.php:1228
-#: payment/VippsApi.class.php:1231
-#: payment/VippsApi.class.php:1232
-#: payment/VippsApi.class.php:1251
-#: payment/VippsApi.class.php:1252
-#: payment/VippsApi.class.php:1255
-#: payment/VippsApi.class.php:1256
-#: payment/VippsApi.class.php:1276
-#: payment/VippsApi.class.php:1277
-#: payment/VippsApi.class.php:1280
-#: payment/VippsApi.class.php:1281
-#: payment/VippsApi.class.php:1317
-#: payment/VippsApi.class.php:1318
-#: payment/VippsApi.class.php:1321
-#: payment/VippsApi.class.php:1322
-#: payment/VippsApi.class.php:1342
-#: payment/VippsApi.class.php:1343
-#: payment/VippsApi.class.php:1346
-#: payment/VippsApi.class.php:1347
+#: payment/api/VippsApi.class.php:501
+#: payment/api/VippsApi.class.php:502
+#: payment/api/VippsApi.class.php:505
+#: payment/api/VippsApi.class.php:506
+#: payment/api/VippsApi.class.php:789
+#: payment/api/VippsApi.class.php:790
+#: payment/api/VippsApi.class.php:793
+#: payment/api/VippsApi.class.php:794
+#: payment/api/VippsApi.class.php:1122
+#: payment/api/VippsApi.class.php:1123
+#: payment/api/VippsApi.class.php:1126
+#: payment/api/VippsApi.class.php:1127
+#: payment/api/VippsApi.class.php:1149
+#: payment/api/VippsApi.class.php:1150
+#: payment/api/VippsApi.class.php:1153
+#: payment/api/VippsApi.class.php:1154
+#: payment/api/VippsApi.class.php:1184
+#: payment/api/VippsApi.class.php:1185
+#: payment/api/VippsApi.class.php:1188
+#: payment/api/VippsApi.class.php:1189
+#: payment/api/VippsApi.class.php:1227
+#: payment/api/VippsApi.class.php:1228
+#: payment/api/VippsApi.class.php:1231
+#: payment/api/VippsApi.class.php:1232
+#: payment/api/VippsApi.class.php:1251
+#: payment/api/VippsApi.class.php:1252
+#: payment/api/VippsApi.class.php:1255
+#: payment/api/VippsApi.class.php:1256
+#: payment/api/VippsApi.class.php:1276
+#: payment/api/VippsApi.class.php:1277
+#: payment/api/VippsApi.class.php:1280
+#: payment/api/VippsApi.class.php:1281
+#: payment/api/VippsApi.class.php:1317
+#: payment/api/VippsApi.class.php:1318
+#: payment/api/VippsApi.class.php:1321
+#: payment/api/VippsApi.class.php:1322
+#: payment/api/VippsApi.class.php:1342
+#: payment/api/VippsApi.class.php:1343
+#: payment/api/VippsApi.class.php:1346
+#: payment/api/VippsApi.class.php:1347
 msgid "The Vipps gateway is not correctly configured."
 msgstr ""
 
-#: payment/VippsApi.class.php:661
-#: payment/VippsApi.class.php:840
-#: payment/VippsApi.class.php:1033
+#: payment/api/VippsApi.class.php:661
+#: payment/api/VippsApi.class.php:840
+#: payment/api/VippsApi.class.php:1033
 msgid "Confirm your order from"
 msgstr ""
 
-#: payment/VippsApi.class.php:666
-#: payment/VippsApi.class.php:846
+#: payment/api/VippsApi.class.php:666
+#: payment/api/VippsApi.class.php:846
 msgid "The transaction text is too long! We are using a shorter transaction text to allow the transaction text to go through, but please check the 'woo_vipps_transaction_text_shop_id' filter so that you can use a shorter name for your store"
 msgstr ""
 
-#: payment/VippsApi.class.php:720
+#: payment/api/VippsApi.class.php:720
 msgid "Could not add key %1$s to payment metadata of order %2$s - key or value is too long (100, 500 respectively)"
 msgstr ""
 
-#: payment/VippsApi.class.php:725
+#: payment/api/VippsApi.class.php:725
 msgid "Could not add all keys to the payment metadata of order %1$s - only 5 items are allowed"
 msgstr ""
 
-#: payment/VippsApi.class.php:744
+#: payment/api/VippsApi.class.php:744
 msgid "The option to show terms and conditions in the customer's app is enabled, but there is no terms page published. Set it in WooCommerce advanced settings."
 msgstr ""
 
-#: payment/VippsApi.class.php:758
+#: payment/api/VippsApi.class.php:758
 msgid "The option to show privacy policy in the customer's app is enabled, but there is no privacy page published. Set it in WordPress privacy settings."
 msgstr ""
 
-#: payment/VippsApi.class.php:907
+#: payment/api/VippsApi.class.php:907
 msgid "You need a newer version of WooCommerce to use %1$s!"
 msgstr ""
 
-#: payment/VippsApi.class.php:916
+#: payment/api/VippsApi.class.php:916
 msgid "Your site does not have a Terms and Conditions page defined - starting %1$s anyway, but this should be defined"
 msgstr ""
 
-#: payment/VippsApi.class.php:1100
-#: payment/VippsApi.class.php:1105
+#: payment/api/VippsApi.class.php:1100
+#: payment/api/VippsApi.class.php:1105
 msgid "Error polling status - error message %1$s"
 msgstr ""
 
-#: payment/VippsApi.class.php:1432
+#: payment/api/VippsApi.class.php:1432
 msgid "No response from Vipps"
 msgstr ""
 

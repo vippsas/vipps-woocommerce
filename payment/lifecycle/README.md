@@ -19,7 +19,7 @@ The existing public methods on [WC_Gateway_Vipps](../WC_Gateway_Vipps.class.php)
 
 ## One order, several attempts
 
-Classic checkout, pay-for-order, the [Store API bridge](../checkout/VippsStoreApiPaymentBridge.class.php) and [Express](../Vipps.class.php#L4089) reach the gateway's `process_payment()`. Express first creates an anonymous partial order. The Woo order ID and key stay stable. The [API client](../VippsApi.class.php#L492) builds an attempt-specific reference and idempotency key using the retry count. It saves the reference as `_vipps_orderid` and the transaction ID before sending the request.
+Classic checkout, pay-for-order, the [Store API bridge](../checkout/VippsStoreApiPaymentBridge.class.php) and [Express](../Vipps.class.php#L4089) reach the gateway's `process_payment()`. Express first creates an anonymous partial order. The Woo order ID and key stay stable. The [API client](../api/VippsApi.class.php#L492) builds an attempt-specific reference and idempotency key using the retry count. It saves the reference as `_vipps_orderid` and the transaction ID before sending the request.
 
 1. `woo_vipps_before_process_payment` runs before the [order lock](VippsPaymentLifecycle.class.php#L913). A start waits up to five seconds for a ten-second lease. The order must be pending or failed.
 2. With an existing `_vipps_init_timestamp`, check the current payment at Vipps. An open session with a saved `_vipps_orderurl` reuses it. Authorization or completion instead issues a merchant return URL with a separate recovery token. The original return token remains valid.

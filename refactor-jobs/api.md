@@ -2,9 +2,13 @@
 
 ## Before
 
-`VippsApi` wraps WordPress HTTP transport, credentials and access tokens, and provider operations for ePayment, hosted Checkout, webhooks, receipts, QR codes, and user info. It asks the gateway for configuration. Some API methods also change WooCommerce order metadata while building a request. [API client](../payment/VippsApi.class.php) · [Retry-related request construction](../payment/VippsApi.class.php#L492) · [Gateway keysets](../payment/WC_Gateway_Vipps.class.php#L461)
+`VippsApi` wraps WordPress HTTP transport, credentials and access tokens, and provider operations for ePayment, hosted Checkout, webhooks, receipts, QR codes, and user info. It asks the gateway for configuration. Some API methods also change WooCommerce order metadata while building a request. [API client](../payment/api/VippsApi.class.php) · [Retry-related request construction](../payment/api/VippsApi.class.php#L492) · [Gateway keysets](../payment/WC_Gateway_Vipps.class.php#L461)
 
-## After
+## First extraction
+
+The [API module](../payment/api/README.md) contains the unchanged client and exception classes. The payment facade loads exceptions at startup. Both gateway classes load the client and supply their own gateway instance. The move preserves order writes, request filters and current merchant selection.
+
+## Follow-up
 
 `payment/api/` owns provider requests, authentication, transport, response parsing, and API error mapping. Preserve existing public API entry points and exception behavior as callers migrate. Give the client an explicit source for merchant configuration. Move order-level policy and mutations to the workflow that owns them in separate behavior-preserving changes.
 

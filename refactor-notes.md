@@ -14,17 +14,17 @@ These notes complement the [refactor plan](refactor.md). Observations below iden
 
 ## ePayment MSN selection
 
-The gateway's current MSN comes from the configured live MSN or the test MSN when test mode is active and a test MSN is configured. The API uses the selected MSN to construct the request headers. This inventory describes the checked-in payment calls. [Gateway selection](payment/WC_Gateway_Vipps.class.php#L453) · [API headers](payment/VippsApi.class.php#L72)
+The gateway's current MSN comes from the configured live MSN or the test MSN when test mode is active and a test MSN is configured. The API uses the selected MSN to construct the request headers. This inventory describes the checked-in payment calls. [Gateway selection](payment/WC_Gateway_Vipps.class.php#L453) · [API headers](payment/api/VippsApi.class.php#L72)
 
 | Operation | MSN used |
 | --- | --- |
-| Start an ePayment session through `process_payment()` | `epayment_initiate_payment()` selects the current gateway MSN. Likely appropriate for a new payment. The same API method starts a new retry session when applicable. [Initiation](payment/VippsApi.class.php#L492) |
-| Check an existing payment's status | `epayment_get_payment()` accepts an explicit MSN and otherwise uses the current gateway MSN. The gateway's ePayment status path takes the fallback, including when `process_payment()` checks whether it can reuse an existing session. The WooCommerce unpaid-order check also takes the fallback. [API lookup](payment/VippsApi.class.php#L1213) · [Gateway lookup](payment/WC_Gateway_Vipps.class.php#L2273) · [Session reuse](payment/lifecycle/VippsPaymentLifecycle.class.php#L176) · [Unpaid-order check](payment/Vipps.class.php#L2322) |
+| Start an ePayment session through `process_payment()` | `epayment_initiate_payment()` selects the current gateway MSN. Likely appropriate for a new payment. The same API method starts a new retry session when applicable. [Initiation](payment/api/VippsApi.class.php#L492) |
+| Check an existing payment's status | `epayment_get_payment()` accepts an explicit MSN and otherwise uses the current gateway MSN. The gateway's ePayment status path takes the fallback, including when `process_payment()` checks whether it can reuse an existing session. The WooCommerce unpaid-order check also takes the fallback. [API lookup](payment/api/VippsApi.class.php#L1213) · [Gateway lookup](payment/WC_Gateway_Vipps.class.php#L2273) · [Session reuse](payment/lifecycle/VippsPaymentLifecycle.class.php#L176) · [Unpaid-order check](payment/Vipps.class.php#L2322) |
 | Resolve the order from a webhook when a pending-order lookup misses | This call passes the verified webhook's MSN explicitly to `epayment_get_payment()`. [Webhook fallback](payment/Vipps.class.php#L2619) |
-| Capture an existing payment | `epayment_capture_payment()` selects the current gateway MSN. [Capture](payment/VippsApi.class.php#L1143) |
-| Cancel an existing payment | `epayment_cancel_payment()` selects the current gateway MSN. [Cancellation](payment/VippsApi.class.php#L1116) |
-| Refund an existing payment | `epayment_refund_payment()` selects the current gateway MSN. [Refund](payment/VippsApi.class.php#L1174) |
-| Read the payment event log | `epayment_get_payment_log()` selects the current gateway MSN. [Event log](payment/VippsApi.class.php#L1244) |
+| Capture an existing payment | `epayment_capture_payment()` selects the current gateway MSN. [Capture](payment/api/VippsApi.class.php#L1143) |
+| Cancel an existing payment | `epayment_cancel_payment()` selects the current gateway MSN. [Cancellation](payment/api/VippsApi.class.php#L1116) |
+| Refund an existing payment | `epayment_refund_payment()` selects the current gateway MSN. [Refund](payment/api/VippsApi.class.php#L1174) |
+| Read the payment event log | `epayment_get_payment_log()` selects the current gateway MSN. [Event log](payment/api/VippsApi.class.php#L1244) |
 
 ## Interfaces to preserve or inventory first
 

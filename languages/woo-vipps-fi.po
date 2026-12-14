@@ -553,13 +553,13 @@ msgstr "Peruutettu Osto"
 msgid "Cancelling Checkout order because order changed: %1$s"
 msgstr "Kassatilauksen peruuttaminen, koska tilaus muuttui: %1$s"
 
-#: payment/VippsApi.class.php:436
-#: payment/VippsApi.class.php:469
+#: payment/api/VippsApi.class.php:436
+#: payment/api/VippsApi.class.php:469
 #, php-format
 msgid "Cannot add category for order %1$d: No vipps id present"
 msgstr "Tilaukselle %1$d ei voida lisätä kategoriaa: Vipps id:tä ei löydy"
 
-#: payment/VippsApi.class.php:403
+#: payment/api/VippsApi.class.php:403
 #, php-format
 msgid "Cannot add receipt for order %1$d: No vipps id present"
 msgstr "Kuittia ei voi lisätä tilaukselle %1$d: Ei vipps id:tä"
@@ -574,7 +574,7 @@ msgstr "Ei voi peruuttaa maksua tilauksista, joita ei ole tehty %1$s mennessä"
 msgid "Cannot capture payment on orders not made by %1$s"
 msgstr "Maksua ei voida ottaa vastaan tilauksista, joita ei ole tehty %1$s mennessä"
 
-#: payment/VippsApi.class.php:392
+#: payment/api/VippsApi.class.php:392
 #, php-format
 msgid "Cannot create receipt for order %1$d: %2$s"
 msgstr "Kuittia ei voida luoda tilaukselle %1$d: %2$s"
@@ -759,9 +759,9 @@ msgstr "client_secret"
 msgid "Configure the plugin on its <a href='%1$s'>settings page</a> and  get your keys from the <a target='_blank' href='%2$s'>%3$s portal</a>."
 msgstr "Määritä laajennuksen <a href='%1$s'>asetukset</a> sen asetussivulla ja hae avaimet <a target='_blank' href='%2$s'>%3$s-portaalista</a>."
 
-#: payment/VippsApi.class.php:661
-#: payment/VippsApi.class.php:840
-#: payment/VippsApi.class.php:1033
+#: payment/api/VippsApi.class.php:661
+#: payment/api/VippsApi.class.php:840
+#: payment/api/VippsApi.class.php:1033
 msgid "Confirm your order from"
 msgstr "Vahvista tilauksesi kohteesta"
 
@@ -816,17 +816,17 @@ msgstr "Kustannukset"
 msgid "Cost of shipping"
 msgstr "Toimituskustannukset"
 
-#: payment/VippsApi.class.php:725
+#: payment/api/VippsApi.class.php:725
 #, php-format
 msgid "Could not add all keys to the payment metadata of order %1$s - only 5 items are allowed"
 msgstr "Kaikkia avaimia ei voitu lisätä tilauksen %1$s maksun metatietoihin - vain 5 kohdetta sallittu"
 
-#: payment/VippsApi.class.php:460
+#: payment/api/VippsApi.class.php:460
 #, php-format
 msgid "Could not add category %1$s to Vipps: "
 msgstr "Kategoriaa %1$s ei voitu lisätä Vippsiin: "
 
-#: payment/VippsApi.class.php:720
+#: payment/api/VippsApi.class.php:720
 #, php-format
 msgid "Could not add key %1$s to payment metadata of order %2$s - key or value is too long (100, 500 respectively)"
 msgstr "Avainta %1$s ei voitu lisätä tilauksen %2$s maksun metatietoihin - avain tai arvo on liian pitkä (100, tai vastaavasti 500)"
@@ -894,7 +894,7 @@ msgstr "Yhteyttä %1$s:hin ei saatu muodostettua"
 msgid "Could not create order"
 msgstr "Tilausta ei voitu luoda"
 
-#: payment/VippsApi.class.php:150
+#: payment/api/VippsApi.class.php:150
 #, php-format
 msgid "Could not delete webhook for merchant serial number %1$s id %2$s: "
 msgstr "Webhookia ei voitu poistaa Merchant serial number:ille %1$s tunnisteella %2$s : "
@@ -976,7 +976,7 @@ msgstr "Tilauksen %1$s maksutuloksia ei saatu"
 msgid "Could not get payment results for order %1$s - you may have the wrong MSN for the order. Please check logs for more information"
 msgstr "Tilauksen %1$s maksutuloksia ei saatu - sinulla on ehkä väärä MSN tilaukselle. Tarkista lokit saadaksesi lisätietoja"
 
-#: payment/VippsApi.class.php:483
+#: payment/api/VippsApi.class.php:483
 #, php-format
 msgid "Could not get receipt data for order %1$s from Vipps: "
 msgstr "Tilauksen %1$s kuittitietoja ei saatu Vippsistä: "
@@ -985,8 +985,8 @@ msgstr "Tilauksen %1$s kuittitietoja ei saatu Vippsistä: "
 msgid "Could not get user email from order before thankyou-page"
 msgstr "Käyttäjän sähköpostia ei saatu tilauksesta ennen kiitos-sivua"
 
-#: payment/VippsApi.class.php:187
-#: payment/VippsApi.class.php:190
+#: payment/api/VippsApi.class.php:187
+#: payment/api/VippsApi.class.php:190
 msgid "Could not get Vipps access token"
 msgstr "Vipps access token ei saatu"
 
@@ -995,7 +995,7 @@ msgstr "Vipps access token ei saatu"
 msgid "Could not get webhooks for Merchant Serial Number  %1$s: %2$s"
 msgstr "Webhookseja ei saatu haettua kauppiaan Merchant Serial Numberille %1$s: %2$s."
 
-#: payment/VippsApi.class.php:105
+#: payment/api/VippsApi.class.php:105
 #, php-format
 msgid "Could not get webhooks for merchant serial number %1$s: "
 msgstr "Ei saatu haettua webhookeja merchant serial number:lle %1$s: "
@@ -1017,7 +1017,7 @@ msgstr "%1$s-maksua ei voitu käynnistää"
 msgid "Could not initiate %1$s session: %2$s"
 msgstr "%1$s istuntoa ei voitu aloittaa: %2$s"
 
-#: payment/VippsApi.class.php:206
+#: payment/api/VippsApi.class.php:206
 msgid "Could not read image file: "
 msgstr "Kuvatiedostoa ei voitu lukea: "
 
@@ -1031,7 +1031,7 @@ msgstr "%1$s-maksua ei voitu palauttaa"
 msgid "Could not refund %1$s payment for order id:"
 msgstr "Ei voitu palauttaa %1$s-maksua tilaustunnisteelle:"
 
-#: payment/VippsApi.class.php:136
+#: payment/api/VippsApi.class.php:136
 #, php-format
 msgid "Could not register webhooks for merchant serial number %1$s callback %2$s: "
 msgstr "Webhookeja ei voitu rekisteröidä merchant serial number %1$s callback:ia %2$s varten: "
@@ -1041,12 +1041,12 @@ msgstr "Webhookeja ei voitu rekisteröidä merchant serial number %1$s callback:
 msgid "Could not restore cart from session of order %1$d"
 msgstr ""
 
-#: payment/VippsApi.class.php:238
+#: payment/api/VippsApi.class.php:238
 msgid "Could not send image to Vipps: "
 msgstr "Kuvaa ei voitu lähettää Vippsiin: "
 
-#: payment/VippsApi.class.php:415
-#: payment/VippsApi.class.php:425
+#: payment/api/VippsApi.class.php:415
+#: payment/api/VippsApi.class.php:425
 msgid "Could not send receipt to Vipps: "
 msgstr "Kuittia ei voitu lähettää Vippsille: "
 
@@ -1374,8 +1374,8 @@ msgstr "Virhe maksutietojen saamisessa %1$s:ltä order_id:lle:"
 msgid "Error importing unsynched QR code with id %1$s: %2$s"
 msgstr "Virhe synkronoimattoman QR-koodin tuonnissa tunnuksella %1$s: %2$s"
 
-#: payment/VippsApi.class.php:1100
-#: payment/VippsApi.class.php:1105
+#: payment/api/VippsApi.class.php:1100
+#: payment/api/VippsApi.class.php:1105
 #, php-format
 msgid "Error polling status - error message %1$s"
 msgstr "Virhe tilan hakemisessa - virheilmoitus %1$s"
@@ -1604,11 +1604,11 @@ msgstr "Jos MSN on rekisteröinyt muita callbackeja esimerkiksi toiselle verkkos
 msgid "Image %1$s is too small - height %2$dpx (minimum 167px required)"
 msgstr ""
 
-#: payment/VippsApi.class.php:213
+#: payment/api/VippsApi.class.php:213
 msgid "Image height too small - minimum height requirement is 167px"
 msgstr ""
 
-#: payment/VippsApi.class.php:234
+#: payment/api/VippsApi.class.php:234
 msgid "Image rejected by Vipps - minimum height requirement is 167px"
 msgstr ""
 
@@ -1853,7 +1853,7 @@ msgstr "Toimitustapaa ei ole määritetty"
 msgid "No failed charges found."
 msgstr "Yhtään epäonnistunutta veloitusta ei löydetty."
 
-#: payment/VippsApi.class.php:1432
+#: payment/api/VippsApi.class.php:1432
 msgid "No response from Vipps"
 msgstr "Ei vastausta Vippsiltä"
 
@@ -2600,8 +2600,8 @@ msgstr "Status joka annetaan tilauksille, kun veloitus on varattu Vippsissä/Mob
 msgid "The subtotal is zero, the order is free for this subscription period."
 msgstr "Välisumma on nolla, tilaus on ilmainen tällä tilausjaksolla."
 
-#: payment/VippsApi.class.php:666
-#: payment/VippsApi.class.php:846
+#: payment/api/VippsApi.class.php:666
+#: payment/api/VippsApi.class.php:846
 msgid "The transaction text is too long! We are using a shorter transaction text to allow the transaction text to go through, but please check the 'woo_vipps_transaction_text_shop_id' filter so that you can use a shorter name for your store"
 msgstr "Transaktioteksti on liian pitkä! Käytämme lyhyempää transaktiotekstiä, jotta transaktioteksti menisi läpi, mutta tarkista 'woo_vipps_transaction_text_shop_id' -suodatin, jotta voit käyttää lyhyempää nimeä kaupallesi jatkossa."
 
@@ -2613,46 +2613,46 @@ msgstr ""
 msgid "The Username provided to you by Helthjem"
 msgstr "Helthjemin sinulle antama käyttäjätunnus"
 
-#: payment/VippsApi.class.php:501
-#: payment/VippsApi.class.php:502
-#: payment/VippsApi.class.php:505
-#: payment/VippsApi.class.php:506
-#: payment/VippsApi.class.php:789
-#: payment/VippsApi.class.php:790
-#: payment/VippsApi.class.php:793
-#: payment/VippsApi.class.php:794
-#: payment/VippsApi.class.php:1122
-#: payment/VippsApi.class.php:1123
-#: payment/VippsApi.class.php:1126
-#: payment/VippsApi.class.php:1127
-#: payment/VippsApi.class.php:1149
-#: payment/VippsApi.class.php:1150
-#: payment/VippsApi.class.php:1153
-#: payment/VippsApi.class.php:1154
-#: payment/VippsApi.class.php:1184
-#: payment/VippsApi.class.php:1185
-#: payment/VippsApi.class.php:1188
-#: payment/VippsApi.class.php:1189
-#: payment/VippsApi.class.php:1227
-#: payment/VippsApi.class.php:1228
-#: payment/VippsApi.class.php:1231
-#: payment/VippsApi.class.php:1232
-#: payment/VippsApi.class.php:1251
-#: payment/VippsApi.class.php:1252
-#: payment/VippsApi.class.php:1255
-#: payment/VippsApi.class.php:1256
-#: payment/VippsApi.class.php:1276
-#: payment/VippsApi.class.php:1277
-#: payment/VippsApi.class.php:1280
-#: payment/VippsApi.class.php:1281
-#: payment/VippsApi.class.php:1317
-#: payment/VippsApi.class.php:1318
-#: payment/VippsApi.class.php:1321
-#: payment/VippsApi.class.php:1322
-#: payment/VippsApi.class.php:1342
-#: payment/VippsApi.class.php:1343
-#: payment/VippsApi.class.php:1346
-#: payment/VippsApi.class.php:1347
+#: payment/api/VippsApi.class.php:501
+#: payment/api/VippsApi.class.php:502
+#: payment/api/VippsApi.class.php:505
+#: payment/api/VippsApi.class.php:506
+#: payment/api/VippsApi.class.php:789
+#: payment/api/VippsApi.class.php:790
+#: payment/api/VippsApi.class.php:793
+#: payment/api/VippsApi.class.php:794
+#: payment/api/VippsApi.class.php:1122
+#: payment/api/VippsApi.class.php:1123
+#: payment/api/VippsApi.class.php:1126
+#: payment/api/VippsApi.class.php:1127
+#: payment/api/VippsApi.class.php:1149
+#: payment/api/VippsApi.class.php:1150
+#: payment/api/VippsApi.class.php:1153
+#: payment/api/VippsApi.class.php:1154
+#: payment/api/VippsApi.class.php:1184
+#: payment/api/VippsApi.class.php:1185
+#: payment/api/VippsApi.class.php:1188
+#: payment/api/VippsApi.class.php:1189
+#: payment/api/VippsApi.class.php:1227
+#: payment/api/VippsApi.class.php:1228
+#: payment/api/VippsApi.class.php:1231
+#: payment/api/VippsApi.class.php:1232
+#: payment/api/VippsApi.class.php:1251
+#: payment/api/VippsApi.class.php:1252
+#: payment/api/VippsApi.class.php:1255
+#: payment/api/VippsApi.class.php:1256
+#: payment/api/VippsApi.class.php:1276
+#: payment/api/VippsApi.class.php:1277
+#: payment/api/VippsApi.class.php:1280
+#: payment/api/VippsApi.class.php:1281
+#: payment/api/VippsApi.class.php:1317
+#: payment/api/VippsApi.class.php:1318
+#: payment/api/VippsApi.class.php:1321
+#: payment/api/VippsApi.class.php:1322
+#: payment/api/VippsApi.class.php:1342
+#: payment/api/VippsApi.class.php:1343
+#: payment/api/VippsApi.class.php:1346
+#: payment/api/VippsApi.class.php:1347
 msgid "The Vipps gateway is not correctly configured."
 msgstr "Vipps-gatewayta ei ole määritetty oikein."
 
@@ -3182,7 +3182,7 @@ msgstr ""
 msgid "You don't have sufficient rights to edit this product"
 msgstr "Sinulla ei ole riittäviä oikeuksia tämän tuotteen muokkaamiseen"
 
-#: payment/VippsApi.class.php:907
+#: payment/api/VippsApi.class.php:907
 #, php-format
 msgid "You need a newer version of WooCommerce to use %1$s!"
 msgstr "Tarvitset uudemman WooCommerce-version käyttääksesi %1$s:a!"
@@ -3233,7 +3233,7 @@ msgstr "Istuntosi on päättynyt - lataa sivu uudelleen aloittaaksesi uudelleen 
 msgid "Your shopping cart is empty"
 msgstr "Ostoskorisi on tyhjä"
 
-#: payment/VippsApi.class.php:916
+#: payment/api/VippsApi.class.php:916
 #, php-format
 msgid "Your site does not have a Terms and Conditions page defined - starting %1$s anyway, but this should be defined"
 msgstr "Verkkosivustollasi ei ole Käyttöehdot-sivua - %1$s aloitetaan kuitenkin, mutta tällainen sivu tulisi määrittää"
@@ -3798,15 +3798,15 @@ msgstr ""
 msgid "Express pill mini"
 msgstr ""
 
-#: payment/VippsApi.class.php:422
+#: payment/api/VippsApi.class.php:422
 msgid "Receipt for order %1$d sent to Vipps "
 msgstr ""
 
-#: payment/VippsApi.class.php:744
+#: payment/api/VippsApi.class.php:744
 msgid "The option to show terms and conditions in the customer's app is enabled, but there is no terms page published. Set it in WooCommerce advanced settings."
 msgstr ""
 
-#: payment/VippsApi.class.php:758
+#: payment/api/VippsApi.class.php:758
 msgid "The option to show privacy policy in the customer's app is enabled, but there is no privacy page published. Set it in WordPress privacy settings."
 msgstr ""
 

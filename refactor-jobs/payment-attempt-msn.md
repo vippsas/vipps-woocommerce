@@ -2,7 +2,7 @@
 
 ## Problem
 
-The gateway selects a merchant serial number (MSN) when it creates an ePayment. It saves the provider reference on the WooCommerce order but omits the originating MSN. Most subsequent operations use the currently configured merchant. After a merchant or test/live switch, even the lookup that decides whether an attempt can be reused may query a different account. [Initiation writes](../payment/VippsApi.class.php#L563) · [Current callers by operation](../refactor-notes.md#epayment-msn-selection)
+The gateway selects a merchant serial number (MSN) when it creates an ePayment. It saves the provider reference on the WooCommerce order but omits the originating MSN. Most subsequent operations use the currently configured merchant. After a merchant or test/live switch, even the lookup that decides whether an attempt can be reused may query a different account. [Initiation writes](../payment/api/VippsApi.class.php#L563) · [Current callers by operation](../refactor-notes.md#epayment-msn-selection)
 
 ## Scope
 

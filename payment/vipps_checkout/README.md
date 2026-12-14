@@ -13,7 +13,7 @@ This module serves the hosted checkout page and its SDK. For the wallet and card
 
 | Task | Start here |
 | --- | --- |
-| Start or resume checkout | [Session start](VippsCheckout.class.php#L477) uses the Woo session's `vipps_checkout_current_pending` order. New orders use the partial-order machinery shared with Express. [VippsApi](../VippsApi.class.php) initiates the hosted session, stored in `_vipps_checkout_session` on the order. |
+| Start or resume checkout | [Session start](VippsCheckout.class.php#L477) uses the Woo session's `vipps_checkout_current_pending` order. New orders use the partial-order machinery shared with Express. [VippsApi](../api/VippsApi.class.php) initiates the hosted session, stored in `_vipps_checkout_session` on the order. |
 | Follow a browser event | [init()](VippsCheckout.class.php#L364) registers logged-in and guest AJAX actions. [Session polling](VippsCheckout.class.php#L701) uses the order in the Woo session. The gateway's `check_payment_status()` can finalize a pending payment. |
 | Debug a widget or coupon | [Widget actions](VippsCheckout.class.php#L1006) extend `woo_vipps_checkout_callback_actions`. The [browser callback](VippsCheckout.class.php#L615) dispatches these actions. |
 | Follow a payment notification | The [server callback](../Vipps.class.php#L2674) verifies the hosted callback and passes it to [payment lifecycle](../lifecycle/README.md). The ePayment webhook branch skips hosted orders expecting the full callback. |

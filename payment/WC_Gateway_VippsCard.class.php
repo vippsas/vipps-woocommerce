@@ -31,7 +31,7 @@ SOFTWARE.
 if ( ! defined('ABSPATH') ) {
     exit; // Exit if accessed directly
 }
-require_once(dirname(__FILE__) . "/VippsApi.class.php");
+require_once(dirname(__FILE__) . "/api/VippsApi.class.php");
 require_once(dirname(__FILE__) . "/WC_Gateway_Vipps.class.php");
 
 

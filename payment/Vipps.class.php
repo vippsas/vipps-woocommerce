@@ -34,7 +34,7 @@ SOFTWARE.
 if ( ! defined( 'ABSPATH' ) ) {
     exit; // Exit if accessed directly
 }
-require_once(dirname(__FILE__) . "/VippsAPIException.class.php");
+require_once(dirname(__FILE__) . "/api/VippsAPIException.class.php");
 require_once __DIR__ . '/checkout/VippsClassicCheckout.class.php';
 require_once __DIR__ . '/lifecycle/VippsPaymentLifecycle.class.php';
 
