@@ -4,7 +4,7 @@ Extract hosted Vipps Checkout into `payment/vipps_checkout/` while the service i
 
 ## Before
 
-The hosted controller and shipping method classes live at the root of `payment/`. The bootstrap loads them conditionally, and hosted routes and settings also reach into the main payment classes. The hosted scripts live in `payment/js/`.
+The hosted controller and shipping method classes live at the root of `payment/`. The bootstrap loads them conditionally, and hosted routes and settings also reach into the main payment classes. The hosted scripts live in `payment/assets/js/`.
 
 ## After extraction and before the cutoff
 

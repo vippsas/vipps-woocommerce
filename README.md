@@ -11,7 +11,7 @@ END_METADATA -->
 
 # Vipps/MobilePay for WooCommerce
 
-![Support and development by WP Hosting ](./payment/docs/images/wphosting.svg#gh-light-mode-only)![Support and development by WP Hosting](./payment/docs/images/wphosting_dark.svg#gh-dark-mode-only)
+![Support and development by WP Hosting ](./docs/images/wphosting.svg#gh-light-mode-only)![Support and development by WP Hosting](./docs/images/wphosting_dark.svg#gh-dark-mode-only)
 
 *This plugin is built and maintained by [WP Hosting](https://www.wp-hosting.no/)
 and can be downloaded from the [WordPress plugin site](https://wordpress.org/plugins/woo-vipps/).
@@ -52,7 +52,7 @@ If you have questions, you can check our [FAQ](https://vippsmobilepay.com/vippsm
 
 ### NEW! Posten/Bring plugin and Checkout plugin
 
-![Posten and Checkout shared functionality](./payment/docs/images/Posten_woocommerce_guide.png)
+![Posten and Checkout shared functionality](./docs/images/Posten_woocommerce_guide.png)
 
 If you use [Posten Bring Checkout plugin for WooCommerce](https://wordpress.org/plugins/posten-bring-checkout/) together with Vipps MobilePay Checkout, you will get a streamlined shipping process tightly integrated with the market-leading Vipps MobilePay Checkout. Both plugins are free to use, and easy to install.
 
@@ -117,11 +117,11 @@ See:
 
 First, enable *Vipps MobilePay* as a payment method.
 
-![Enable Vipps MobilePay as a payment method](./payment/docs/images/enable-checkout.png)
+![Enable Vipps MobilePay as a payment method](./docs/images/enable-checkout.png)
 
 Enter your [API keys](/docs/knowledge-base/api-keys/) and configure the plugin.
 
-![Enter your API keys and configure the plugin](./payment/docs/images/add-secrets.png)
+![Enter your API keys and configure the plugin](./docs/images/add-secrets.png)
 
 ## Frequently asked questions
 

@@ -91,7 +91,7 @@ A session-storage handoff marker lets the Blocks controller refresh a checkout p
 
 ## Express Vipps (`vippsexpress`)
 
-`ExpressCheckoutButton` renders the server shortcode markup. [`express-checkout.js`](../js/express-checkout.js) handles
+`ExpressCheckoutButton` renders the server shortcode markup. [`express-checkout.js`](../assets/js/express-checkout.js) handles
 the express button, calls the express session endpoint, and supplies its URL
 directly to the SDK. Although registration maps `paymentMethodId` to `vipps`,
 this express flow does not use the standard button's pending Store API promise.

@@ -20,7 +20,7 @@ add_action('init', function () {
 // https://developer.wordpress.org/block-editor/how-to-guides/enqueueing-assets-in-the-editor/
 add_action('enqueue_block_assets', function () {
     // CSS common for several blocks etc. Enqued both in admin and frontend. IOK 2025-02-25
-    wp_enqueue_style('vipps-block-editor-css', plugins_url('../css/blocks.css', __FILE__), [], filemtime(dirname(dirname(__FILE__)) . "/css/blocks.css"));
+    wp_enqueue_style('vipps-block-editor-css', plugins_url('css/blocks.css', __FILE__), [], filemtime(__DIR__ . '/css/blocks.css'));
 
     if (is_admin()) {
         // Add the on-site-messaging web component if we are in the admin area. 
