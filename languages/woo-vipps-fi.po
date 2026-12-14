@@ -13,7 +13,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "X-Generator: Loco https://localise.biz/\n"
 
-#: payment/WC_Gateway_Vipps.class.php:2551
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:393
 msgid " - order does not need processing"
 msgstr " - tilaus ei tarvitse käsittelyä"
 
@@ -39,12 +39,12 @@ msgstr ""
 msgid "%1$s"
 msgstr "%1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:3484
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:441
 #, php-format
 msgid "%1$s callback for unknown order"
 msgstr "%1$s-callback tuntemattomalle tilaukselle"
 
-#: payment/WC_Gateway_Vipps.class.php:3480
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:437
 #, php-format
 msgid "%1$s callback with wrong merchantSerialNumber - might be forged"
 msgstr "%1$s callback, jossa on väärä merchantSerialNumber - saattaa olla väärennetty"
@@ -146,7 +146,7 @@ msgid "%1$s Payment captured:"
 msgstr "%1$s-maksu kirjattu:"
 
 #: payment/VippsCheckout.class.php:572
-#: payment/WC_Gateway_Vipps.class.php:2019
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:128
 #, php-format
 msgid "%1$s payment initiated"
 msgstr "%1$s-maksu käynnistetty"
@@ -156,7 +156,8 @@ msgstr "%1$s-maksu käynnistetty"
 msgid "%1$s Payment Refunded:"
 msgstr "%1$s Maksu palautettu:"
 
-#: payment/WC_Gateway_Vipps.class.php:1929
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:155
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:214
 #, php-format
 msgid "%1$s payment restarted"
 msgstr "%1$s-maksu käynnistetty uudelleen"
@@ -445,7 +446,7 @@ msgstr "Valtuutettu"
 msgid "Automatically capture payments made with MobilePay"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2020
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:129
 #, php-format
 msgid "Awaiting %1$s payment confirmation"
 msgstr "Odotetaan %1$s-maksun vahvistusta"
@@ -455,8 +456,8 @@ msgstr "Odotetaan %1$s-maksun vahvistusta"
 msgid "Badges"
 msgstr "Merkit"
 
-#: payment/WC_Gateway_Vipps.class.php:2998
-#: payment/WC_Gateway_Vipps.class.php:3463
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:789
+#: payment/WC_Gateway_Vipps.class.php:2509
 #, php-format
 msgid "Bank Transfer/ %1$s"
 msgstr "Pankkisiirto/ %1$s"
@@ -521,7 +522,7 @@ msgstr "Laske kustannukset kassalla"
 msgid "Calculate costs in the Checkout window"
 msgstr "Laske kustannukset Checkout-ikkunassa"
 
-#: payment/Vipps.class.php:3770
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:623
 #, php-format
 msgid "Callback from %1$s delayed or never happened; order status checked by periodic job"
 msgstr "Callback kohteesta %1$s viivästyi tai sitä ei koskaan tapahtunut; tilauksen tila tarkistetaan jaksottaisesti"
@@ -594,12 +595,12 @@ msgstr "Palautusta ei voi tehdä %1$s:n kautta - maksua ei ole vielä kirjattu."
 msgid "Cannot refund through %1$s - the refund amount is too large."
 msgstr "Palautusta ei voi tehdä %1$s:n kautta - palautuksen määrä on liian suuri."
 
-#: payment/WC_Gateway_Vipps.class.php:1945
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:230
 #, php-format
 msgid "Cannot restart order at %1$s"
 msgstr "Tilausta ei voida käynnistää uudelleen osoitteessa %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:1988
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:161
 msgid "Cannot restart order with same order ID: Must cancel"
 msgstr "Tilausta ei voi käynnistää uudelleen samalla tilaustunnuksella: Peruutettava"
 
@@ -938,12 +939,12 @@ msgstr "Ei saatu %1$s-tilauksen tilaa - sillä ei ole %1$s-tilaustunnusta. Täyt
 msgid "Could not get %1$s order status for order id:"
 msgstr "Ei saatu %1$s-tilauksen tilaa tilaustunnukselle:"
 
-#: payment/WC_Gateway_Vipps.class.php:1869
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:32
 #, php-format
 msgid "Could not get access token when initiating %1$s payment for order id:"
 msgstr "Access tokenia ei saatu, kun %1$s-maksua aloitettiin tilaustunnukselle:"
 
-#: payment/WC_Gateway_Vipps.class.php:2532
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:374
 #, php-format
 msgid "Could not get address info for order from %1$s"
 msgstr "Osoitetietoja ei saatu %1$s:n tilaukselle"
@@ -1004,8 +1005,9 @@ msgstr "Ei saatu haettua webhookeja merchant serial number:lle %1$s: "
 msgid "Could not initialize webhooks for this site: %1$s"
 msgstr "Sivuston %1$s webhookeja ei voitu alustaa."
 
-#: payment/WC_Gateway_Vipps.class.php:1978
-#: payment/WC_Gateway_Vipps.class.php:1991
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:144
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:162
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:166
 #, php-format
 msgid "Could not initiate %1$s payment"
 msgstr "%1$s-maksua ei voitu käynnistää"
@@ -1085,8 +1087,8 @@ msgstr "Luotu"
 msgid "Created for this site"
 msgstr "Luotu tätä sivustoa varten"
 
-#: payment/WC_Gateway_Vipps.class.php:2993
-#: payment/WC_Gateway_Vipps.class.php:3458
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:784
+#: payment/WC_Gateway_Vipps.class.php:2504
 #, php-format
 msgid "Credit Card / %1$s"
 msgstr "Luottokortti / %1$s"
@@ -1238,7 +1240,7 @@ msgstr ""
 msgid "Download as SVG"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1987
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:160
 #, php-format
 msgid "Duplicate Order ID! Please report this to support@wp-hosting.no together with as much info about the order as possible. Express: %1$s Status: %2$s User agent: %3$s"
 msgstr "Kaksinkertainen tilaustunnus! Ilmoita tästä osoitteeseen support@wp-hosting.no ja anna mahdollisimman paljon tietoa tilauksesta. Express: %1$s Tila: %2$s Käyttäjä: %3$s"
@@ -1341,7 +1343,7 @@ msgstr "Virhe asiakastietojen saamisessa %1$s-toimitustietojen callback:issa: %2
 msgid "Error getting list of QR codes from %1$s: %2$s"
 msgstr "Virhe luettelon saamisessa QR-koodeista %1$s:stä: %2$s:stä"
 
-#: payment/Vipps.class.php:3788
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:641
 #, php-format
 msgid "Error getting order status at %1$s for order %2$d"
 msgstr "Virhe tilauksen tilan saamisessa %1$s:ssä tilaukselle %2$d"
@@ -1361,7 +1363,7 @@ msgstr "Virhe maksutietojen saamisessa ennen sen kirjaamista: "
 msgid "Error getting payment details before doing refund: "
 msgstr "Virhe maksutietojen saamisessa ennen palautuksen tekemistä: "
 
-#: payment/WC_Gateway_Vipps.class.php:2504
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:346
 #, php-format
 msgid "Error getting payment details from %1$s for order_id:"
 msgstr "Virhe maksutietojen saamisessa %1$s:ltä order_id:lle:"
@@ -1495,7 +1497,7 @@ msgstr ""
 msgid "First Name"
 msgstr "Etunimi"
 
-#: payment/Vipps.class.php:3786
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:639
 #, php-format
 msgid "For order %2$d order status at %1$s is %3$s"
 msgstr "Tilauksen %2$d tila %1$s:lla on %3$s"
@@ -1777,7 +1779,7 @@ msgid "Merchant Serial Number (MSN)"
 msgstr "Merchant Serial Number (MSN)"
 
 #. translators: payment method name, message
-#: payment/WC_Gateway_Vipps.class.php:3500
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:457
 #, php-format
 msgid "Message from %1$s: %2$s"
 msgstr "Viesti %1$s:lta: %2$s"
@@ -1828,7 +1830,7 @@ msgstr ""
 msgid "No"
 msgstr "Ei"
 
-#: payment/WC_Gateway_Vipps.class.php:2536
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:378
 #, php-format
 msgid "No address information for order %2$d, but there still might be an active %1$s session for it, so do not cancel it."
 msgstr "Tilaukselle %2$d ei ole osoitetietoja, mutta sitä varten saattaa olla vielä aktiivinen %1$s istunto, joten älä peruuta sitä."
@@ -1863,7 +1865,7 @@ msgstr "Ei vastausta Vipps/MobilePay-palvelusta"
 msgid "No session choosing other gateway from Vipps Checkout"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2527
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:369
 #, php-format
 msgid "No shipping details from %1$s for express checkout for order id:"
 msgstr "Ei toimitustietoja %1$s:lta Express Checkout-palvelulle tilaustunnuksella:"
@@ -1974,7 +1976,7 @@ msgstr ""
 msgid "Order %1$s: %2$s is cancelled to free up the reservation in the customers bank account."
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2531
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:373
 #, php-format
 msgid "Order %2$d has no address info and any %1$s session is dead - have to cancel."
 msgstr "Tilauksella %2$d ei ole osoitetietoja ja %1$s istunto on keskeytynyt - on peruutettava."
@@ -2126,8 +2128,8 @@ msgstr "Maksu hyväksytty %1$s:lla"
 msgid "Payment captured"
 msgstr "Maksu kirjattu"
 
-#: payment/WC_Gateway_Vipps.class.php:2550
-#: payment/WC_Gateway_Vipps.class.php:3687
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:392
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:742
 #, php-format
 msgid "Payment captured directly at %1$s"
 msgstr "Maksu tehty suoraan %1$s:lla"
@@ -2373,7 +2375,7 @@ msgstr "Istunto päättyi ilman maksua"
 msgid "Set featured image"
 msgstr "Aseta esillä oleva kuva"
 
-#: payment/WC_Gateway_Vipps.class.php:1971
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:84
 msgid "Setting order status to pending to start payment"
 msgstr "Asetetaan tilauksen tila odottavaksi maksun aloittamiseksi"
 
@@ -2686,7 +2688,7 @@ msgstr "Tämä hallitsee kuvausta, jonka käyttäjä näkee kassalla. {brand} ko
 msgid "This option will make sure order statuses always transition to \"completed\" when the renewal charge is completed in Vipps/MobilePay."
 msgstr "Tämä vaihtoehto varmistaa, että tilauskset siirtyvät tilaan \"valmis\", kun uusimismaksu on valmis Vippsissä/MobilePayssa."
 
-#: payment/WC_Gateway_Vipps.class.php:1901
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:64
 #, php-format
 msgid "This order cannot be paid with %1$s - please try another payment method or try again later"
 msgstr "Tätä tilausta ei voi maksaa %1$s:n avulla - yritä toista maksutapaa tai yritä myöhemmin uudelleen"
@@ -2817,7 +2819,7 @@ msgstr "Yritetään palauttaa veloitus %1$s-maksusta, jota ei ole kirjattu:"
 msgid "Trying to refund payment on order not made by %1$s:"
 msgstr "Yritetään palauttaa maksu tilauksesta, jota ei ole tehty %1$s mennessä:"
 
-#: payment/WC_Gateway_Vipps.class.php:1900
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:63
 #, php-format
 msgid "Trying to start order %1$s with status %2$s - only 'pending' and 'failed' are allowed, so this will fail"
 msgstr "Yritetään käynnistää tilaus %1$s tilalla %2$s - vain 'pending' ja 'failed' ovat sallittuja, joten tämä epäonnistuu"
@@ -2827,13 +2829,14 @@ msgstr "Yritetään käynnistää tilaus %1$s tilalla %2$s - vain 'pending' ja '
 msgid "Turn on support for %1$s On-site Messaging badges"
 msgstr "Ota käyttöön tuki %1$s On-site Messaging -merkkejä varten"
 
-#: payment/WC_Gateway_Vipps.class.php:1870
-#: payment/WC_Gateway_Vipps.class.php:1992
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:33
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:163
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:167
 #, php-format
 msgid "Unfortunately, the %1$s payment method is currently unavailable. Please choose another method."
 msgstr "Valitettavasti %1$s-maksutapa ei ole tällä hetkellä käytettävissä. Valitse toinen maksutapa."
 
-#: payment/WC_Gateway_Vipps.class.php:1979
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:145
 #, php-format
 msgid "Unfortunately, the %1$s payment method is temporarily unavailable. Please wait or choose another method."
 msgstr "Valitettavasti %1$s-maksutapa ei ole tilapäisesti käytettävissä. Odota tai valitse toinen maksutapa."
@@ -3118,7 +3121,7 @@ msgstr "Checkoutin avulla pääset myös käyttämään toimitusosoitteita, toim
 msgid "WP Hosting, Everyday AS"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:3489
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:446
 #, php-format
 msgid "Wrong %1$s Orderid - possibly an attempt to fake a callback "
 msgstr "Väärä %1$s Orderid - mahdollisesti yritys väärentää callback:ia "
@@ -3184,7 +3187,7 @@ msgstr "Sinulla ei ole riittäviä oikeuksia tämän tuotteen muokkaamiseen"
 msgid "You need a newer version of WooCommerce to use %1$s!"
 msgstr "Tarvitset uudemman WooCommerce-version käyttääksesi %1$s:a!"
 
-#: payment/WC_Gateway_Vipps.class.php:1891
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:54
 #, php-format
 msgid "You need to enter your phone number to pay with %1$s"
 msgstr "Sinun on annettava puhelinnumerosi maksaaksesi %1$s:llä"
@@ -3737,7 +3740,7 @@ msgid "Order %2$d is 'pending' but its %1$s order status is '%3$s'  - this means
 msgstr ""
 
 #. translators: company name
-#: payment/Vipps.class.php:3778
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:631
 msgid "Payment cancelled at %1$s."
 msgstr ""
 
@@ -4241,17 +4244,17 @@ msgid "If set, all plugin settings will be deleted upon plugin deactivation. War
 msgstr ""
 
 #. translators: company name, order id
-#: payment/WC_Gateway_Vipps.class.php:1924
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:196
 msgid "Retry-branch: error getting payment details from %1$s for order id %2$s:"
 msgstr ""
 
 #. translators: number of attempts, order id.
-#: payment/WC_Gateway_Vipps.class.php:1938
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:223
 msgid "Order %2$d session could not be restored, creating a new retry session (retry #%1$d)."
 msgstr ""
 
 #. translators: order id.
-#: payment/WC_Gateway_Vipps.class.php:1944
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:229
 msgid "Order %1$d session could not be restored, and payment retry is disabled. Cancelling the order!"
 msgstr ""
 
@@ -4259,23 +4262,23 @@ msgstr ""
 msgid "Payment method reset to %1$s - it had been set to another payment method while completing the order for %2$d"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2448
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:286
 msgid "Order %d is locked when checking order status at %s - the return url or template_redirect may be called repeatedly. This is likely an error"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2468
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:307
 msgid "%1$s poll: Handling order: "
 msgstr ""
 
 #. translators: order status name. Cancelled is woocommerce status name
 #. translators: %1 = order status parameter. 'cancelled' is woocommerce order status name
-#: payment/WC_Gateway_Vipps.class.php:2565
-#: payment/WC_Gateway_Vipps.class.php:3700
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:407
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:755
 msgid "Unsupported status for payment failure of '%1$s', falling back to cancelled."
 msgstr ""
 
 #. translators: company name
-#: payment/WC_Gateway_Vipps.class.php:2570
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:412
 msgid "Order failed or rejected at %1$s."
 msgstr ""
 
@@ -4304,47 +4307,47 @@ msgid "%1$s Could not retrieve any shipping rate for this order, with method %2$
 msgstr ""
 
 #. translators: payment method name, order id
-#: payment/WC_Gateway_Vipps.class.php:3498
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:455
 msgid "Message in callback from %1$s for order %2$s: "
 msgstr ""
 
 #. translators: order id, scheduled time
-#: payment/WC_Gateway_Vipps.class.php:3536
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:494
 msgid "Callback action scheduled at %2$s for order %1$s"
 msgstr ""
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3540
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:498
 msgid "Failed to schedule callback process action for order %1$s, check the php error log"
 msgstr ""
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3553
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:511
 msgid "Callback process action running for order %1$s."
 msgstr ""
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3558
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:516
 msgid "Callback process action failed, could not find order %1$s"
 msgstr ""
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3568
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:535
 msgid "Callback process action aborted since %1$s is not pending."
 msgstr ""
 
 #. translators: payment method name
-#: payment/WC_Gateway_Vipps.class.php:3609
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:574
 msgid "%1$s callback processed"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:3671
-#: payment/WC_Gateway_Vipps.class.php:3675
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:704
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:708
 msgid "Process callback action failed to finalize shipping through http rest endpoint for order %1$s: %2$s"
 msgstr ""
 
 #. translators: company name
-#: payment/WC_Gateway_Vipps.class.php:3705
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:760
 msgid "Callback: Payment cancelled at %1$s."
 msgstr ""
 

@@ -2180,20 +2180,20 @@ msgstr ""
 msgid "Order %2$d is 'pending' but its %1$s order status is '%3$s'  - this means that the order has been erroneously set to 'pending' after completion or cancellation. Will not process further, please check status of order at %1$s and set to correct status in WooCommerce"
 msgstr ""
 
-#: payment/Vipps.class.php:3770
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:623
 msgid "Callback from %1$s delayed or never happened; order status checked by periodic job"
 msgstr ""
 
 #. translators: company name
-#: payment/Vipps.class.php:3778
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:631
 msgid "Payment cancelled at %1$s."
 msgstr ""
 
-#: payment/Vipps.class.php:3786
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:639
 msgid "For order %2$d order status at %1$s is %3$s"
 msgstr ""
 
-#: payment/Vipps.class.php:3788
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:641
 msgid "Error getting order status at %1$s for order %2$d"
 msgstr ""
 
@@ -2594,7 +2594,7 @@ msgid "Unknown error creating %1$s partial order"
 msgstr ""
 
 #: payment/VippsCheckout.class.php:572
-#: payment/WC_Gateway_Vipps.class.php:2019
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:128
 msgid "%1$s payment initiated"
 msgstr ""
 
@@ -3746,72 +3746,75 @@ msgstr ""
 msgid "Use the %1$s test environment instead of live production environment. No real transactions will be performed.<br><br>You will need to fill out your test environment keys in the <a href=\"#%2$s\">%2$s</a> tab and install a separate app on your phone for the, see <a href=\"%3$s\" target=\"_blank\">%1$s docs</a> for more info.<br>The constant VIPPS_TEST_MODE in your wp-config file will override this option. "
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1869
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:32
 msgid "Could not get access token when initiating %1$s payment for order id:"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1870
-#: payment/WC_Gateway_Vipps.class.php:1992
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:33
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:163
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:167
 msgid "Unfortunately, the %1$s payment method is currently unavailable. Please choose another method."
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1891
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:54
 msgid "You need to enter your phone number to pay with %1$s"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1900
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:63
 msgid "Trying to start order %1$s with status %2$s - only 'pending' and 'failed' are allowed, so this will fail"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1901
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:64
 msgid "This order cannot be paid with %1$s - please try another payment method or try again later"
 msgstr ""
 
 #. translators: company name, order id
-#: payment/WC_Gateway_Vipps.class.php:1924
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:196
 msgid "Retry-branch: error getting payment details from %1$s for order id %2$s:"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1929
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:155
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:214
 msgid "%1$s payment restarted"
 msgstr ""
 
 #. translators: number of attempts, order id.
-#: payment/WC_Gateway_Vipps.class.php:1938
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:223
 msgid "Order %2$d session could not be restored, creating a new retry session (retry #%1$d)."
 msgstr ""
 
 #. translators: order id.
-#: payment/WC_Gateway_Vipps.class.php:1944
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:229
 msgid "Order %1$d session could not be restored, and payment retry is disabled. Cancelling the order!"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1945
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:230
 msgid "Cannot restart order at %1$s"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1971
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:84
 msgid "Setting order status to pending to start payment"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1978
-#: payment/WC_Gateway_Vipps.class.php:1991
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:144
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:162
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:166
 msgid "Could not initiate %1$s payment"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1979
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:145
 msgid "Unfortunately, the %1$s payment method is temporarily unavailable. Please wait or choose another method."
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1987
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:160
 msgid "Duplicate Order ID! Please report this to support@wp-hosting.no together with as much info about the order as possible. Express: %1$s Status: %2$s User agent: %3$s"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1988
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:161
 msgid "Cannot restart order with same order ID: Must cancel"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2020
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:129
 msgid "Awaiting %1$s payment confirmation"
 msgstr ""
 
@@ -3904,52 +3907,52 @@ msgstr ""
 msgid "Payment method reset to %1$s - it had been set to another payment method while completing the order for %2$d"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2448
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:286
 msgid "Order %d is locked when checking order status at %s - the return url or template_redirect may be called repeatedly. This is likely an error"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2468
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:307
 msgid "%1$s poll: Handling order: "
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2504
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:346
 msgid "Error getting payment details from %1$s for order_id:"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2527
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:369
 msgid "No shipping details from %1$s for express checkout for order id:"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2531
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:373
 msgid "Order %2$d has no address info and any %1$s session is dead - have to cancel."
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2532
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:374
 msgid "Could not get address info for order from %1$s"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2536
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:378
 msgid "No address information for order %2$d, but there still might be an active %1$s session for it, so do not cancel it."
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2550
-#: payment/WC_Gateway_Vipps.class.php:3687
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:392
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:742
 msgid "Payment captured directly at %1$s"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2551
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:393
 msgid " - order does not need processing"
 msgstr ""
 
 #. translators: order status name. Cancelled is woocommerce status name
 #. translators: %1 = order status parameter. 'cancelled' is woocommerce order status name
-#: payment/WC_Gateway_Vipps.class.php:2565
-#: payment/WC_Gateway_Vipps.class.php:3700
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:407
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:755
 msgid "Unsupported status for payment failure of '%1$s', falling back to cancelled."
 msgstr ""
 
 #. translators: company name
-#: payment/WC_Gateway_Vipps.class.php:2570
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:412
 msgid "Order failed or rejected at %1$s."
 msgstr ""
 
@@ -3980,13 +3983,13 @@ msgstr ""
 msgid "Anonymous customer"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2993
-#: payment/WC_Gateway_Vipps.class.php:3458
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:784
+#: payment/WC_Gateway_Vipps.class.php:2504
 msgid "Credit Card / %1$s"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:2998
-#: payment/WC_Gateway_Vipps.class.php:3463
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:789
+#: payment/WC_Gateway_Vipps.class.php:2509
 msgid "Bank Transfer/ %1$s"
 msgstr ""
 
@@ -4035,65 +4038,65 @@ msgstr ""
 msgid "%1$s Could not retrieve any shipping rate for this order, with method %2$s"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:3480
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:437
 msgid "%1$s callback with wrong merchantSerialNumber - might be forged"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:3484
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:441
 msgid "%1$s callback for unknown order"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:3489
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:446
 msgid "Wrong %1$s Orderid - possibly an attempt to fake a callback "
 msgstr ""
 
 #. translators: payment method name, order id
-#: payment/WC_Gateway_Vipps.class.php:3498
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:455
 msgid "Message in callback from %1$s for order %2$s: "
 msgstr ""
 
 #. translators: payment method name, message
-#: payment/WC_Gateway_Vipps.class.php:3500
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:457
 msgid "Message from %1$s: %2$s"
 msgstr ""
 
 #. translators: order id, scheduled time
-#: payment/WC_Gateway_Vipps.class.php:3536
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:494
 msgid "Callback action scheduled at %2$s for order %1$s"
 msgstr ""
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3540
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:498
 msgid "Failed to schedule callback process action for order %1$s, check the php error log"
 msgstr ""
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3553
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:511
 msgid "Callback process action running for order %1$s."
 msgstr ""
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3558
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:516
 msgid "Callback process action failed, could not find order %1$s"
 msgstr ""
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3568
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:535
 msgid "Callback process action aborted since %1$s is not pending."
 msgstr ""
 
 #. translators: payment method name
-#: payment/WC_Gateway_Vipps.class.php:3609
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:574
 msgid "%1$s callback processed"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:3671
-#: payment/WC_Gateway_Vipps.class.php:3675
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:704
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:708
 msgid "Process callback action failed to finalize shipping through http rest endpoint for order %1$s: %2$s"
 msgstr ""
 
 #. translators: company name
-#: payment/WC_Gateway_Vipps.class.php:3705
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:760
 msgid "Callback: Payment cancelled at %1$s."
 msgstr ""
 

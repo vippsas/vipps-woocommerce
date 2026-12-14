@@ -2,7 +2,7 @@
 
 ## Before
 
-Express entry points and shipping quotes live in `Vipps`. The gateway creates the partial order, saves session information, registers the shipping REST endpoint, and applies shipping and customer data. The callback session handler gets the order ID from global `$Vipps`. [Express entry point](../payment/Vipps.class.php#L4207) · [Partial order and session writer](../payment/WC_Gateway_Vipps.class.php#L4030) · [Session handler](../payment/VippsCallbackSessionHandler.class.php)
+Express entry points and shipping quotes live in `Vipps`. The gateway creates the partial order, saves session information, registers the shipping REST endpoint, and applies shipping and customer data. The callback session handler gets the order ID from global `$Vipps`. [Express entry point](../payment/Vipps.class.php#L4089) · [Partial order and session writer](../payment/WC_Gateway_Vipps.class.php#L3177) · [Session handler](../payment/VippsCallbackSessionHandler.class.php)
 
 ## After
 

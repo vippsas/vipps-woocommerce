@@ -2,22 +2,41 @@
 
 Start with the [payment initiation and retry baseline](payment-initiation-baseline.md). It records the observed CLI behavior and the remaining sandbox concurrency checks.
 
+The [lifecycle module](../payment/lifecycle/README.md) was extracted on 14 December 2026. WooCommerce integration testing of the extraction is pending.
+
 ## Before
 
-The gateway starts and reuses attempts and handles return polling and the delayed callback worker. `Vipps` receives webhooks, handles the return page and waiting checks, and runs the periodic fallback. These entry points use different status and payload handling in places. [Initiation](../payment/WC_Gateway_Vipps.class.php#L1877) · [Return polling](../payment/WC_Gateway_Vipps.class.php#L2476) · [Callback intake](../payment/Vipps.class.php#L2598) · [Periodic recovery](../payment/Vipps.class.php#L3808)
+The gateway handled starts, retries, return polling and the delayed callback worker. `Vipps` handled the return page, waiting checks, webhook intake and periodic recovery. To check how one payment attempt could be finalized, a developer had to follow both classes.
 
 ## After
 
-`payment/lifecycle/` owns attempt initiation and retry, the order lock around starts, payment status reconciliation, and when the result is applied in WooCommerce. The module exposes entry points for return, callback processing, and periodic recovery. The façade and gateways preserve established public calls, and each request or job keeps its hook and route contracts.
+[VippsPaymentLifecycle](../payment/lifecycle/VippsPaymentLifecycle.class.php) owns attempt initiation and retry, locking, payment status interpretation, return polling, callback recording and processing, and periodic recovery. The existing gateway and façade methods delegate to it. HTTP verification, routes, the waiting page, shipping implementation and WooCommerce completion stay with their existing owners.
 
-Characterize each path before consolidating it. Preserve callback recording, the queue delay, the waiting page, and the periodic fallback during the extraction. Express owns the shipping work required before payment completion. Ordinary orders can often advance on a verified authorization callback without Express data. Consider whether successful Express finalization can rely on a poll as a [follow-on investigation](express-finalization.md).
+The return poll handles status and Express shipping differently from the delayed callback worker and periodic failsafe. The [module README](../payment/lifecycle/README.md#return-polling-the-delayed-callback-worker-and-the-periodic-failsafe) compares them. Consider using a poll for successful Express finalization in the [follow-on investigation](express-finalization.md).
 
 ## Why callbacks are delayed
 
 The return-page poll is the usual completion path. The queued callback covers shoppers who never return. Vipps callbacks have sometimes arrived around the same time as the shopper's return. When both paths finalized the order immediately, Express could add shipping twice and a standard order could send its confirmation email twice. Locking between those paths could make the returning shopper wait. The confirmation page, signal files, and periodic status checks remain available. The callback now queues status processing about a minute after receipt to give the return poll a head start. The short initiation lock addresses a separate problem, overlapping calls to `process_payment()`.
 
-A callback belongs to its Vipps payment attempt. Receipt checks the callback reference against the order's current reference. The delayed job carries that reference along with the WooCommerce order ID. Before applying or clearing the stored payload, the worker checks that both the order and the payload still match the job's reference. Jobs queued without a reference are ignored. The [callback regression check](../tests/payment-callback-attempt.php) covers a retry with and without a newer callback already stored. [Callback receipt and enqueue](../payment/WC_Gateway_Vipps.class.php#L3519) · [Delayed worker](../payment/WC_Gateway_Vipps.class.php#L3602)
+A callback belongs to its Vipps payment attempt. Receipt checks the callback reference against the order's current reference. The delayed job carries that reference along with the WooCommerce order ID. Before applying or clearing the stored payload, the worker checks that both the order and the payload still match the job's reference. Jobs queued without a reference are ignored. The [callback regression check](../tests/payment-callback-attempt.php) covers a retry with and without a newer callback already stored. [Callback receipt and enqueue](../payment/lifecycle/VippsPaymentLifecycle.class.php#L426) · [Delayed worker](../payment/lifecycle/VippsPaymentLifecycle.class.php#L509)
+
+On 14 December 2026, Iver confirmed that the order completed after he closed the payment window without returning to the store. The retry case remains covered by the CLI regression check.
+
+## Failure filter compatibility
+
+The callback worker and periodic failsafe now pass the interpreted status to `woo_vipps_cancel_failed_orders`, matching the return poll. Integrations that previously checked for `TERMINATED` or `EXPIRED` in the third argument should check for `cancelled` or read `_vipps_status` from the order when they need the provider value. The [retry policy](../payment/lifecycle/README.md#when-a-failed-payment-can-be-retried) is unchanged.
 
 ## Verify
 
-Cover concurrent starts on one order, reuse and retry, pending on return, callback-only completion, no callback, and a later or duplicate event. Include a start that outlasts the ten-second lock lease. Queue a callback for attempt A, start attempt B on the same order, then run the queued job. Record which reference and callback data it uses and whether it changes B’s status, shipping, or confirmation. Verify historic filter shapes and scheduling arguments. Ensure the lifecycle can hand authorization to WooCommerce and the [financial operations module](payment-operations.md) in the same order as today.
+The [initiation](../tests/payment-initiation.php), [callback](../tests/payment-callback-attempt.php) and [reconciliation](../tests/payment-reconciliation.php) CLI checks passed after extraction. The reconciliation checks also passed before moving those paths. The no-return test above predates the extraction.
+
+For WooCommerce testing, record the order ID, reference, final status, shipping lines and confirmation count for each relevant case.
+
+1. Pay normally through the Checkout Block and classic checkout. Check the payment reaches Woo once and a later callback does not repeat completion. Exercise the card redirect where available.
+2. Use pay-for-order to revisit an open attempt, retry an expired attempt and recover one already paid. Only the expired retry should create a new reference. See the [start baseline](payment-initiation-baseline.md) for overlapping requests and the longer lease-expiry case.
+3. Return before the payment is ready. Check the waiting page resolves. Exercise the callback path with polling disabled at return when practical.
+4. Complete a shippable Express order normally, then another without returning. Check addresses, shipping, tax and one confirmation after the scheduled worker. Exercise a hosted Vipps Checkout order while available.
+5. With neither return nor callback, run the missing-callback job once the attempt is eight minutes old. Check that a finalized order does not prevent recovery of the next eligible order.
+6. Check a cancellation against the configured failed-order status. For a retry with a queued callback from attempt A, verify that running A's job preserves B's payload and status. The CLI regression covers that ordering deterministically.
+
+Keep the [financial operations](payment-operations.md) handoff under observation for both automatic and later capture.

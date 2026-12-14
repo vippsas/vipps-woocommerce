@@ -14,7 +14,7 @@ The hosted controller and shipping method classes live at the root of `payment/`
 
 ## After the cutoff
 
-The cutoff stops new sessions. Orders with `_vipps_checkout_session` still take the hosted branch in `get_payment_details()`. Retain that read path while existing orders need it and confirm how long the provider will serve it. Before removing it, exercise these cases with the hosted endpoint unavailable. [Details lookup](../payment/WC_Gateway_Vipps.class.php#L2702)
+The cutoff stops new sessions. Orders with `_vipps_checkout_session` still take the hosted branch in `get_payment_details()`. Retain that read path while existing orders need it and confirm how long the provider will serve it. Before removing it, exercise these cases with the hosted endpoint unavailable. [Details lookup](../payment/WC_Gateway_Vipps.class.php#L2207)
 
 - On a finalized ePayment-backed order with a stored hosted session ID, open transaction details and verify capture and refund from the order screen where eligible.
 - On a historical bank transfer, verify that the order still shows its payment method and the gateway refund remains unavailable. An existing order or fixture is enough for this check. [Refund eligibility](../payment/WC_Gateway_Vipps.class.php#L845)

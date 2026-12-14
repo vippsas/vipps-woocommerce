@@ -36,6 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 require_once(dirname(__FILE__) . "/VippsAPIException.class.php");
 require_once __DIR__ . '/checkout/VippsClassicCheckout.class.php';
+require_once __DIR__ . '/lifecycle/VippsPaymentLifecycle.class.php';
 
 class Vipps {
     /* Rest api consts. LP 2026-03-30 */
@@ -3736,65 +3737,12 @@ else:
        $this->delete_old_cancelled_orders(); // Remove cancelled express checkout orders if selected
     }
 
-    // This job runs in the wp-cron context and checks if there are *old* pending orders with payment method Vipps. If so, it will
-    // check if the status of these orders are now known. This is intended to handle the case where a user does not return
-    // to the store and the Vipps callback fails for whatever reason.  IOK 2021-06-21
     public function cron_check_for_missing_callbacks() {
-        $eightminutesago = time() - (60*8);
-        $sevendaysago = time() - (60*60*24*7);
-
-        // This is compatible with both HPOS and old style order management. IOK 2026-05-27
-        $pending_app = wc_get_orders( array('limit'=>-1, 'status'=>'pending', 'payment_method' => 'vipps', 'date_created' => '>' . $sevendaysago ));
-        $pending_cards = wc_get_orders( array('limit'=>-1, 'status'=>'pending', 'payment_method' => 'vipps_card', 'date_created' => '>' . $sevendaysago ));
-        $pending = array_merge($pending_app, $pending_cards);
-
-        if (empty($pending)) return;
-        foreach ($pending as $o) {
-            $then = $o->get_meta('_vipps_init_timestamp');
-            if (! $then) continue; # Race condition! We may not have set the timestamp yet. IOK 2022-03-24
-            if (!$o->get_meta('_vipps_orderid')) continue; # ditto
-            if ($then > $eightminutesago) continue;
-
-            $finalized = $o->get_meta('_vipps_attempt_finalized');
-            if ($finalized) {
-                $this->log(sprintf(__("Order %2\$d is 'pending' but it was marked as finalized at %3\$s  - this means that the order has been erroneously set to 'pending' after completion or cancellation. Will not process further, please check status of order at %1\$s and set to correct status in WooCommerce", 'woo-vipps'), $this->get_payment_method_name(), $o->get_id(), date('Y-m-d H:i:s', $finalized)), 'debug');
-                continue;
-            }
-            $this->check_status_of_pending_order($o, false);
-        }
+        return VippsPaymentLifecycle::cron_check_for_missing_callbacks($this);
     }
 
-    // Check and possibly update the status of a pending order at Vipps. We only restore session if we know this is called from a context with no session -
-    // e.g. wp-cron. IOK 2021-06-21
-    // Stop restoring session in wp-cron too. IOK 2021-08-23
-    // Stop restoring session in wp-cron again(?) since we now use a rest endpoint to handle shipping. LP 2026-05-13
     public function check_status_of_pending_order($order, $allow_retry=true) {
-        $gw = $this->gateway();
-
-        $order_status = null;
-        try {
-            $order->add_order_note(sprintf(__("Callback from %1\$s delayed or never happened; order status checked by periodic job", 'woo-vipps'), $this->get_payment_method_name()));
-
-            // Poll status and correct woo status. LP 2026-05-19
-            $order_data = $gw->get_payment_details($order);
-
-            // If we already know the order failed, we don't need to process the order further below. LP 2026-05-19
-            if ('CANCEL' === ($order_data['state'] ?? "")) {
-                /* translators: company name */
-                $order->update_status('cancelled', sprintf(__('Payment cancelled at %1$s.', 'woo-vipps'), Vipps::CompanyName()));
-                return;
-            }
-
-            $gw->set_order_status_by_payment_details($order, $order_data, $allow_retry);
-            $order = wc_get_order($order->get_id()); // refresh order if changed. LP 2026-05-13
-            $order_status = $order->get_status();
-
-            $this->log(sprintf(__("For order %2\$d order status at %1\$s is %3\$s", 'woo-vipps'), $this->get_payment_method_name(), $order->get_id(), $order_status), 'debug');
-        } catch (Exception $e) {
-            $this->log(sprintf(__("Error getting order status at %1\$s for order %2\$d", 'woo-vipps'), $this->get_payment_method_name(), $order->get_id()), 'error'); 
-            $this->log($e->getMessage() . "\n" . $order->get_id(), 'error');
-        }
-        return $order_status;
+        return VippsPaymentLifecycle::check_status_of_pending_order($this, $order, $allow_retry);
     }
 
     // This will probably be run in activate, but if the plugin is updated in other ways, will also be run on after_setup_theme. IOK 2020-04-01
@@ -3911,7 +3859,7 @@ else:
 
         $gw = $this->gateway();
         $this->log("Checking order status on Vipps for order id: " . $order->get_id(), 'info');
-        $newstatus = $gw->poll_and_check_order_status($order);
+        $newstatus = $gw->poll_and_check_order_status($order, true);
     }
 
     // In some situations we have to empty the cart when the user goes to Vipps, so
@@ -5156,7 +5104,7 @@ else:
         // Do a single poll here to check and set the order status at Woo using the order status at Vipps IOK 2026-09-29
         if ($do_poll && $status == 'pending') {
             // We will do *one* poll before waiting for the callback (for a while, at least.) IOK 2026-09-29
-            $newstatus = $gw->poll_and_check_order_status($order);
+            $newstatus = $gw->poll_and_check_order_status($order, true);
             $this->log(sprintf(__("In order return: Order status of %1\$d is %2\$s", 'woo-vipps'), $orderid, $newstatus), 'info');
             if ($status != $newstatus) {
                 $status = $newstatus;
@@ -5492,16 +5440,8 @@ else:
     }
 
 
-    // Whether the order is possible to restart with a retry session at VMP. LP 2026-03-18
     public static function order_is_vipps_retryable($order_id) {
-        $order = wc_get_order($order_id);
-        if (!$order) return false;
-        $api = $order->get_meta('_vipps_api');
-        $nonexpress_epayment = 'epayment' === $api && !$order->get_meta('_vipps_express_checkout');
-        $shipping_set = $order->get_meta('_vipps_shipping_set');
-
-        // Express or unfinalized Checkout orders do not have shipping available, so we cant retry these in particular. LP 2026-03-18
-        return $nonexpress_epayment || $shipping_set;
+        return VippsPaymentLifecycle::order_is_vipps_retryable($order_id);
     }
 
     /** Returns the plugin's rest api namespace including the version.

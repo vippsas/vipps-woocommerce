@@ -13,7 +13,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "X-Generator: Loco https://localise.biz/\n"
 
-#: payment/WC_Gateway_Vipps.class.php:2551
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:393
 msgid " - order does not need processing"
 msgstr " - beställningen behöver inte behandlas"
 
@@ -39,18 +39,18 @@ msgstr "\"Fortsätt handla\" länk"
 msgid "%1$s"
 msgstr "%1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:3484
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:441
 #, php-format
 msgid "%1$s callback for unknown order"
 msgstr "%1$s callback för okänd beställning"
 
 #. translators: payment method name
-#: payment/WC_Gateway_Vipps.class.php:3609
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:574
 #, php-format
 msgid "%1$s callback processed"
 msgstr "%1$s återanrop behandlad"
 
-#: payment/WC_Gateway_Vipps.class.php:3480
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:437
 #, php-format
 msgid "%1$s callback with wrong merchantSerialNumber - might be forged"
 msgstr "%1$s callback med fel merchantSerialNumber - kan vara förfalskad"
@@ -172,7 +172,7 @@ msgid "%1$s Payment captured:"
 msgstr "%1$s Betalning genomförd:"
 
 #: payment/VippsCheckout.class.php:572
-#: payment/WC_Gateway_Vipps.class.php:2019
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:128
 #, php-format
 msgid "%1$s payment initiated"
 msgstr "%1$s betalning initierad"
@@ -182,12 +182,13 @@ msgstr "%1$s betalning initierad"
 msgid "%1$s Payment Refunded:"
 msgstr "%1$s Betalning återbetalad:"
 
-#: payment/WC_Gateway_Vipps.class.php:1929
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:155
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:214
 #, php-format
 msgid "%1$s payment restarted"
 msgstr "%1$s betalning omstartad"
 
-#: payment/WC_Gateway_Vipps.class.php:2468
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:307
 #, php-format
 msgid "%1$s poll: Handling order: "
 msgstr "%1$s omröstning: Hanterar order: "
@@ -610,7 +611,7 @@ msgstr "Genomför automatiskt betalningar gjorda med MobilePay"
 msgid "Automatically delete cancelled %s orders that contain no customer or order information. Make sure to test if other plugins needs these orders intact."
 msgstr "Radera automatiskt avbrutna %s-order som saknar kund- eller orderuppgifter. Kontrollera först om andra tillägg behöver att dessa order finns kvar."
 
-#: payment/WC_Gateway_Vipps.class.php:2020
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:129
 #, php-format
 msgid "Awaiting %1$s payment confirmation"
 msgstr "Väntar på %1$s betalningsbekräftelse"
@@ -620,8 +621,8 @@ msgstr "Väntar på %1$s betalningsbekräftelse"
 msgid "Badges"
 msgstr "Märken"
 
-#: payment/WC_Gateway_Vipps.class.php:2998
-#: payment/WC_Gateway_Vipps.class.php:3463
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:789
+#: payment/WC_Gateway_Vipps.class.php:2509
 #, php-format
 msgid "Bank Transfer/ %1$s"
 msgstr "Banköverföring/ %1$s"
@@ -749,30 +750,30 @@ msgid "Calculate costs in the Checkout window"
 msgstr "Beräkna kostnader i checkout-fönstret"
 
 #. translators: order id, scheduled time
-#: payment/WC_Gateway_Vipps.class.php:3536
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:494
 #, php-format
 msgid "Callback action scheduled at %2$s for order %1$s"
 msgstr "Återanrops handling schemalagd till %2$s för beställning %1$s"
 
-#: payment/Vipps.class.php:3770
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:623
 #, php-format
 msgid "Callback from %1$s delayed or never happened; order status checked by periodic job"
 msgstr "Återkoppling från %1$s försenad eller inträffade aldrig; orderstatus kontrollerad av periodiskt jobb"
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3568
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:535
 #, php-format
 msgid "Callback process action aborted since %1$s is not pending."
 msgstr "Behandlingen av callback avbröts eftersom %1$s inte väntar på behandling."
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3558
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:516
 #, php-format
 msgid "Callback process action failed, could not find order %1$s"
 msgstr "Återanrop-åtgärd misslyckades, kunde inte hitta beställning %1$s"
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3553
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:511
 #, php-format
 msgid "Callback process action running for order %1$s."
 msgstr "Återanrop-åtgärd körs för beställning %1$s."
@@ -782,7 +783,7 @@ msgid "Callback was:"
 msgstr "Callback var:"
 
 #. translators: company name
-#: payment/WC_Gateway_Vipps.class.php:3705
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:760
 #, php-format
 msgid "Callback: Payment cancelled at %1$s."
 msgstr "Återanrop: Betalning avbruten vid %1$s."
@@ -882,12 +883,12 @@ msgstr "Kan inte återbetala genom %1$s - betalningen har inte genomförts ännu
 msgid "Cannot refund through %1$s - the refund amount is too large."
 msgstr "Kan inte återbetala genom %1$s - återbetalningsbeloppet är för stort."
 
-#: payment/WC_Gateway_Vipps.class.php:1945
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:230
 #, php-format
 msgid "Cannot restart order at %1$s"
 msgstr "Kan inte starta om beställning vid %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:1988
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:161
 msgid "Cannot restart order with same order ID: Must cancel"
 msgstr "Kan inte starta om beställning med samma beställnings-ID: Måste avbrytas"
 
@@ -1358,12 +1359,12 @@ msgstr "Kunde inte hämta %1$s orderstatus - den har inget %1$s Order Id. Måste
 msgid "Could not get %1$s order status for order id:"
 msgstr "Kunde inte hämta %1$s orderstatus för order-id:"
 
-#: payment/WC_Gateway_Vipps.class.php:1869
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:32
 #, php-format
 msgid "Could not get access token when initiating %1$s payment for order id:"
 msgstr "Kunde inte hämta access token när %1$s betalning initierades för order-id:"
 
-#: payment/WC_Gateway_Vipps.class.php:2532
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:374
 #, php-format
 msgid "Could not get address info for order from %1$s"
 msgstr "Kunde inte hämta adressinformation för order från %1$s"
@@ -1424,8 +1425,9 @@ msgstr "Kunde inte hämta webhooks för Merchant Serial Number %1$s: "
 msgid "Could not initialize webhooks for this site: %1$s"
 msgstr "Kunde inte initiera webhooks för denna webbplats: %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:1978
-#: payment/WC_Gateway_Vipps.class.php:1991
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:144
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:162
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:166
 #, php-format
 msgid "Could not initiate %1$s payment"
 msgstr "Kunde inte initiera %1$s betalning"
@@ -1553,8 +1555,8 @@ msgstr "Skapad den"
 msgid "Created for this site"
 msgstr "Skapad för denna webbplats"
 
-#: payment/WC_Gateway_Vipps.class.php:2993
-#: payment/WC_Gateway_Vipps.class.php:3458
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:784
+#: payment/WC_Gateway_Vipps.class.php:2504
 #, php-format
 msgid "Credit Card / %1$s"
 msgstr "Kreditkort / %1$s"
@@ -1761,7 +1763,7 @@ msgstr "Ladda ner som PNG"
 msgid "Download as SVG"
 msgstr "Ladda ner som SVG"
 
-#: payment/WC_Gateway_Vipps.class.php:1987
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:160
 #, php-format
 msgid "Duplicate Order ID! Please report this to support@wp-hosting.no together with as much info about the order as possible. Express: %1$s Status: %2$s User agent: %3$s"
 msgstr "Duplicerat order-ID! Vänligen rapportera detta till support@wp-hosting.no tillsammans med så mycket information om ordern som möjligt. Express: %1$s Status: %2$s Användaragent: %3$s"
@@ -1887,7 +1889,7 @@ msgstr "Fel vid hämtning av kunddata i %1$s fraktuppgifter callback: %2$s"
 msgid "Error getting list of QR codes from %1$s: %2$s"
 msgstr "Fel vid hämtning av lista över QR-koder från %1$s: %2$s"
 
-#: payment/Vipps.class.php:3788
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:641
 #, php-format
 msgid "Error getting order status at %1$s for order %2$d"
 msgstr "Fel vid hämtning av orderstatus på %1$s för beställning %2$d"
@@ -1907,7 +1909,7 @@ msgstr "Fel vid hämtning av betalningsuppgifter innan genomföring: "
 msgid "Error getting payment details before doing refund: "
 msgstr "Fel vid hämtning av betalningsuppgifter innan återbetalning: "
 
-#: payment/WC_Gateway_Vipps.class.php:2504
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:346
 #, php-format
 msgid "Error getting payment details from %1$s for order_id:"
 msgstr "Fel vid hämtning av betalningsuppgifter från %1$s för order_id:"
@@ -2017,7 +2019,7 @@ msgid "Failed to finish checking the status of all orders. Please try again."
 msgstr "Det gick inte att slutföra kontrollen av statusen för alla beställningar. Försök igen."
 
 #. translators: order id
-#: payment/WC_Gateway_Vipps.class.php:3540
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:498
 #, php-format
 msgid "Failed to schedule callback process action for order %1$s, check the php error log"
 msgstr "Misslyckades med att schemalägga återanrop handlings åtgärd för beställning %1$s, kontrollera php felloggen"
@@ -2097,7 +2099,7 @@ msgstr "Om du behöver hjälp kan du kontakta <a href=\"mailto:%1$s\">%1$s</a> o
 msgid "For msn %s we have a webhook %s %s which is pointed the wrong way (%s) for this website"
 msgstr "För msn %s har vi en webhook %s %s, som pekar åt fel håll (%s) för denna webbplats"
 
-#: payment/Vipps.class.php:3786
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:639
 #, php-format
 msgid "For order %2$d order status at %1$s is %3$s"
 msgstr "För beställning %2$d är beställningsstatus på %1$s %3$s"
@@ -2472,13 +2474,13 @@ msgid "Merchant Serial Number (MSN)"
 msgstr "Merchant Serial Number (MSN)"
 
 #. translators: payment method name, message
-#: payment/WC_Gateway_Vipps.class.php:3500
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:457
 #, php-format
 msgid "Message from %1$s: %2$s"
 msgstr "Meddelande från %1$s: %2$s"
 
 #. translators: payment method name, order id
-#: payment/WC_Gateway_Vipps.class.php:3498
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:455
 #, php-format
 msgid "Message in callback from %1$s for order %2$s: "
 msgstr "Meddelande i återanrop från %1$s för beställning %2$s: "
@@ -2573,7 +2575,7 @@ msgstr "Nästa steg"
 msgid "No"
 msgstr "Nej"
 
-#: payment/WC_Gateway_Vipps.class.php:2536
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:378
 #, php-format
 msgid "No address information for order %2$d, but there still might be an active %1$s session for it, so do not cancel it."
 msgstr "Ingen adressinformation för beställning %2$d, men det kan fortfarande finnas en aktiv %1$s-session för den, så avbryt den inte."
@@ -2608,7 +2610,7 @@ msgstr "Ingen respons från Vipps/MobilePay"
 msgid "No session choosing other gateway from Vipps Checkout"
 msgstr "Ingen session som väljer annan gateway från Vipps Checkout"
 
-#: payment/WC_Gateway_Vipps.class.php:2527
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:369
 #, php-format
 msgid "No shipping details from %1$s for express checkout for order id:"
 msgstr "Ingen fraktinformation från %1$s för express checkout för beställnings-ID:"
@@ -2743,7 +2745,7 @@ msgid "Order"
 msgstr "Beställning"
 
 #. translators: order id.
-#: payment/WC_Gateway_Vipps.class.php:1944
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:229
 #, php-format
 msgid "Order %1$d session could not be restored, and payment retry is disabled. Cancelling the order!"
 msgstr "Order %1$d session kunde inte återställas, och upprepning av betalning är deaktiverat. Annullerar beställningen!"
@@ -2753,7 +2755,7 @@ msgstr "Order %1$d session kunde inte återställas, och upprepning av betalning
 msgid "Order %1$s: %2$s is cancelled to free up the reservation in the customers bank account."
 msgstr "Beställning %1$s: %2$s är avbruten för att frigöra reservationen i kundens bankkonto."
 
-#: payment/WC_Gateway_Vipps.class.php:2531
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:373
 #, php-format
 msgid "Order %2$d has no address info and any %1$s session is dead - have to cancel."
 msgstr "Beställning %2$d har ingen adressinformation och %1$s sessionen är död - måste avbrytas."
@@ -2764,7 +2766,7 @@ msgid "Order %2$d is 'pending' but its %1$s order status is '%3$s'  - this means
 msgstr "Order %2$d är 'väntande' men dess %1$s orderstatus är '%3$s'  - detta betyder att beställningen felaktigt har ställts in på 'väntande' efter slutförande eller annullering. Kommer inte att bearbetas ytterligare, vänligen kontrollera status för beställningen på %1$s och ställ in korrekt status i WooCommerce"
 
 #. translators: number of attempts, order id.
-#: payment/WC_Gateway_Vipps.class.php:1938
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:223
 #, php-format
 msgid "Order %2$d session could not be restored, creating a new retry session (retry #%1$d)."
 msgstr "Order %2$d session kunde inte återställas, skapar en ny försökssession (försök #%1$d)."
@@ -2774,7 +2776,7 @@ msgstr "Order %2$d session kunde inte återställas, skapar en ny försökssessi
 msgid "Order %2$d: It is not possible to create a manual refund for a %1$s order before it has been captured - doing so makes it impossible to track how much to capture and how much to release. If you create the refund through %1$s, a note will be made internally so that the amount to be refunded will *not* be captured - please do this instead if possible. Otherwise, capture the order then refund either manually or through %1$s"
 msgstr "Order %2$d: Det är inte möjligt att skapa en manuell återbetalning för en %1$s order innan den har genomförts - att göra det kommer göra det omöjligt att spåra hur mycket som ska genomföras och hur mycket som ska släppas. Om du skapar återbetalningen genom %1$s, kommer det antecknas internt så att mängden som ska återbetalas *inte* blir genomförd - vänligen gör detta istället om det är möjligt. Annars genomför du ordern och återbetalar sedan antingen manuellt eller genom %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:2448
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:286
 #, php-format
 msgid "Order %d is locked when checking order status at %s - the return url or template_redirect may be called repeatedly. This is likely an error"
 msgstr "Order %d är låst när orderstatus kontrolleras på %s. Retur-URL:en eller template_redirect kan ha anropats upprepade gånger. Det är troligen ett fel."
@@ -2806,7 +2808,7 @@ msgid "Order failed"
 msgstr "Beställning misslyckades"
 
 #. translators: company name
-#: payment/WC_Gateway_Vipps.class.php:2570
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:412
 #, php-format
 msgid "Order failed or rejected at %1$s."
 msgstr "Order misslyckades eller avvisades på %1$s"
@@ -2989,7 +2991,7 @@ msgid "Payment authorized at %1$s"
 msgstr "Betalning auktoriserad på %1$s"
 
 #. translators: company name
-#: payment/Vipps.class.php:3778
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:631
 #, php-format
 msgid "Payment cancelled at %1$s."
 msgstr "Betalning avbruten vid %1$s."
@@ -2998,8 +3000,8 @@ msgstr "Betalning avbruten vid %1$s."
 msgid "Payment captured"
 msgstr "Betalning genomförd"
 
-#: payment/WC_Gateway_Vipps.class.php:2550
-#: payment/WC_Gateway_Vipps.class.php:3687
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:392
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:742
 #, php-format
 msgid "Payment captured directly at %1$s"
 msgstr "Betalning genomförd direkt på %1$s"
@@ -3143,8 +3145,8 @@ msgstr "Primär"
 msgid "Problem modifying Checkout session: "
 msgstr "Problem med att ändra Checkout-session: "
 
-#: payment/WC_Gateway_Vipps.class.php:3671
-#: payment/WC_Gateway_Vipps.class.php:3675
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:704
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:708
 #, php-format
 msgid "Process callback action failed to finalize shipping through http rest endpoint for order %1$s: %2$s"
 msgstr "Återanrop handling misslyckades med att slutföra frakten genom http rest ändpunkt för beställning %1$s: %2$s"
@@ -3322,7 +3324,7 @@ msgid "Require terms and conditions confirmation"
 msgstr "Kräv bekräftelse av villkor"
 
 #. translators: company name, order id
-#: payment/WC_Gateway_Vipps.class.php:1924
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:196
 #, php-format
 msgid "Retry-branch: error getting payment details from %1$s for order id %2$s:"
 msgstr "Försök igen-gren: fel vid hämtning av betalningsinformation från %1$s för order id %2$s:"
@@ -3415,7 +3417,7 @@ msgstr "Sessionen avslutades utan betalning"
 msgid "Set featured image"
 msgstr "Fastställ utvald bild"
 
-#: payment/WC_Gateway_Vipps.class.php:1971
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:84
 msgid "Setting order status to pending to start payment"
 msgstr "Ställer in orderstatus till väntande för att påbörja betalning"
 
@@ -3867,7 +3869,7 @@ msgstr "Detta kontrollerar beskrivningen som användaren ser i checkout. {brand}
 msgid "This option will make sure order statuses always transition to \"completed\" when the renewal charge is completed in Vipps/MobilePay."
 msgstr "Detta alternativ kommer att se till att orderstatus alltid övergår till \"fullförd\" när förnyelseavgiften är klar i Vipps/MobilePay."
 
-#: payment/WC_Gateway_Vipps.class.php:1901
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:64
 #, php-format
 msgid "This order cannot be paid with %1$s - please try another payment method or try again later"
 msgstr "Denna beställning kan inte betalas med %1$s - vänligen försök med en annan betalningsmetod eller försök igen senare."
@@ -4040,7 +4042,7 @@ msgstr "Försöker återbetala betalning på %1$s-betalning som inte genomförts
 msgid "Trying to refund payment on order not made by %1$s:"
 msgstr "Försöker återbetala betalning på beställning som inte gjorts av %1$s:"
 
-#: payment/WC_Gateway_Vipps.class.php:1900
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:63
 #, php-format
 msgid "Trying to start order %1$s with status %2$s - only 'pending' and 'failed' are allowed, so this will fail"
 msgstr "Försöker starta beställning %1$s med status %2$s - endast ”pending” och ”failed” är tillåtna, så detta kommer att misslyckas"
@@ -4059,13 +4061,14 @@ msgstr "Aktivera detta för att stödja WooCommerce Order Attribution API för %
 msgid "Type"
 msgstr "Typ"
 
-#: payment/WC_Gateway_Vipps.class.php:1870
-#: payment/WC_Gateway_Vipps.class.php:1992
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:33
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:163
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:167
 #, php-format
 msgid "Unfortunately, the %1$s payment method is currently unavailable. Please choose another method."
 msgstr "Tyvärr är %1$s betalningsmetod för närvarande inte tillgänglig. Vänligen välj en annan metod."
 
-#: payment/WC_Gateway_Vipps.class.php:1979
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:145
 #, php-format
 msgid "Unfortunately, the %1$s payment method is temporarily unavailable. Please wait or choose another method."
 msgstr "Tyvärr är %1$s betalningsmetod tillfälligt inte tillgänglig. Vänligen vänta eller välj en annan metod."
@@ -4105,8 +4108,8 @@ msgstr "Okänd frakt: vänligen kontrollera fraktuppgifterna på %1$s"
 
 #. translators: order status name. Cancelled is woocommerce status name
 #. translators: %1 = order status parameter. 'cancelled' is woocommerce order status name
-#: payment/WC_Gateway_Vipps.class.php:2565
-#: payment/WC_Gateway_Vipps.class.php:3700
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:407
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:755
 #, php-format
 msgid "Unsupported status for payment failure of '%1$s', falling back to cancelled."
 msgstr "Status '%1$s', stöttas inte vid misslyckad betalning, faller tillbaka till avbruten."
@@ -4449,7 +4452,7 @@ msgstr "Med Checkout får du också tillgång till fraktadresser, fraktval och a
 msgid "WP Hosting, Everyday AS"
 msgstr "WP Hosting, Everyday AS"
 
-#: payment/WC_Gateway_Vipps.class.php:3489
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:446
 #, php-format
 msgid "Wrong %1$s Orderid - possibly an attempt to fake a callback "
 msgstr "Fel %1$s Orderid - möjligtvis ett försök att förfalska en callback "
@@ -4538,7 +4541,7 @@ msgstr "Du har osparade ändringar."
 msgid "You need a newer version of WooCommerce to use %1$s!"
 msgstr "Du behöver en nyare version av WooCommerce för att använda %1$s!"
 
-#: payment/WC_Gateway_Vipps.class.php:1891
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:54
 #, php-format
 msgid "You need to enter your phone number to pay with %1$s"
 msgstr "Du behöver ange ditt telefonnummer för att betala med %1$s"

@@ -1,0 +1,168 @@
+<?php
+
+// Exercise the public entry points with local order, provider and REST fixtures. CDX 2026-12-14
+if (PHP_SAPI !== 'cli') exit;
+define('ABSPATH', dirname(__DIR__) . '/');
+class WC_Payment_Gateway {}
+require ABSPATH . 'shared/shared.php';
+require ABSPATH . 'payment/Vipps.class.php';
+require ABSPATH . 'payment/WC_Gateway_Vipps.class.php';
+
+class WC_Order {
+    public $status = 'pending';
+    public $meta = ['_vipps_status' => 'INITIATE', '_vipps_api' => 'epayment'];
+    public $completions = 0;
+
+    public function __construct(public int $id, public string $method = 'vipps') {
+        $this->meta['_vipps_orderid'] = "ref-$id";
+        $this->meta['_vipps_init_timestamp'] = time() - 600;
+        $GLOBALS['orders'][$id] = $this;
+    }
+
+    public function get_id() { return $this->id; }
+    public function get_status() { return $this->status; }
+    public function get_meta($name) { return $this->meta[$name] ?? ''; }
+    public function update_meta_data($name, $value) { $this->meta[$name] = $value; }
+    public function delete_meta_data($name) { unset($this->meta[$name]); }
+    public function update_status($status, $note) { $this->status = $status; }
+    public function save() {}
+    public function save_meta_data() {}
+    public function add_order_note($note) {}
+    public function payment_complete() {
+        if ($this->get_meta('_vipps_express_checkout')) {
+            expect($this->get_meta('_vipps_shipping_set'), true, 'shipping before completion');
+        }
+        $this->completions++;
+        $this->status = 'processing';
+    }
+}
+
+function expect($actual, $expected, $label) {
+    if ($actual !== $expected) throw new RuntimeException($label . ' got ' . var_export($actual, true));
+}
+function __($message, $domain) { return $message; }
+function wc_get_order($id) { return $GLOBALS['orders'][$id]; }
+function wc_get_orders($args) {
+    expect($args['status'], 'pending', 'scan status');
+    expect($args['limit'], -1, 'scan limit');
+    return array_filter($GLOBALS['orders'], fn($o) => $o->method === $args['payment_method'] && $o->status === 'pending');
+}
+function clean_post_cache($id) {}
+function do_action($hook, ...$args) { $GLOBALS['actions'][$hook][] = $args; }
+function apply_filters($hook, $value, ...$args) {
+    if ($hook === 'woo_vipps_cancel_failed_orders') $GLOBALS['failures'][] = $args[1];
+    return $value;
+}
+function get_rest_url($site, $route, $scheme) { return $route; }
+function is_wp_error($response) { return false; }
+function wp_remote_post($url, $args) {
+    expect($url, Vipps::get_rest_url('v1', '/order-set-shipping'), 'shipping route');
+    $order = clone wc_get_order($args['body']['order_id']);
+    expect($order->get_meta('_vipps_attempt_finalized'), '', 'background still awaiting shipping');
+    if ($GLOBALS['shipping_succeeds']) $order->meta['_vipps_shipping_set'] = true;
+    $GLOBALS['orders'][$order->id] = $order;
+    return ['response' => ['code' => 504], 'body' => 'timeout'];
+}
+
+function details($id, $state) {
+    return ['reference' => "ref-$id", 'status' => $state, 'state' => $state,
+        'shippingDetails' => ['city' => 'Oslo'], 'userDetails' => [],
+        'paymentDetails' => ['state' => $state, 'paymentMethod' => 'WALLET',
+            'amount' => ['currency' => 'NOK', 'value' => 12000], 'aggregate' => []]];
+}
+
+class ReconciliationGateway extends WC_Gateway_Vipps {
+    public $states = [];
+    public $polls = [];
+    public static $locked = false;
+    public function __construct() {}
+    public function get_payment_method_name() { return 'Vipps'; }
+    public function log($what, $type = 'info') {}
+    public function get_option($key, $empty_value = null) { return 'failed'; }
+    public static function lockOrder($order, $seconds = 30, $wait_for_milliseconds = 0) {
+        if (self::$locked) return false;
+        return self::$locked = true;
+    }
+    public static function unlockOrder($lock) { self::$locked = false; }
+    public function get_payment_details($order) {
+        $this->polls[] = $order->id;
+        $state = $this->states[$order->id];
+        if ($state instanceof Exception) throw $state;
+        return details($order->id, $state);
+    }
+    public function reset_erroneous_payment_method($order) {}
+    public function payment_complete($order, $transactionid = '') { $order->payment_complete(); }
+    public function set_order_shipping_details($order, $shipping, $user, $billing=false, $alldata=null, $assigncustomer=true) {
+        expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, 'return marks attempt before shipping');
+        $order->meta['_vipps_shipping_set'] = true;
+    }
+}
+
+class ReconciliationVipps extends Vipps {
+    public function __construct() {}
+    public function gateway() { return $GLOBALS['gateway']; }
+    public function get_payment_method_name() { return 'Vipps'; }
+    public function log($what, $type = 'info') {}
+}
+
+$Vipps = new ReconciliationVipps();
+$gateway = new ReconciliationGateway();
+$order = new WC_Order(1);
+foreach (['CREATED', new Exception('temporary')] as $state) {
+    $gateway->states[1] = $state;
+    expect($gateway->poll_and_check_order_status($order), 'pending', 'wait on return');
+    expect($order->get_meta('_vipps_attempt_finalized'), '', 'waiting leaves attempt open');
+    expect($gateway::$locked, false, 'unlock on early return');
+}
+$order->meta['_vipps_express_checkout'] = true;
+$gateway->states[1] = 'AUTHORIZED';
+expect($gateway->poll_and_check_order_status($order), 'processing', 'Express return');
+expect($actions['woo_vipps_express_checkout_get_order_status'][0], [details(1, 'AUTHORIZED')], 'Express hook');
+$order->meta['_vipps_callback_data'] = ['orderId' => 'ref-1'];
+$gateway->action_process_callback(1, false, true, 'ref-1');
+expect($order->completions, 1, 'late callback after return');
+expect($order->get_meta('_vipps_callback_data'), '', 'late callback cleanup');
+
+$order = new WC_Order(2);
+$gateway->states[2] = 'TERMINATED';
+expect($gateway->poll_and_check_order_status($order), 'failed', 'retryable failure on return');
+$order = new WC_Order(3);
+$order->meta['_vipps_callback_data'] = ['orderId' => 'ref-3', 'reference' => 'ref-3',
+    'name' => 'TERMINATED', 'amount' => ['value' => 12000, 'currency' => 'NOK']];
+$gateway->action_process_callback(3, false, true, 'ref-3');
+expect($order->status, 'failed', 'retryable failure by webhook');
+expect($failures, ['cancelled', 'cancelled'], 'return and callback pass the same interpreted status');
+expect($order->get_meta('_vipps_status'), 'TERMINATED', 'callback retains provider status');
+
+$order = new WC_Order(4);
+$order->meta['_vipps_express_checkout'] = true;
+$order->meta['_vipps_callback_data'] = ['orderId' => 'ref-4', 'reference' => 'ref-4',
+    'sessionState' => 'PaymentSuccessful', 'paymentMethod' => 'Wallet',
+    'paymentDetails' => details(4, 'AUTHORIZED')['paymentDetails']];
+$shipping_succeeds = false;
+$gateway->action_process_callback(4, true, false, 'ref-4');
+$order = wc_get_order(4);
+expect($order->status, 'pending', 'missing background shipping');
+expect($order->get_meta('_vipps_attempt_finalized'), '', 'eligible for recovery');
+expect(isset($order->meta['_vipps_callback_data']), true, 'retain failed payload');
+$shipping_succeeds = true;
+$gateway->action_process_callback(4, true, false, 'ref-4');
+expect(wc_get_order(4)->completions, 1, 'shipping persisted despite timeout');
+
+$order = new WC_Order(5);
+$order->meta['_vipps_attempt_finalized'] = time();
+$order = new WC_Order(6);
+$order->meta['_vipps_init_timestamp'] = time();
+$order = new WC_Order(7);
+$order->meta['_vipps_orderid'] = '';
+new WC_Order(8);
+new WC_Order(9, 'vipps_card');
+$gateway->polls = [];
+$gateway->states = [8 => 'AUTHORIZED', 9 => 'EXPIRED'];
+$Vipps->cron_check_for_missing_callbacks();
+expect($gateway->polls, [8, 9], 'scan skips ineligible orders and continues');
+expect(wc_get_order(8)->completions, 1, 'missing callback recovery');
+expect(wc_get_order(9)->status, 'cancelled', 'scan disables retry');
+expect($failures, ['cancelled', 'cancelled', 'cancelled'], 'periodic failure filter also receives interpreted status');
+expect(wc_get_order(9)->get_meta('_vipps_status'), 'EXPIRED', 'scan retains provider status');
+echo "Return, delayed processing and periodic recovery checks passed.\n";
