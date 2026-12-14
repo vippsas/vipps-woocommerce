@@ -2,11 +2,11 @@
 
 ## Before
 
-`woo-vipps-compatibility.php` registered workarounds for third-party themes and plugins and loaded the old Kustom/Klarna adapter. Some related decisions still live in the payment classes, including a `KCO` check when choosing the default payment method. [Current loader](../payment/compatibility/VippsCompatibility.class.php) · [Kustom/Klarna adapter](../payment/compatibility/VippsKCSupport.class.php)
+`woo-vipps-compatibility.php` registered workarounds for third-party themes and plugins and loaded the old Kustom/Klarna adapter. Some related decisions still live in the payment classes, including a `KCO` check when choosing the default payment method. [Current loader](../../payment/compatibility/VippsCompatibility.class.php) · [Kustom/Klarna adapter](../../payment/compatibility/VippsKCSupport.class.php)
 
 ## After
 
-`payment/compatibility/` owns third-party adapters and workaround registration. The [module README](../payment/compatibility/README.md) maps each integration to its activation conditions and hooks. Move scattered third-party checks as their purpose and dependencies become clear.
+`payment/compatibility/` owns third-party adapters and workaround registration. The [module README](../../payment/compatibility/README.md) maps each integration to its activation conditions and hooks. Move scattered third-party checks as their purpose and dependencies become clear.
 
 The native Kustom payment window is the transition point for reviewing removal of the old adapter. Inventory the loader, iframe hooks, and default gateway behavior independently. Coordinate the separate retirement notice with the [admin banners job](admin-banners.md).
 

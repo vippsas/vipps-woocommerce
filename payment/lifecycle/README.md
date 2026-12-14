@@ -26,7 +26,7 @@ Classic checkout, pay-for-order, the [Store API bridge](../checkout/VippsStoreAp
 3. Otherwise `woo_vipps_enable_payment_retry` receives the proposed decision, order, interpreted status and next retry count. An unknown lookup result defaults to no retry, which currently cancels the order. A permitted retry increments `_vipps_retry_count`.
 4. A new start saves the Woo session cookie on the order only for Express with shipping still unfinished, then requests payment. Success stores the URL, timestamp, callback and return token hashes, sets `_vipps_status` to `INITIATE`, clears the recovery token and finalization marker, then runs `woo_vipps_before_redirect_to_vipps`. Reuse and recovery return earlier.
 
-A duplicate reference has a separate [409 fallback](VippsPaymentLifecycle.class.php#L147). See the [initiation baseline](../../refactor-jobs/payment-initiation-baseline.md) for the unresolved timeout and retry cases. The order does not yet record its originating [merchant serial number](../../refactor-jobs/payment-attempt-msn.md).
+A duplicate reference has a separate [409 fallback](VippsPaymentLifecycle.class.php#L147). See the [initiation baseline](../../refactor/refactor-jobs/payment-initiation-baseline.md) for the unresolved timeout and retry cases. The order does not yet record its originating [merchant serial number](../../refactor/refactor-jobs/payment-attempt-msn.md).
 
 ### Shipping session and browser return
 
@@ -127,4 +127,4 @@ Run from the repository root with PHP 8. Each script is independent and uses loc
 - `php tests/payment-reconciliation.php` covers pending and failed polls, Express return and periodic recovery after interrupted shipping, late callbacks, consistent failure filter arguments, hosted Checkout shipping timeouts and periodic wallet and card recovery.
 - `php tests/payment-shipping.php` exercises the shipping writer and REST endpoint with simulated contention, recursive hooks, interrupted item and order processing, customer reload and address-only shipping.
 
-These checks simulate provider, Woo and scheduler behavior. Use the [integration checklist](../../refactor-jobs/payment-lifecycle.md#verify) for actual sessions, shipping, notifications and timing.
+These checks simulate provider, Woo and scheduler behavior. Use the [integration checklist](../../refactor/refactor-jobs/payment-lifecycle.md#verify) for actual sessions, shipping, notifications and timing.

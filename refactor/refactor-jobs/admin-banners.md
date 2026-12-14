@@ -2,11 +2,11 @@
 
 ## Before
 
-`Vipps` loaded the root-level banner class during admin initialization. The class renders Login with Vipps and Kustom transition notices, and an AJAX handler stores dismissals. The general admin script sends the dismissal request. [Banner class](../payment/admin/banners/VippsDismissibleAdminBanners.class.php) · [Admin dismissal script](../payment/admin/js/admin.js#L387)
+`Vipps` loaded the root-level banner class during admin initialization. The class renders Login with Vipps and Kustom transition notices, and an AJAX handler stores dismissals. The general admin script sends the dismissal request. [Banner class](../../payment/admin/banners/VippsDismissibleAdminBanners.class.php) · [Admin dismissal script](../../payment/admin/js/admin.js#L387)
 
 ## After
 
-See the [module README](../payment/admin/banners/README.md) for the current entry points and dependencies.
+See the [module README](../../payment/admin/banners/README.md) for the current entry points and dependencies.
 
 `payment/admin/banners/` contains banner registration, rendering, and dismissal, with a short README. The first move keeps the current behavior, including the `vipps_dismiss_notice` action, dismissal keys, the `_vipps_dismissed_notices` option, and logo resolution. Place this module beside `payment/admin/settings/`.
 

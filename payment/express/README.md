@@ -26,4 +26,4 @@ Plan for one reliable restoration per request. Keep the separate REST request fo
 
 Run `php tests/express-session.php` for guest and signed-in recovery, `php tests/payment-initiation.php` for the storage conditions and `php tests/payment-shipping.php` for interruption and retry. In WooCommerce, verify a guest and a signed-in purchase with a coupon and pickup rate. Complete one by returning and one by closing the payment window. Check the chosen rate, VAT, customer and a single shipping line. Repeat with hosted Checkout where available.
 
-For the remaining partial-order and shipping code, see the [Express extraction plan](../../refactor-jobs/express.md).
+For the remaining partial-order and shipping code, see the [Express extraction plan](../../refactor/refactor-jobs/express.md).

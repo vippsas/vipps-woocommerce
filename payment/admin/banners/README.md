@@ -15,4 +15,4 @@ Both notices use `VippsBrandImages::payment_banner_logo()` from [shared branding
 
 ## Checks
 
-Check both notices and logos on a configured store with the relevant conditions. Dismiss one, reload and confirm the other is unaffected. Check an existing dismissal and the automatic Login dismissal. Review Kustom notice retirement separately from the [banner rewrite](../../../refactor-jobs/admin-banners.md).
+Check both notices and logos on a configured store with the relevant conditions. Dismiss one, reload and confirm the other is unaffected. Check an existing dismissal and the automatic Login dismissal. Review Kustom notice retirement separately from the [banner rewrite](../../../refactor/refactor-jobs/admin-banners.md).

@@ -2,7 +2,7 @@
 
 Start with the [payment initiation and retry baseline](payment-initiation-baseline.md). It records the observed CLI behavior and the remaining sandbox concurrency checks.
 
-The [lifecycle module](../payment/lifecycle/README.md) was extracted on 14 December 2026. WooCommerce integration testing of the extraction is pending.
+The [lifecycle module](../../payment/lifecycle/README.md) was extracted on 14 December 2026. WooCommerce integration testing of the extraction is pending.
 
 ## Before
 
@@ -10,25 +10,25 @@ The gateway handled starts, retries, return polling and the delayed callback wor
 
 ## After
 
-[VippsPaymentLifecycle](../payment/lifecycle/VippsPaymentLifecycle.class.php) owns attempt initiation and retry, locking, payment status interpretation, return polling, callback recording and processing, and periodic recovery. The existing gateway and façade methods delegate to it. HTTP verification, routes, the waiting page, shipping implementation and WooCommerce completion stay with their existing owners.
+[VippsPaymentLifecycle](../../payment/lifecycle/VippsPaymentLifecycle.class.php) owns attempt initiation and retry, locking, payment status interpretation, return polling, callback recording and processing, and periodic recovery. The existing gateway and façade methods delegate to it. HTTP verification, routes, the waiting page, shipping implementation and WooCommerce completion stay with their existing owners.
 
-The return poll handles status and Express shipping differently from the delayed callback worker and periodic failsafe. The [module README](../payment/lifecycle/README.md#return-polling-the-delayed-callback-worker-and-the-periodic-failsafe) compares them. See the separate jobs for [Express finalization](express-finalization.md) and [webhook-triggered polling](webhook-polling.md).
+The return poll handles status and Express shipping differently from the delayed callback worker and periodic failsafe. The [module README](../../payment/lifecycle/README.md#return-polling-the-delayed-callback-worker-and-the-periodic-failsafe) compares them. See the separate jobs for [Express finalization](express-finalization.md) and [webhook-triggered polling](webhook-polling.md).
 
 ## Why callbacks are delayed
 
 The return-page poll is the usual completion path. The queued callback covers shoppers who never return. Vipps callbacks have sometimes arrived around the same time as the shopper's return. When both paths finalized the order immediately, Express could add shipping twice and a standard order could send its confirmation email twice. Locking between those paths could make the returning shopper wait. The confirmation page, signal files, and periodic status checks remain available. The callback now queues status processing about a minute after receipt to give the return poll a head start. The short initiation lock addresses a separate problem, overlapping calls to `process_payment()`.
 
-A callback belongs to its Vipps payment attempt. Receipt checks the callback reference against the order's current reference. The delayed job carries that reference along with the WooCommerce order ID. Before applying or clearing the stored payload, the worker checks that both the order and the payload still match the job's reference. Jobs queued without a reference are ignored. The [callback regression check](../tests/payment-callback-attempt.php) covers a retry with and without a newer callback already stored. [Callback receipt and enqueue](../payment/lifecycle/VippsPaymentLifecycle.class.php#L425) · [Delayed worker](../payment/lifecycle/VippsPaymentLifecycle.class.php#L508)
+A callback belongs to its Vipps payment attempt. Receipt checks the callback reference against the order's current reference. The delayed job carries that reference along with the WooCommerce order ID. Before applying or clearing the stored payload, the worker checks that both the order and the payload still match the job's reference. Jobs queued without a reference are ignored. The [callback regression check](../../tests/payment-callback-attempt.php) covers a retry with and without a newer callback already stored. [Callback receipt and enqueue](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L425) · [Delayed worker](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L508)
 
 On 14 December 2026, Iver confirmed that the order completed after he closed the payment window without returning to the store. The retry case remains covered by the CLI regression check.
 
 ## Failure filter compatibility
 
-The callback worker and periodic failsafe now pass the interpreted status to `woo_vipps_cancel_failed_orders`, matching the return poll. Integrations that previously checked for `TERMINATED` or `EXPIRED` in the third argument should check for `cancelled` or read `_vipps_status` from the order when they need the provider value. The [retry policy](../payment/lifecycle/README.md#when-a-failed-payment-can-be-retried) is unchanged.
+The callback worker and periodic failsafe now pass the interpreted status to `woo_vipps_cancel_failed_orders`, matching the return poll. Integrations that previously checked for `TERMINATED` or `EXPIRED` in the third argument should check for `cancelled` or read `_vipps_status` from the order when they need the provider value. The [retry policy](../../payment/lifecycle/README.md#when-a-failed-payment-can-be-retried) is unchanged.
 
 ## Verify
 
-The [initiation](../tests/payment-initiation.php), [callback](../tests/payment-callback-attempt.php) and [reconciliation](../tests/payment-reconciliation.php) CLI checks passed after extraction. The reconciliation checks also passed before moving those paths. The no-return test above predates the extraction.
+The [initiation](../../tests/payment-initiation.php), [callback](../../tests/payment-callback-attempt.php) and [reconciliation](../../tests/payment-reconciliation.php) CLI checks passed after extraction. The reconciliation checks also passed before moving those paths. The no-return test above predates the extraction.
 
 For WooCommerce testing, record the order ID, reference, final status, shipping lines and confirmation count for each relevant case.
 

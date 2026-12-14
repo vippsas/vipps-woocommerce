@@ -2,7 +2,7 @@
 
 ## Before
 
-Of the 47 files in [shared images](../shared/images/README.md), the current Payment and Recurring code selects 23 across the supported branding modes. The following 24 had no active repository references in the PHP, frontend sources, or shipped scripts. The inventory includes the dynamic Recurring variants used by checkout, admin notices, and Kustom. Direct image URLs supplied by merchants or used by other plugins require a separate check.
+Of the 47 files in [shared images](../../shared/images/README.md), the current Payment and Recurring code selects 23 across the supported branding modes. The following 24 had no active repository references in the PHP, frontend sources, or shipped scripts. The inventory includes the dynamic Recurring variants used by checkout, admin notices, and Kustom. Direct image URLs supplied by merchants or used by other plugins require a separate check.
 
 | Group | Files to review |
 | --- | --- |

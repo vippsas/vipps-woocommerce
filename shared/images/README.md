@@ -15,4 +15,4 @@ Both Kustom integrations recognize the previous bundled default when it is alrea
 
 Check image rendering before and after the merge in wallet Blocks and classic checkout, Recurring, Card, and the admin settings and notices. For the merged view, check at least one blue and one orange merchant country. The [shared checkout README](../checkout/README.md) covers checkout scripts.
 
-See the [shared image cleanup job](../../refactor-jobs/shared-image-cleanup.md) for the unused artwork inventory.
+See the [shared image cleanup job](../../refactor/refactor-jobs/shared-image-cleanup.md) for the unused artwork inventory.

@@ -4,10 +4,10 @@ Deferred for discussion with Vipps MobilePay and Everyday AS after Christmas 202
 
 ## What the repository shows
 
-- Commit `a5443655` on 28 May 2020 changed Payment from AGPLv3 to MIT. [CONTRIBUTING.md](../CONTRIBUTING.md#license) records the change at version 1.4.8.
-- During the September 2024 integration, Payment's MIT text moved to [payment/LICENSE](../payment/LICENSE). The merge at `1c884d8c` brought in Recurring's AGPLv3 text at the root. By `bf2e5db1`, [LICENSE](../LICENSE) and [recurring/LICENSE](../recurring/LICENSE) contained identical copies.
-- [woo-vipps.php](../woo-vipps.php) and [readme.txt](../readme.txt) declare MIT. Recurring's [Composer manifest](../recurring/composer.json) declares AGPL-3.0-or-later and its [npm manifest](../recurring/package.json) declares ISC.
-- The [Recurring README](../recurring/README.md) names Vipps MobilePay as owner and Everyday AS as maintainer. Confirm the scope of those rights, including contributions made before and after the merge.
+- Commit `a5443655` on 28 May 2020 changed Payment from AGPLv3 to MIT. [CONTRIBUTING.md](../../CONTRIBUTING.md#license) records the change at version 1.4.8.
+- During the September 2024 integration, Payment's MIT text moved to [payment/LICENSE](../../payment/LICENSE). The merge at `1c884d8c` brought in Recurring's AGPLv3 text at the root. By `bf2e5db1`, [LICENSE](../../LICENSE) and [recurring/LICENSE](../../recurring/LICENSE) contained identical copies.
+- [woo-vipps.php](../../woo-vipps.php) and [readme.txt](../../readme.txt) declare MIT. Recurring's [Composer manifest](../../recurring/composer.json) declares AGPL-3.0-or-later and its [npm manifest](../../recurring/package.json) declares ISC.
+- The [Recurring README](../../recurring/README.md) names Vipps MobilePay as owner and Everyday AS as maintainer. Confirm the scope of those rights, including contributions made before and after the merge.
 
 ## Questions for the next meeting
 
