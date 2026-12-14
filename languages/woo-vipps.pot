@@ -2151,28 +2151,28 @@ msgstr ""
 msgid "Wrong %1$s Orderid on shipping details callback"
 msgstr ""
 
-#: payment/Vipps.class.php:3124
-#: payment/Vipps.class.php:3609
+#: payment/express/VippsExpressShipping.class.php:143
+#: payment/express/VippsExpressShipping.class.php:684
 msgid "No shipping required"
 msgstr ""
 
-#: payment/Vipps.class.php:3146
+#: payment/express/VippsExpressShipping.class.php:165
 msgid "Could not find any applicable shipping methods for %1$s - order %2$d will fail"
 msgstr ""
 
-#: payment/Vipps.class.php:3147
+#: payment/express/VippsExpressShipping.class.php:166
 msgid "Address given for %1$s was %2$s"
 msgstr ""
 
-#: payment/Vipps.class.php:3329
+#: payment/express/VippsExpressShipping.class.php:342
 msgid "Cannot use shipping method %2$s in %1$s %3$s: the shipping method isn't serializable."
 msgstr ""
 
-#: payment/Vipps.class.php:3549
+#: payment/express/VippsExpressShipping.class.php:380
 msgid "No cart, so will try to calculate shipping based on order contents for order %1$d"
 msgstr ""
 
-#: payment/Vipps.class.php:3593
+#: payment/express/VippsExpressShipping.class.php:424
 msgid "Error regenerating cart from order %1$d:  %2$s"
 msgstr ""
 
@@ -4010,11 +4010,11 @@ msgstr ""
 msgid "Order does not exist at %1$s - cancelling"
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3258
+#: payment/express/VippsExpressShipping.class.php:815
 msgid "%1$s: Could not deserialize the chosen shipping method %2$s for order %3$d"
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3259
+#: payment/express/VippsExpressShipping.class.php:816
 msgid "Serialized data was %1$s"
 msgstr ""
 

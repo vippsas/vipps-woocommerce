@@ -9,6 +9,7 @@ class WP_Error {
     public function __construct(public $code, $message, $data) {}
 }
 class Vipps {
+    public static function ExpressCheckoutName() { return 'Express'; }
     public static function CompanyName() { return 'Vipps'; }
     public static function instance() { return $GLOBALS['vipps']; }
     public function callback_restore_session($id) { $GLOBALS['restores']++; }
@@ -24,7 +25,10 @@ function __($text, $domain) { return $text; }
 function clean_post_cache($id) {}
 function wc_get_order($id) { return clone $GLOBALS['saved']; }
 function WC() { return $GLOBALS['wc']; }
-function apply_filters($name, $value, ...$args) { return $value; }
+function apply_filters($name, $value, ...$args) {
+    if ($name === 'woo_vipps_shipping_method_pickup_points') return $GLOBALS['points'];
+    return $value;
+}
 function interrupt_at($point) {
     if ($GLOBALS['interrupt'] === $point) throw new RuntimeException($point);
 }
@@ -62,7 +66,9 @@ class WC_Order {
     }
 }
 class WC_Shipping_Rate {
-    public function get_meta_data() { return ['type' => 'pickup']; }
+    private $meta = ['type' => 'pickup'];
+    public function get_meta_data() { return $this->meta; }
+    public function add_meta_data($key, $value) { $this->meta[$key] = $value; }
     public function get_method_id() { return 'pickup'; }
 }
 class WC_Order_Item_Shipping {
@@ -144,4 +150,35 @@ $gateway->set_order_shipping_details($order, [], []);
 $gateway::$locked = false;
 expect($order->get_meta('_vipps_shipping_set'), true, 'caller sees completion after customer reload');
 expect(count($items), 0, 'address-only order needs no line');
-echo "Shipping interruption, retry, overlap and address-only checks passed.\n";
+
+$items = [];
+$saved = new WC_Order();
+$pickup = ['name' => 'Ås', 'address' => 'Gate 2', 'postalCode' => '1430', 'city' => 'Ås', 'country' => 'NO'];
+$rate = new WC_Shipping_Rate();
+$points = [['name' => 'First'] + $pickup, $pickup];
+$group = ['options' => [['id' => '$pickup']]];
+list($rate, $group) = VippsExpressShipping::add_pickup_location_options([$rate, $group], null, $rate, $saved);
+expect(array_column($group['options'], 'id'), ['$pickup:1', '$pickup:2'], 'pickup choices share a rate');
+$rate->add_meta_data('carrier', "data\xff");
+$bad = new WC_Shipping_Rate();
+$bad->add_meta_data('invalid', function () {});
+list($table, $errors) = VippsExpressShipping::build_rate_table(['$pickup' => $rate, '$bad' => $bad], false);
+expect($errors, ['$bad'], 'only unserializable rate rejected');
+expect($table, ['$pickup' => base64_encode(serialize($rate)), '_meta_has_free_shipping' => false, '_is_base64' => true], 'stored format');
+$tableKey = '_vipps_express_checkout_shipping_method_table';
+VippsExpressShipping::save_rate_table($saved, $table);
+$order = wc_get_order(42);
+$gateway::$locked = true;
+$gateway->set_order_shipping_details($order, ['shippingMethodId' => '$pickup:2'], []);
+$gateway::$locked = false;
+expect($saved->get_meta('vipps_checkout_pickupPoint'), $pickup, 'selected pickup point on order');
+expect($items[0]->get_meta('pickup_location'), 'Ås', 'selected location on line');
+expect($items[0]->get_meta('carrier'), "data\xff", 'carrier metadata survives storage');
+expect($items[0]->get_meta('_vipps_pickupPoints'), '', 'other locations removed');
+expect($saved->get_meta($tableKey), '', 'consumed table cleared');
+
+$saved->meta[$tableKey] = ['$broken' => serialize(new stdClass())];
+$shipping = ['shippingMethodId' => '$broken'];
+expect(VippsExpressShipping::resolve_rate($gateway, $saved, $shipping), null, 'non-rate rejected');
+expect($saved->get_meta($tableKey), ['$broken' => serialize(new stdClass())], 'retain failed lookup for diagnosis');
+echo "Shipping interruption, retry, overlap, address-only and pickup checks passed.\n";

@@ -263,7 +263,7 @@ msgstr "%1$s: %2$s"
 msgid "%1$s: cart changed while session %2$d in progress - now cancelled"
 msgstr "%1$s: handlekurven endret seg mens %2$d pågikk - nå avbrutt"
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3258
+#: payment/express/VippsExpressShipping.class.php:815
 #, php-format
 msgid "%1$s: Could not deserialize the chosen shipping method %2$s for order %3$d"
 msgstr "%1$s : Kunne ikke de-serialisere den valgte fraktmetoden %2$s for ordre %3$d"
@@ -428,7 +428,7 @@ msgstr "Legg til denne URL-en som webhook"
 msgid "Address"
 msgstr "Addresse"
 
-#: payment/Vipps.class.php:3147
+#: payment/express/VippsExpressShipping.class.php:166
 #, php-format
 msgid "Address given for %1$s was %2$s"
 msgstr "Adressen oppgitt for %1$s var %2$s"
@@ -1334,7 +1334,7 @@ msgstr "Kunne ikke fullføre alle payment_complete-handlingene for %1$s-ordre %2
 msgid "Could not find %1$s order with id:"
 msgstr "Kunne ikke finne %1$s-ordre med id:"
 
-#: payment/Vipps.class.php:3146
+#: payment/express/VippsExpressShipping.class.php:165
 #, php-format
 msgid "Could not find any applicable shipping methods for %1$s - order %2$d will fail"
 msgstr "Fant ingen fraktmetoder for %1$s - ordren %2$d vil bli mislykket"
@@ -1926,7 +1926,7 @@ msgstr "Feil under import av usynkronisert QR-kode med id %1$s: %2$s"
 msgid "Error polling status - error message %1$s"
 msgstr "Feil under henting av status - feilmeldingen er %1$s"
 
-#: payment/Vipps.class.php:3593
+#: payment/express/VippsExpressShipping.class.php:424
 #, php-format
 msgid "Error regenerating cart from order %1$d:  %2$s"
 msgstr "Feil ved gjenoppretting av handlekurven fra ordre nr %1$d:  %2$s"
@@ -2589,7 +2589,7 @@ msgstr "Ingen addresseinfo for ordre %2$d, men det kan fortsatt være en aktiv %
 msgid "No badge"
 msgstr "Ikke noe merke"
 
-#: payment/Vipps.class.php:3549
+#: payment/express/VippsExpressShipping.class.php:380
 #, php-format
 msgid "No cart, so will try to calculate shipping based on order contents for order %1$d"
 msgstr "Ingen handlekurv, så vil prøve å beregne frakt basert på ordrens innhold for ordre nr %1$d"
@@ -2620,8 +2620,8 @@ msgstr "Ingen sesjon ved valg av annen betalingsløsning fra Vipps-kassen"
 msgid "No shipping details from %1$s for express checkout for order id:"
 msgstr "Ingen fraktinformasjon fra %1$s for hurtigkasse-kjøp med ordre-id:"
 
-#: payment/Vipps.class.php:3124
-#: payment/Vipps.class.php:3609
+#: payment/express/VippsExpressShipping.class.php:143
+#: payment/express/VippsExpressShipping.class.php:684
 msgid "No shipping required"
 msgstr "Ingen frakt nødvendig"
 
@@ -3409,7 +3409,7 @@ msgstr "Send kvittering til appen"
 msgid "Sends a receipt to the customer's %1$s app, specifying the order items, shipping etc."
 msgstr "Sender en kvittering til kundens %1$s-app med ordrelinjer, frakt og annen informasjon."
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3259
+#: payment/express/VippsExpressShipping.class.php:816
 #, php-format
 msgid "Serialized data was %1$s"
 msgstr "Serialisert data var %1$s"
@@ -5301,7 +5301,7 @@ msgstr "Kan ikke starte %s %s: hurtigkjøp av handlekurv ikke tilgjengelig"
 msgid "Capture guaranteed until: %s"
 msgstr "Belastning av betaling er garantert frem til: %s"
 
-#: payment/Vipps.class.php:3329
+#: payment/express/VippsExpressShipping.class.php:342
 msgid "Cannot use shipping method %2$s in %1$s %3$s: the shipping method isn't serializable."
 msgstr "Kan ikke bruke fraktmetode %2$s i %1$s %3$s: Fraktmetoden er ikke serialiserbar"
 

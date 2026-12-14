@@ -5,9 +5,9 @@
 [Session management](../../payment/express/README.md) moved first. The public gateway and `Vipps` methods delegate to `VippsExpress`. The special Woo session handler loads only during restoration.
 
 1. [Partial-order creation](../../payment/express/README.md#creating-a-partial-order) now lives in `VippsExpress`. The [regression test](../../tests/express-partial-order.php) passed before and after extraction for Express and hosted Checkout. Iver confirmed both callback and poll completion after the preceding session move.
-2. Put rate calculation, formatting, storage, selection and shipping line application together in `VippsExpressShipping`. Keep hosted-specific formatting in hosted Checkout. Preserve the stored rate representation across the move.
+2. [Rate storage and selection](../../payment/express/README.md#quoted-rates-and-pickup-selection) now live in `VippsExpressShipping`, including pickup options and legacy decoding. Hosted Checkout uses the same accessors for recalculation and rollback. [Calculation and Express formatting](../../payment/express/README.md#calculating-shipping-offers) have moved too, including static offers and temporary cart recovery. The [quote test](../../tests/express-quotes.php) passed before and after this step. Test these changes together in WooCommerce before moving shipping line application and the missing-rate fallback.
 3. Let `VippsExpress` coordinate customer details, rate application and customer assignment behind `set_order_shipping_details()`. Preserve the caller's order lock, reentrancy guard, save points, hooks and completion markers.
-4. Move [initiation](../../payment/Vipps.class.php#L4009), eligibility, confirmation and frontend assets in subsequent steps. Review shareable links and Buy Now separately.
+4. Move [initiation](../../payment/Vipps.class.php#L3335), eligibility, confirmation and frontend assets in subsequent steps. Review shareable links and Buy Now separately.
 
 ## After
 
@@ -24,3 +24,10 @@ The builder calls `woo_vipps_create_express_checkout_cart_contents`, but the ret
 ## Verify
 
 Cover a guest and a signed-in shopper, shippable and non-shippable products, applying a saved rate with its tax and pickup details, and completion after customer return and in the background. Check shipping totals against the authorization, customer details before confirmation, and the absence of duplicate shipping lines if more than one reconciliation path runs.
+
+## Shipping questions for later
+
+- Review the response filtering in `VippsExpressShipping::format_and_store_rates()`. With multiple serialization failures it appends survivors from the original list for each failed key, which can duplicate offers or reintroduce rejected ones. Express checks only the first option of each group. The error log also uses the last label from the calculation loop. Cover both response formats before changing this.
+- Check whether Express should display Woo rate descriptions. `express_format_shipping_methods()` writes the description to `$entry['meta']` but appends `$option`. Check pickup descriptions and merchant filters before changing the response.
+- Review usage of `woo_vipps_shipping_methods` and `woo_vipps_express_checkout_shipping_rate` before considering deprecation. Preserve both during extraction.
+- Keep the existing class allowlist. If a merchant encounters an unsupported carrier class, investigate with the shipping plugin author. Avoid inferring trusted classes from editable order data.

@@ -2767,50 +2767,10 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         $line_saved = $it && $order->get_meta('_vipps_shipping_line_saved');
         if (!$line_saved && ($it || ($needs_shipping && $has_shipping))) {
             $shipping_rate=null;
-            $option_table = [];
 
             // Try to find the shipping rate. LP 2026-01-28
             if ($method) {
-                if (substr($method,0,1) != '$') {
-                    // This is the old way of adding shipping. We should probably deprecate this sometime soon. IOK 2026-01-28
-                    $shipping_rate = $this->get_legacy_express_checkout_shipping_rate($shipping);
-                } else { 
-                    // Strip suffixes if we have several Express rates mapping to the same Woo rate (eg. for Posten). IOK 2025-05-04
-                    $matches = [];
-                    preg_match("!^(?P<key>[^:]+):?(?P<option_index>.+)?$!", $method, $matches);
-                    $key = $matches['key'] ?? "";
-                    $option_index = intval(trim($matches['option_index'] ?? "")); // 0 is never an index
-                    $shipping_table = $order->get_meta('_vipps_express_checkout_shipping_method_table');
-                    $is_base64 = $shipping_table ? ( $shipping_table['_is_base64'] ?? false) : false;
-
-                    if (is_array($shipping_table) && isset($shipping_table[$key])) {
-                        $decoded = $is_base64 ? @base64_decode($shipping_table[$key]) : $shipping_table[$key];
-
-                        // Ensure no shop manager has injected an evil object (that they would have had to add as a plugin) here. IOK 2026-09-18
-                        $allowed_classes = apply_filters('woo_vipps_express_checkout_allowed_shipping_classes', [WC_Shipping_Rate::class, \stdClass::class]);
-                        $shipping_rate = $decoded ? @unserialize($decoded, ['allowed_classes' => $allowed_classes]) : null;
-                        $shipping_rate = is_a($shipping_rate,'WC_Shipping_Rate') ? $shipping_rate : null;
-
-                        if (!$shipping_rate) {
-                            $this->log(sprintf(__("%1\$s: Could not deserialize the chosen shipping method %2\$s for order %3\$d", 'woo-vipps'), Vipps::ExpressCheckoutName(), $method, $order->get_id()), 'error'); 
-                            $this->log(sprintf(__("Serialized data was %1\$s", 'woo-vipps'), $decoded),  'error');
-                        } else {
-                            // Special-case the Woo pickup location methods. IOK 2026-01-28
-                            if ($option_index) {
-                               $meta = $shipping_rate->get_meta_data();
-                               $option_table = $meta['_vipps_pickupPoints'] ?? [];
-                               // force string table IOK 2025-08-15
-                               $point =  $option_table["i".$option_index] ?? "";
-                               if ($point) {
-                                   $shipping['pickupPoint'] = $point;
-                               }
-                               $shipping_rate->add_meta_data('_vipps_pickupPoints', null);
-                            }
-                            // Empty this when done, but not if there was an error - let the merchant be able to debug. IOK 2020-02-14
-                            $order->update_meta_data('_vipps_express_checkout_shipping_method_table', null);
-                        }
-                    }
-                }
+                $shipping_rate = VippsExpressShipping::resolve_rate($this, $order, $shipping);
 
                 // Possible extra metadata from Checkout IOK 2023-01-17
                 // Store in the order, but also in the shipping rate so it will be visible in the order screen
@@ -2971,23 +2931,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
     }
   
-    // Previously, shipping rates were added by creating them here with metadata packed into the shippingMethodId. This is from 1.4.0 only 
-    // used when the woo_vipps_shipping_methods filter has been overriden by the merchant. IOK 2020-02-14
-    private function get_legacy_express_checkout_shipping_rate($shipping) {
-        $method = $shipping['shippingMethodId'];
-        list ($rate,$tax) = explode(";",$method);
-        // The method ID is encoded in the rate ID but we apparently must still send it to the WC_Shipping_Rate constructor. IOK 2018-06-01
-        // Unfortunately, Vipps won't accept long enought 'shipingMethodId' for us to actually stash all the information we need. IOK 2018-06-01
-        list ($method,$product) = explode(":",$rate);
-        $tax = wc_format_decimal($tax,'');
-        $label = $shipping['shippingMethod'];
-        $cost = wc_format_decimal($shipping['shippingCost'],''); // This is inclusive of tax
-        $costExTax= wc_format_decimal($cost-$tax,'');
-        $shipping_rate = new WC_Shipping_Rate($rate,$label,$costExTax,array(array('total'=>$tax)), $method, $product);
-        $shipping_rate = apply_filters('woo_vipps_express_checkout_shipping_rate',$shipping_rate,$costExTax,$tax,$method,$product);
-        return $shipping_rate;
-    }
-
     public function order_set_transaction_metadata($order, $transaction) {
         return VippsPaymentLifecycle::order_set_transaction_metadata($order, $transaction);
     }

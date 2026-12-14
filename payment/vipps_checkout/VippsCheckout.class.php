@@ -654,8 +654,7 @@ jQuery(document).ready(function () {
                     } catch (Exception $e) {
                         $this->log(__("Problem modifying Checkout session: ", 'woo-vipps')  . $e->getMessage());
                         if ($new_shipping) {
-                            $order->update_meta_data('_vipps_express_checkout_shipping_method_table', $old_table);
-                            $order->save_meta_data();
+                            VippsExpressShipping::save_rate_table($order, $old_table);
                         }
                     }
                 }
@@ -672,14 +671,14 @@ jQuery(document).ready(function () {
     private function maybe_recalc_shipping_methods ($order, $old_price, $new_price) {
         // We will only recalculate if we already have a shipping table; and because the "modify" call may fail,
         // we'll return the previous table so that we can then revert to the previous table. IOK 2025-09-16
-        $existing_table = $order->get_meta('_vipps_express_checkout_shipping_method_table');
+        $existing_table = VippsExpressShipping::get_rate_table($order);
         if (empty($existing_table)) return [false, false];
 
         // This is any shipping method with zero cost which is *not* local pickup. We are not going to try to find "free shipping" rates or methods
         // using load_shipping_methods or anything like that, because any shipping method can implement free shipping and we can't know which 
         // until we recalculate shipping for the package, which could be costly. Instead we'll look at the price of the order and any coupons that have been added.
         // IOK 2025-09-16
-        $had_free_shipping = ($existing_table['_meta_has_free_shipping']  ?? false);
+        $had_free_shipping = VippsExpressShipping::had_free_shipping($existing_table);
 
         // We *should* recalc primarily if we did have free shipping, but the new price of the order is lower than the old one,
         // or if we did *not* have free shipping but the new price is *larger*. This is because free shipping is typically linked to 

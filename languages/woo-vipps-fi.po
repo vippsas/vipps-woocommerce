@@ -222,7 +222,7 @@ msgstr "%1$s: %2$s"
 msgid "%1$s: cart changed while session %2$d in progress - now cancelled"
 msgstr "%1$s: ostoskoria muutettiin istunnon %2$d ollessa käynnissä - nyt peruutettu"
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3258
+#: payment/express/VippsExpressShipping.class.php:815
 #, php-format
 msgid "%1$s: Could not deserialize the chosen shipping method %2$s for order %3$d"
 msgstr "%1$s: Ei pystynyt purkaamaan valittua toimitustapaa %2$s tilaukselle %3$d"
@@ -320,7 +320,7 @@ msgstr "Lisää tämä URL-osoite webhookiksi"
 msgid "Address"
 msgstr "Osoite"
 
-#: payment/Vipps.class.php:3147
+#: payment/express/VippsExpressShipping.class.php:166
 #, php-format
 msgid "Address given for %1$s was %2$s"
 msgstr ""
@@ -914,7 +914,7 @@ msgstr "Kaikkia maksun loppuunsaattamistoimia ei voitu suorittaa %1$s-tilauksell
 msgid "Could not find %1$s order with id:"
 msgstr "Tunnisteella ei löytynyt %1$s-tilausta:"
 
-#: payment/Vipps.class.php:3146
+#: payment/express/VippsExpressShipping.class.php:165
 #, php-format
 msgid "Could not find any applicable shipping methods for %1$s - order %2$d will fail"
 msgstr "%1$s ei löytänyt sopivia toimitustapoja - tilaus epäonnistuu %2$d"
@@ -1380,7 +1380,7 @@ msgstr "Virhe synkronoimattoman QR-koodin tuonnissa tunnuksella %1$s: %2$s"
 msgid "Error polling status - error message %1$s"
 msgstr "Virhe tilan hakemisessa - virheilmoitus %1$s"
 
-#: payment/Vipps.class.php:3593
+#: payment/express/VippsExpressShipping.class.php:424
 #, php-format
 msgid "Error regenerating cart from order %1$d:  %2$s"
 msgstr ""
@@ -1839,7 +1839,7 @@ msgstr "Tilaukselle %2$d ei ole osoitetietoja, mutta sitä varten saattaa olla v
 msgid "No badge"
 msgstr "Ei merkkiä"
 
-#: payment/Vipps.class.php:3549
+#: payment/express/VippsExpressShipping.class.php:380
 #, php-format
 msgid "No cart, so will try to calculate shipping based on order contents for order %1$d"
 msgstr ""
@@ -1870,8 +1870,8 @@ msgstr ""
 msgid "No shipping details from %1$s for express checkout for order id:"
 msgstr "Ei toimitustietoja %1$s:lta Express Checkout-palvelulle tilaustunnuksella:"
 
-#: payment/Vipps.class.php:3124
-#: payment/Vipps.class.php:3609
+#: payment/express/VippsExpressShipping.class.php:143
+#: payment/express/VippsExpressShipping.class.php:684
 msgid "No shipping required"
 msgstr "Toimitusta ei tarvita"
 
@@ -4282,7 +4282,7 @@ msgstr ""
 msgid "Order failed or rejected at %1$s."
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3259
+#: payment/express/VippsExpressShipping.class.php:816
 msgid "Serialized data was %1$s"
 msgstr ""
 
@@ -5105,7 +5105,7 @@ msgstr ""
 msgid "Capture guaranteed until: %s"
 msgstr ""
 
-#: payment/Vipps.class.php:3329
+#: payment/express/VippsExpressShipping.class.php:342
 msgid "Cannot use shipping method %2$s in %1$s %3$s: the shipping method isn't serializable."
 msgstr ""
 

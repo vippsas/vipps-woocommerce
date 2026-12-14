@@ -2,6 +2,8 @@
 
 defined('ABSPATH') || exit;
 
+require_once __DIR__ . '/VippsExpressShipping.class.php';
+
 final class VippsExpress {
 
     public static function save_session_in_order($order) {
