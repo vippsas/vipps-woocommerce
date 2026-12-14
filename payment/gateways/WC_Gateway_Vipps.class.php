@@ -31,8 +31,8 @@ SOFTWARE.
 if ( ! defined('ABSPATH') ) {
     exit; // Exit if accessed directly
 }
-require_once(dirname(__FILE__) . "/api/VippsApi.class.php");
-require_once __DIR__ . '/lifecycle/VippsPaymentLifecycle.class.php';
+require_once dirname(__DIR__) . '/api/VippsApi.class.php';
+require_once dirname(__DIR__) . '/lifecycle/VippsPaymentLifecycle.class.php';
 
 class WC_Gateway_Vipps extends WC_Payment_Gateway {
     public $form_fields = null;

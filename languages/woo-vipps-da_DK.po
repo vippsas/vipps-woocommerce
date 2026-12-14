@@ -17,8 +17,8 @@ msgstr ""
 msgid " - order does not need processing"
 msgstr " - ordren behøver ikke at blive behandlet"
 
-#: payment/WC_Gateway_Vipps.class.php:1041
-#: payment/WC_Gateway_Vipps.class.php:1058
+#: payment/gateways/WC_Gateway_Vipps.class.php:1041
+#: payment/gateways/WC_Gateway_Vipps.class.php:1058
 #, php-format
 msgid " refunded through %1$s:"
 msgstr " refunderet via %1$s:"
@@ -61,12 +61,12 @@ msgstr "%1$s tilbagekaldelse med forkert merchantSerialNumber - kan være forfal
 msgid "%1$s configuration is not yet complete - you must get your keys from the %1$s portal and enter them on the <a href='%2$s'>settings page</a>"
 msgstr "%1$s konfiguration er endnu ikke fuldført - du skal hente dine nøgler fra %1$s portalen og indtaste dem på <a href='%2$s'>indstillings siden</a>"
 
-#: payment/WC_Gateway_Vipps.class.php:3323
+#: payment/gateways/WC_Gateway_Vipps.class.php:3323
 #, php-format
 msgid "%1$s Could not retrieve any shipping rate for this order, with method %2$s"
 msgstr "%1$s Kunne ikke hente nogen forsendelsespris for denne ordre med metode %2$s"
 
-#: payment/WC_Gateway_Vipps.class.php:4095
+#: payment/gateways/WC_Gateway_Vipps.class.php:4095
 #, php-format
 msgid "%1$s does not support your currency."
 msgstr "%1$s understøtter ikke din valuta."
@@ -77,7 +77,7 @@ msgstr "%1$s understøtter ikke din valuta."
 msgid "%1$s for WordPress and WooCommerce"
 msgstr "%1$s til WordPress og WooCommerce"
 
-#: payment/WC_Gateway_Vipps.class.php:1145
+#: payment/gateways/WC_Gateway_Vipps.class.php:1145
 #, php-format
 msgid "%1$s is a service from %2$s which replaces the usual WooCommerce checkout page with a custom, simplified checkout screen providing payment with %2$s, card, and some external payment methods.<br>Additionally, your customers will get the option of providing their address information using their %2$s app directly."
 msgstr "%1$s er en tjeneste fra %2$s, som erstatter den sædvanlige WooCommerce-kasse med en tilpasset, forenklet kasseside, hvor kunderne kan betale med %2$s, kort og visse eksterne betalingsmetoder.<br>Derudover kan kunderne oplyse deres adresse direkte via deres %2$s-app."
@@ -103,7 +103,7 @@ msgstr "%1$s er installeret og aktiv. Du kan konfigurere pluginet på dens <a hr
 msgid "%1$s is installed, but not active. Activate it on the <a href='%2$s'>plugins page</a>"
 msgstr "%1$s er installeret, men ikke aktiv. Aktiver det på <a href='%2$s'>plugins siden</a>"
 
-#: payment/WC_Gateway_Vipps.class.php:3888
+#: payment/gateways/WC_Gateway_Vipps.class.php:3888
 #, php-format
 msgid "%1$s is not an image that can be uploaded to %2$s"
 msgstr "%1$s er ikke et billede, der kan uploades til %2$s"
@@ -122,9 +122,9 @@ msgstr "%1$s er ikke installeret. Du kan installere det <a href='%2$s'>her!</a>"
 
 #: payment/Vipps.class.php:1253
 #: payment/Vipps.class.php:4165
-#: payment/WC_Gateway_Vipps.class.php:1049
-#: payment/WC_Gateway_Vipps.class.php:2165
-#: payment/WC_Gateway_Vipps.class.php:2229
+#: payment/gateways/WC_Gateway_Vipps.class.php:1049
+#: payment/gateways/WC_Gateway_Vipps.class.php:2165
+#: payment/gateways/WC_Gateway_Vipps.class.php:2229
 #, php-format
 msgid "%1$s is temporarily unavailable."
 msgstr "%1$s er midlertidigt utilgængelig."
@@ -144,8 +144,8 @@ msgstr "%1$s On-Site Messaging Badge"
 msgid "%1$s On-Site Messaging contains <em>badges</em> in different variants that can be used to let your customers know that %1$s payment is accepted."
 msgstr "%1$s On-Site Messaging indeholder <em>mærker</em> i forskellige varianter, der kan bruges til at informere dine kunder om, at %1$s betaling er accepteret."
 
-#: payment/WC_Gateway_Vipps.class.php:2647
-#: payment/WC_Gateway_Vipps.class.php:2671
+#: payment/gateways/WC_Gateway_Vipps.class.php:2647
+#: payment/gateways/WC_Gateway_Vipps.class.php:2671
 #, php-format
 msgid "%1$s Order with no order status, so session was never completed; setting status to cancelled"
 msgstr "%1$s Ordre uden ordrestatus, så sessionen blev aldrig afsluttet; indstiller status til annulleret"
@@ -161,12 +161,12 @@ msgstr "%1$s-ordrer bevarer indholdet i kundens indkøbskurv.<br>%2$s-ordrer kan
 msgid "%1$s Page"
 msgstr "%1$s Side"
 
-#: payment/WC_Gateway_Vipps.class.php:2255
+#: payment/gateways/WC_Gateway_Vipps.class.php:2255
 #, php-format
 msgid "%1$s Payment cancelled:"
 msgstr "%1$s Betaling aflyst:"
 
-#: payment/WC_Gateway_Vipps.class.php:2193
+#: payment/gateways/WC_Gateway_Vipps.class.php:2193
 #, php-format
 msgid "%1$s Payment captured:"
 msgstr "%1$s Betaling indfanget:"
@@ -177,7 +177,7 @@ msgstr "%1$s Betaling indfanget:"
 msgid "%1$s payment initiated"
 msgstr "%1$s betaling igangsat"
 
-#: payment/WC_Gateway_Vipps.class.php:2319
+#: payment/gateways/WC_Gateway_Vipps.class.php:2319
 #, php-format
 msgid "%1$s Payment Refunded:"
 msgstr "%1$s Betaling Refunderet:"
@@ -209,7 +209,7 @@ msgstr "%1$s QR-kode"
 msgid "%1$s QR Codes"
 msgstr "%1$s QR-koder"
 
-#: payment/WC_Gateway_Vipps.class.php:4105
+#: payment/gateways/WC_Gateway_Vipps.class.php:4105
 #, php-format
 msgid "%1$s requires that your site uses HTTPS."
 msgstr "%1$s kræver, at dit websted bruger HTTPS."
@@ -239,7 +239,7 @@ msgstr "%1$s session %2$d mislykkedes med besked %3$s"
 msgid "%1$s session %2$d is gone"
 msgstr "%1$s session %2$d er væk"
 
-#: payment/WC_Gateway_Vipps.class.php:4097
+#: payment/gateways/WC_Gateway_Vipps.class.php:4097
 #, php-format
 msgid "%1$s supported currencies: %2$s"
 msgstr "%1$s understøttede valutaer: %2$s"
@@ -263,7 +263,7 @@ msgstr "%1$s: %2$s"
 msgid "%1$s: cart changed while session %2$d in progress - now cancelled"
 msgstr "%1$s: indkøbskurven ændret mens session %2$d er igang - nu aflyst"
 
-#: payment/WC_Gateway_Vipps.class.php:3258
+#: payment/gateways/WC_Gateway_Vipps.class.php:3258
 #, php-format
 msgid "%1$s: Could not deserialize the chosen shipping method %2$s for order %3$d"
 msgstr "%1$s: Kunne ikke dekomponere den valgte forsendelsesmetode %2$s for ordre %3$d"
@@ -295,7 +295,7 @@ msgid "%s is not available."
 msgstr "%s er ikke tilgængelig."
 
 #: payment/admin/settings/VippsAdminSettings.class.php:530
-#: payment/WC_Gateway_Vipps.class.php:1547
+#: payment/gateways/WC_Gateway_Vipps.class.php:1547
 #, php-format
 msgid "%s is your shortcut to faster and seamless payments. Designed for businesses and customers, it eliminates the hassle of traditional checkout processes, enabling frictionless transactions in seconds."
 msgstr "%s gør betalinger hurtigere og nemmere. Løsningen er udviklet til virksomheder og kunder og gør det muligt at gennemføre betalinger på få sekunder uden en besværlig betalingsproces."
@@ -433,7 +433,7 @@ msgstr "Adresse"
 msgid "Address given for %1$s was %2$s"
 msgstr "Adressen givet for %1$s var %2$s"
 
-#: payment/WC_Gateway_Vipps.class.php:1678
+#: payment/gateways/WC_Gateway_Vipps.class.php:1678
 #: recurring/admin/settings/VippsRecurringAdminSettings.class.php:92
 msgid "Advanced"
 msgstr "Avanceret"
@@ -471,11 +471,11 @@ msgstr "Aftale afvist"
 msgid "Agreement stopped"
 msgstr "Aftalen stoppede"
 
-#: payment/WC_Gateway_Vipps.class.php:1598
+#: payment/gateways/WC_Gateway_Vipps.class.php:1598
 msgid "All products"
 msgstr "Alle produkter"
 
-#: payment/WC_Gateway_Vipps.class.php:1324
+#: payment/gateways/WC_Gateway_Vipps.class.php:1324
 #, php-format
 msgid "Allow external payment methods in %s. Selecting one of these returns payment control to WooCommerce."
 msgstr "Tillad eksterne betalingsmetoder i %s. Hvis kunden vælger en af dem, overgår betalingsprocessen til WooCommerce."
@@ -484,11 +484,11 @@ msgstr "Tillad eksterne betalingsmetoder i %s. Hvis kunden vælger en af dem, ov
 msgid "Allow user to choose pickup point"
 msgstr "Tillad brugeren at vælge afhentningspunkt"
 
-#: payment/WC_Gateway_Vipps.class.php:1351
+#: payment/gateways/WC_Gateway_Vipps.class.php:1351
 msgid "Allows the customer to activate coupon codes."
 msgstr "Giver kunden mulighed for at bruge rabatkoder."
 
-#: payment/WC_Gateway_Vipps.class.php:1341
+#: payment/gateways/WC_Gateway_Vipps.class.php:1341
 msgid "Allows the customer to add a customer note with their order."
 msgstr "Giver kunden mulighed for at tilføje en bemærkning til ordren."
 
@@ -497,12 +497,12 @@ msgstr "Giver kunden mulighed for at tilføje en bemærkning til ordren."
 msgid "Alternative payment method \"%1$s\" chosen, customer returned from Checkout"
 msgstr "Alternativ betalingsmetode \"%1$s\" valgt, kunde returneret fra Checkout"
 
-#: payment/WC_Gateway_Vipps.class.php:1623
+#: payment/gateways/WC_Gateway_Vipps.class.php:1623
 msgid "Always ask customers for their address even when the order only contains products that don't require shipping (e.g \"virtual\" products)"
 msgstr "Bed altid kunderne om deres adresse, også når ordren kun indeholder produkter, der ikke kræver forsendelse (f.eks. »virtuelle« produkter)."
 
-#: payment/WC_Gateway_Vipps.class.php:1620
-#: payment/WC_Gateway_Vipps.class.php:1621
+#: payment/gateways/WC_Gateway_Vipps.class.php:1620
+#: payment/gateways/WC_Gateway_Vipps.class.php:1621
 msgid "Always ask for address"
 msgstr "Bed altid om adresse"
 
@@ -518,7 +518,7 @@ msgstr "Antal gebyrer, der skal kontrolleres pr. statuskontrol"
 msgid "An alphanumeric text string to use as a prefix on checkout orders from your shop, to avoid duplicate order ids."
 msgstr "En alfanumerisk tekststreng, der skal bruges som præfiks på checkout-ordrer fra din butik, for at undgå dublerede ordre-id'er."
 
-#: payment/WC_Gateway_Vipps.class.php:1406
+#: payment/gateways/WC_Gateway_Vipps.class.php:1406
 msgid "An alphanumeric textstring to use as a prefix on orders from your shop, to avoid duplicate order-ids"
 msgstr "En alfanumerisk tekststreng, der skal bruges som et præfiks på ordrer fra din butik, for at undgå duplikerede ordre-id'er"
 
@@ -554,7 +554,7 @@ msgstr "Der er opstået en ukendt fejl."
 msgid "An unknown or unavailable setting was submitted."
 msgstr "Der blev indsendt en ukendt eller utilgængelig indstilling."
 
-#: payment/WC_Gateway_Vipps.class.php:2927
+#: payment/gateways/WC_Gateway_Vipps.class.php:2927
 msgid "Anonymous customer"
 msgstr "Anonym kunde"
 
@@ -566,8 +566,8 @@ msgstr "Anonym Vipps MobilePay-kunde"
 msgid "API"
 msgstr "API"
 
-#: payment/WC_Gateway_Vipps.class.php:1471
-#: payment/WC_Gateway_Vipps.class.php:1738
+#: payment/gateways/WC_Gateway_Vipps.class.php:1471
+#: payment/gateways/WC_Gateway_Vipps.class.php:1738
 #: recurring/admin/settings/VippsRecurringAdminSettings.class.php:91
 msgid "API keys"
 msgstr "API-nøgler"
@@ -582,17 +582,17 @@ msgstr "API-indstillinger"
 msgid "Are you sure?"
 msgstr "Er du sikker?"
 
-#: payment/WC_Gateway_Vipps.class.php:1174
-#: payment/WC_Gateway_Vipps.class.php:1175
+#: payment/gateways/WC_Gateway_Vipps.class.php:1174
+#: payment/gateways/WC_Gateway_Vipps.class.php:1175
 msgid "Ask customer to share information"
 msgstr "Bed kunden om at dele oplysninger"
 
-#: payment/WC_Gateway_Vipps.class.php:1177
+#: payment/gateways/WC_Gateway_Vipps.class.php:1177
 #, php-format
 msgid "Ask for the customer's consent to share information with the store. This will allow better integration between %s but will add another step to first-time buyers."
 msgstr "Bed kunden om samtykke til at dele oplysninger med butikken. Det giver bedre integration med %s, men tilføjer et ekstra trin for førstegangskøbere."
 
-#: payment/WC_Gateway_Vipps.class.php:1609
+#: payment/gateways/WC_Gateway_Vipps.class.php:1609
 msgid "Ask the user to confirm that they have read and accepted the stores terms and conditons before proceeding"
 msgstr "Bed kunden om at bekræfte, at vedkommende har læst og accepteret butikkens vilkår og betingelser, før kunden fortsætter."
 
@@ -606,7 +606,7 @@ msgstr "Autoriseret"
 msgid "Automatically capture payments made with MobilePay"
 msgstr "Automatisk registrering af betalinger foretaget med MobilePay"
 
-#: payment/WC_Gateway_Vipps.class.php:1653
+#: payment/gateways/WC_Gateway_Vipps.class.php:1653
 #, php-format
 msgid "Automatically delete cancelled %s orders that contain no customer or order information. Make sure to test if other plugins needs these orders intact."
 msgstr "Slet automatisk annullerede %s-ordrer uden kunde- eller ordreoplysninger. Undersøg først, om andre plugins har brug for, at disse ordrer bevares."
@@ -622,7 +622,7 @@ msgid "Badges"
 msgstr "Mærker"
 
 #: payment/lifecycle/VippsPaymentLifecycle.class.php:785
-#: payment/WC_Gateway_Vipps.class.php:2509
+#: payment/gateways/WC_Gateway_Vipps.class.php:2509
 #, php-format
 msgid "Bank Transfer/ %1$s"
 msgstr "Bankoverførsel/ %1$s"
@@ -796,7 +796,7 @@ msgstr "Annuller"
 #: payment/admin/settings/VippsAdminSettings.class.php:307
 #: payment/admin/settings/VippsAdminSettings.class.php:468
 #: payment/lib/recurring-translations.php:119
-#: payment/WC_Gateway_Vipps.class.php:1433
+#: payment/gateways/WC_Gateway_Vipps.class.php:1433
 #: recurring/includes/wc-gateway-vipps-recurring.php:2807
 msgid "Cancelled"
 msgstr "Aflyst"
@@ -841,12 +841,12 @@ msgstr "Produktet kan ikke købes: Produktformularen blev ikke fundet"
 msgid "Cannot buy product: product id, variation id and sku are missing"
 msgstr "Produktet kan ikke købes: Produkt-id, variant-id og varenummer mangler"
 
-#: payment/WC_Gateway_Vipps.class.php:2209
+#: payment/gateways/WC_Gateway_Vipps.class.php:2209
 #, php-format
 msgid "Cannot cancel payment on orders not made by %1$s"
 msgstr "Kan ikke annullere betaling på ordrer, der ikke er lavet af %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:2104
+#: payment/gateways/WC_Gateway_Vipps.class.php:2104
 #, php-format
 msgid "Cannot capture payment on orders not made by %1$s"
 msgstr "Kan ikke fange betaling på ordrer ikke lavet af %1$s"
@@ -867,18 +867,18 @@ msgstr "Kunne ikke afslutte checkout-sessionen for ordre %d: %s"
 msgid "Cannot get status of %1$d at %2$s in woocommerce_cancel_unpaid_order, not allowing deletion: %3$s"
 msgstr "Kan ikke få status for %1$d på %2$s i woocommerce_cancel_unpaid_order, tillader ikke sletning: %3$s"
 
-#: payment/WC_Gateway_Vipps.class.php:2288
+#: payment/gateways/WC_Gateway_Vipps.class.php:2288
 #, php-format
 msgid "Cannot refund bank transfer order %1$d"
 msgstr "Kan ikke refundere bankoverførselsordre %1$d"
 
-#: payment/WC_Gateway_Vipps.class.php:1018
+#: payment/gateways/WC_Gateway_Vipps.class.php:1018
 #, php-format
 msgid "Cannot refund through %1$s - the payment has not been captured yet."
 msgstr "Kan ikke refundere gennem %1$s - betalingen er endnu ikke blevet indfriet."
 
-#: payment/WC_Gateway_Vipps.class.php:1021
-#: payment/WC_Gateway_Vipps.class.php:1035
+#: payment/gateways/WC_Gateway_Vipps.class.php:1021
+#: payment/gateways/WC_Gateway_Vipps.class.php:1035
 #, php-format
 msgid "Cannot refund through %1$s - the refund amount is too large."
 msgstr "Kan ikke refundere via %1$s - tilbagebetalingsbeløbet er for stort."
@@ -892,7 +892,7 @@ msgstr "Kan ikke genstarte ordre ved %1$s"
 msgid "Cannot restart order with same order ID: Must cancel"
 msgstr "Kan ikke genstarte ordre med samme ordre-ID: Skal annullere"
 
-#: payment/WC_Gateway_Vipps.class.php:613
+#: payment/gateways/WC_Gateway_Vipps.class.php:613
 #, php-format
 msgid "Cannot use %1$s as status for non-autocapturable orders: payment is captured on this status. See the woo_vipps_captured_statuses-filter."
 msgstr "Kan ikke bruge %1$s som status for ordrer der ikke automatisk kan fanges: betaling fanges på denne status. Se woo_vipps_captured_statuses-filteret."
@@ -933,7 +933,7 @@ msgstr "Indløst"
 msgid "Capured amount"
 msgstr "Indfanget beløb"
 
-#: payment/WC_Gateway_VippsCard.class.php:109
+#: payment/gateways/WC_Gateway_VippsCard.class.php:109
 #, php-format
 msgid "Card payment with %1$s"
 msgstr "Kortbetaling med %1$s"
@@ -942,14 +942,14 @@ msgstr "Kortbetaling med %1$s"
 msgid "Card payments"
 msgstr "Kortbetalinger"
 
-#: payment/WC_Gateway_VippsCard.class.php:62
-#: payment/WC_Gateway_VippsCard.class.php:63
+#: payment/gateways/WC_Gateway_VippsCard.class.php:62
+#: payment/gateways/WC_Gateway_VippsCard.class.php:63
 #, php-format
 msgid "Card payments with %1$s"
 msgstr "Kortbetalinger med %1$s"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:389
-#: payment/WC_Gateway_Vipps.class.php:1560
+#: payment/gateways/WC_Gateway_Vipps.class.php:1560
 msgid "Cart"
 msgstr "Indkøbskurv"
 
@@ -957,7 +957,7 @@ msgstr "Indkøbskurv"
 msgid "Catalog"
 msgstr "Katalog"
 
-#: payment/WC_Gateway_Vipps.class.php:1576
+#: payment/gateways/WC_Gateway_Vipps.class.php:1576
 #: recurring/includes/admin/vipps-recurring-settings.php:86
 #: recurring/includes/admin/vipps-recurring-settings.php:87
 msgid "Catalog pages"
@@ -1009,7 +1009,7 @@ msgid "Check status of all Vipps/MobilePay subscription orders now"
 msgstr "Tjek status for alle Vipps/MobilePay abonnementsordrer nu"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:390
-#: payment/WC_Gateway_Vipps.class.php:1568
+#: payment/gateways/WC_Gateway_Vipps.class.php:1568
 msgid "Checkout"
 msgstr "Kassen"
 
@@ -1030,12 +1030,12 @@ msgstr "Checkout ajax ny forsendelse: Fandt ikke forsendelsespris-id'et for det 
 msgid "Checkout ajax new shipping: session not ok for order %1$s."
 msgstr "Checkout ajax ny forsendelse: Sessionen er ikke gyldig for ordre %1$s."
 
-#: payment/WC_Gateway_Vipps.class.php:1441
+#: payment/gateways/WC_Gateway_Vipps.class.php:1441
 #: recurring/includes/admin/vipps-recurring-settings.php:37
 msgid "Checkout description"
 msgstr "Beskrivelse i kassen"
 
-#: payment/WC_Gateway_Vipps.class.php:2670
+#: payment/gateways/WC_Gateway_Vipps.class.php:2670
 #, php-format
 msgid "Checkout order older than 120 minutes with no order status - cancelled as abandoned: %1$s"
 msgstr "Bestillingsordre ældre end 120 minutter uden ordrestatus - annulleret som forladt: %1$s"
@@ -1051,7 +1051,7 @@ msgstr "Checkout-sessionen er udløbet. Venligst opdater for at starte en ny ses
 msgid "Checkout settings"
 msgstr "Checkout indstillinger"
 
-#: payment/WC_Gateway_Vipps.class.php:1457
+#: payment/gateways/WC_Gateway_Vipps.class.php:1457
 #, php-format
 msgid "Choose a transformation to apply to phone numbers for %1$s and %2$s"
 msgstr "Vælg en ændring, der skal anvendes på telefonnumre for %1$s og %2$s"
@@ -1060,11 +1060,11 @@ msgstr "Vælg en ændring, der skal anvendes på telefonnumre for %1$s og %2$s"
 msgid "Choose color variant:"
 msgstr "Vælg farvevariant:"
 
-#: payment/WC_Gateway_Vipps.class.php:1427
+#: payment/gateways/WC_Gateway_Vipps.class.php:1427
 msgid "Choose default order status for failed payments"
 msgstr "Vælg standardstatus for mislykkede betalinger"
 
-#: payment/WC_Gateway_Vipps.class.php:1412
+#: payment/gateways/WC_Gateway_Vipps.class.php:1412
 msgid "Choose default order status for reserved (not captured) orders"
 msgstr "Vælg standard ordrestatus for reserverede (ikke indfangede) ordrer"
 
@@ -1096,8 +1096,8 @@ msgstr "Vælg knapvarianten med den perfekte pasform til din side"
 msgid "Choose verb"
 msgstr "Vælg udsagnsord"
 
-#: payment/WC_Gateway_Vipps.class.php:1392
-#: payment/WC_Gateway_Vipps.class.php:1398
+#: payment/gateways/WC_Gateway_Vipps.class.php:1392
+#: payment/gateways/WC_Gateway_Vipps.class.php:1398
 msgid "Choose which payment method should be displayed to customers at checkout"
 msgstr "Vælg hvilken betalingsmetode der skal vises for kunderne ved kassen"
 
@@ -1107,15 +1107,15 @@ msgstr "Vælg hvilken betalingsmetode der skal vises for kunderne ved kassen"
 msgid "Click to copy"
 msgstr "Klik for at kopiere"
 
-#: payment/WC_Gateway_Vipps.class.php:1484
-#: payment/WC_Gateway_Vipps.class.php:1486
-#: payment/WC_Gateway_Vipps.class.php:1518
+#: payment/gateways/WC_Gateway_Vipps.class.php:1484
+#: payment/gateways/WC_Gateway_Vipps.class.php:1486
+#: payment/gateways/WC_Gateway_Vipps.class.php:1518
 msgid "Client Id"
 msgstr "Klient Id"
 
-#: payment/WC_Gateway_Vipps.class.php:1492
-#: payment/WC_Gateway_Vipps.class.php:1493
-#: payment/WC_Gateway_Vipps.class.php:1525
+#: payment/gateways/WC_Gateway_Vipps.class.php:1492
+#: payment/gateways/WC_Gateway_Vipps.class.php:1493
+#: payment/gateways/WC_Gateway_Vipps.class.php:1525
 msgid "Client Secret"
 msgstr "Klient Hemmelighed"
 
@@ -1142,8 +1142,8 @@ msgstr "Kompakt"
 msgid "Company"
 msgstr "Firma"
 
-#: payment/WC_Gateway_Vipps.class.php:1642
-#: payment/WC_Gateway_Vipps.class.php:1643
+#: payment/gateways/WC_Gateway_Vipps.class.php:1642
+#: payment/gateways/WC_Gateway_Vipps.class.php:1643
 msgid "Compatibility mode"
 msgstr "Kompatibilitetstilstand"
 
@@ -1178,7 +1178,7 @@ msgid "Confirm your order from"
 msgstr "Bekræft din ordre fra"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:126
-#: payment/WC_Gateway_Vipps.class.php:4156
+#: payment/gateways/WC_Gateway_Vipps.class.php:4156
 #, php-format
 msgid "Connection to %1$s is OK"
 msgstr "Forbindelse til %1$s er OK"
@@ -1248,17 +1248,17 @@ msgstr "Kunne ikke tilføje nøgle %1$s til betalingsmetadata for ordre %2$s - n
 msgid "Could not authenticate with the Vipps/MobilePay API: %s"
 msgstr "Kunne ikke autentificere med Vipps/MobilePay API: %s"
 
-#: payment/WC_Gateway_Vipps.class.php:817
+#: payment/gateways/WC_Gateway_Vipps.class.php:817
 #, php-format
 msgid "Could not cancel %1$s payment"
 msgstr "Kunne ikke annullere %1$s betaling"
 
-#: payment/WC_Gateway_Vipps.class.php:2232
+#: payment/gateways/WC_Gateway_Vipps.class.php:2232
 #, php-format
 msgid "Could not cancel %1$s payment for order id:"
 msgstr "Kunne ikke annullere %1$s betaling for ordre id:"
 
-#: payment/WC_Gateway_Vipps.class.php:2228
+#: payment/gateways/WC_Gateway_Vipps.class.php:2228
 #, php-format
 msgid "Could not cancel %1$s payment for order_id:"
 msgstr "Kunne ikke annullere %1$s betaling for ordre_id:"
@@ -1267,22 +1267,22 @@ msgstr "Kunne ikke annullere %1$s betaling for ordre_id:"
 msgid "Could not cancel charge in Vipps/MobilePay. Please manually check the status of this order if you plan to process a new renewal order!"
 msgstr "Kunne ikke annullere gebyr i Vipps/MobilePay. Tjek venligst manuelt status for denne ordre, hvis du planlægger at behandle en ny fornyelsesordre!"
 
-#: payment/WC_Gateway_Vipps.class.php:2086
+#: payment/gateways/WC_Gateway_Vipps.class.php:2086
 #, php-format
 msgid "Could not capture %1$s payment - status set to"
 msgstr "Kunne ikke gennemføre %1$s betaling - status sat til"
 
-#: payment/WC_Gateway_Vipps.class.php:2164
+#: payment/gateways/WC_Gateway_Vipps.class.php:2164
 #, php-format
 msgid "Could not capture %1$s payment for order id:"
 msgstr "Kunne ikke fange %1$s betaling for ordre id:"
 
-#: payment/WC_Gateway_Vipps.class.php:2174
+#: payment/gateways/WC_Gateway_Vipps.class.php:2174
 #, php-format
 msgid "Could not capture %1$s payment for order_id:"
 msgstr "Kunne ikke fange %1$s betaling for order_id:"
 
-#: payment/WC_Gateway_Vipps.class.php:2082
+#: payment/gateways/WC_Gateway_Vipps.class.php:2082
 #, php-format
 msgid "Could not capture %1$s payment for this order!"
 msgstr "Kunne ikke fange %1$s betaling for denne ordre!"
@@ -1299,7 +1299,7 @@ msgid "Could not complete the request. Please try again."
 msgstr "Anmodningen kunne ikke gennemføres. Prøv igen."
 
 #: payment/admin/settings/VippsAdminSettings.class.php:128
-#: payment/WC_Gateway_Vipps.class.php:4158
+#: payment/gateways/WC_Gateway_Vipps.class.php:4158
 #, php-format
 msgid "Could not connect to %1$s"
 msgstr "Kunne ikke forbinde til %1$s"
@@ -1319,12 +1319,12 @@ msgstr "Webhooken kunne ikke slettes"
 msgid "Could not delete webhook for merchant serial number %1$s id %2$s: "
 msgstr "Kunne ikke slette webhook for Merchant Serial Number %1$s med id %2$s: "
 
-#: payment/WC_Gateway_Vipps.class.php:4216
+#: payment/gateways/WC_Gateway_Vipps.class.php:4216
 #, php-format
 msgid "Could not delete webhook for this site with url '%2$s' : %1$s"
 msgstr "Kunne ikke slette webhook for dette site med url '%2$s' : %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:3827
+#: payment/gateways/WC_Gateway_Vipps.class.php:3827
 #, php-format
 msgid "Could not do all payment-complete actions on %1$s order %2$d: %3$s "
 msgstr "Kunne ikke fuldføre alle betalingshandlinger på %1$s ordre %2$d: %3$s "
@@ -1343,18 +1343,18 @@ msgstr "Kunne ikke finde nogen anvendelige forsendelsesmetoder for %1$s - ordre 
 msgid "Could not find Woo order with id:"
 msgstr "Kunne ikke finde Woo-ordre med id:"
 
-#: payment/WC_Gateway_Vipps.class.php:3032
+#: payment/gateways/WC_Gateway_Vipps.class.php:3032
 #, php-format
 msgid "Could not get %1$s order status"
 msgstr "Kunne ikke få %1$s ordrestatus"
 
-#: payment/WC_Gateway_Vipps.class.php:3021
+#: payment/gateways/WC_Gateway_Vipps.class.php:3021
 #, php-format
 msgid "Could not get %1$s order status - it has no %1$s Order Id. Must cancel."
 msgstr "Kunne ikke få %1$s ordrestatus - den har ingen %1$s Ordre Id. Skal annullere."
 
-#: payment/WC_Gateway_Vipps.class.php:3029
-#: payment/WC_Gateway_Vipps.class.php:3039
+#: payment/gateways/WC_Gateway_Vipps.class.php:3029
+#: payment/gateways/WC_Gateway_Vipps.class.php:3039
 #, php-format
 msgid "Could not get %1$s order status for order id:"
 msgstr "Kunne ikke få %1$s ordrestatus for ordre id:"
@@ -1374,7 +1374,7 @@ msgstr "Kunne ikke få adresseinfo for ordre fra %1$s"
 msgid "Could not get Checkout status for order %1$s in progress while cancelling"
 msgstr "Kunne ikke få Checkout-status for ordre %1$s i gang mens annullering"
 
-#: payment/WC_Gateway_Vipps.class.php:2697
+#: payment/gateways/WC_Gateway_Vipps.class.php:2697
 #, php-format
 msgid "Could not get order status from %1$s using epayment api: "
 msgstr "Kunne ikke få ordrestatus fra %1$s ved hjælp af epayment api: "
@@ -1384,14 +1384,14 @@ msgstr "Kunne ikke få ordrestatus fra %1$s ved hjælp af epayment api: "
 msgid "Could not get orderid of reference %2$s from %1$s: "
 msgstr "Kunne ikke hente ordre-id for reference %2$s fra %1$s: "
 
-#: payment/WC_Gateway_Vipps.class.php:2704
-#: payment/WC_Gateway_Vipps.class.php:2958
-#: payment/WC_Gateway_Vipps.class.php:3750
+#: payment/gateways/WC_Gateway_Vipps.class.php:2704
+#: payment/gateways/WC_Gateway_Vipps.class.php:2958
+#: payment/gateways/WC_Gateway_Vipps.class.php:3750
 #, php-format
 msgid "Could not get payment results for order %1$s"
 msgstr "Kunne ikke få betalingsresultater for ordre %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:2705
+#: payment/gateways/WC_Gateway_Vipps.class.php:2705
 #, php-format
 msgid "Could not get payment results for order %1$s - you may have the wrong MSN for the order. Please check logs for more information"
 msgstr "Kunne ikke få betalingsresultater for ordre %1$s - du kan have det forkerte MSN for ordren. Tjek venligst logs for mere information"
@@ -1410,7 +1410,7 @@ msgstr "Kunne ikke få brugerens email fra ordre før tak-siden"
 msgid "Could not get Vipps access token"
 msgstr "Kunne ikke få Vipps adgangstoken"
 
-#: payment/WC_Gateway_Vipps.class.php:528
+#: payment/gateways/WC_Gateway_Vipps.class.php:528
 #, php-format
 msgid "Could not get webhooks for Merchant Serial Number  %1$s: %2$s"
 msgstr "Kunne ikke få webhooks til Merchant Serial Number  %1$s: %2$s"
@@ -1420,7 +1420,7 @@ msgstr "Kunne ikke få webhooks til Merchant Serial Number  %1$s: %2$s"
 msgid "Could not get webhooks for merchant serial number %1$s: "
 msgstr "Kunne ikke hente webhooks for Merchant Serial Number %1$s: "
 
-#: payment/WC_Gateway_Vipps.class.php:4285
+#: payment/gateways/WC_Gateway_Vipps.class.php:4285
 #, php-format
 msgid "Could not initialize webhooks for this site: %1$s"
 msgstr "Kunne ikke initialisere webhooks for dette site: %1$s"
@@ -1441,12 +1441,12 @@ msgstr "Kunne ikke initiere %1$s session: %2$s"
 msgid "Could not read image file: "
 msgstr "Kunne ikke læse billedfilen: "
 
-#: payment/WC_Gateway_Vipps.class.php:1051
+#: payment/gateways/WC_Gateway_Vipps.class.php:1051
 #, php-format
 msgid "Could not refund %1$s payment"
 msgstr "Kunne ikke refundere %1$s betaling"
 
-#: payment/WC_Gateway_Vipps.class.php:1048
+#: payment/gateways/WC_Gateway_Vipps.class.php:1048
 #, php-format
 msgid "Could not refund %1$s payment for order id:"
 msgstr "Kunne ikke refundere %1$s betaling for ordre id:"
@@ -1506,12 +1506,12 @@ msgstr "Kunne ikke oprette eller opdatere QR-billede: %1$s"
 msgid "Couldn't download QR image: try saving post again! Error was: %1$s"
 msgstr "Kunne ikke downloade QR-billede: Prøv at gemme indlægget igen! Fejlen var: %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:1377
+#: payment/gateways/WC_Gateway_Vipps.class.php:1377
 msgid "Country"
 msgstr "Land"
 
 #: payment/vipps_checkout/VippsCheckout.class.php:1100
-#: payment/WC_Gateway_Vipps.class.php:1348
+#: payment/gateways/WC_Gateway_Vipps.class.php:1348
 msgid "Coupon code"
 msgstr "Kuponkode"
 
@@ -1519,20 +1519,20 @@ msgstr "Kuponkode"
 msgid "Coupon code added!"
 msgstr "Kuponkode tilføjet!"
 
-#: payment/WC_Gateway_Vipps.class.php:1638
+#: payment/gateways/WC_Gateway_Vipps.class.php:1638
 #, php-format
 msgid "Create and log in new customers during %1$s checkout."
 msgstr "Opret nye kunder, og log dem ind under betaling med %1$s."
 
-#: payment/WC_Gateway_Vipps.class.php:1161
+#: payment/gateways/WC_Gateway_Vipps.class.php:1161
 #, php-format
 msgid "Create and log in new customers during %s."
 msgstr "Opret nye kunder, og log dem ind med %s."
 
-#: payment/WC_Gateway_Vipps.class.php:1158
-#: payment/WC_Gateway_Vipps.class.php:1159
-#: payment/WC_Gateway_Vipps.class.php:1635
-#: payment/WC_Gateway_Vipps.class.php:1636
+#: payment/gateways/WC_Gateway_Vipps.class.php:1158
+#: payment/gateways/WC_Gateway_Vipps.class.php:1159
+#: payment/gateways/WC_Gateway_Vipps.class.php:1635
+#: payment/gateways/WC_Gateway_Vipps.class.php:1636
 msgid "Create new customers for guest checkouts"
 msgstr "Opret nye kunder ved gæstekøb"
 
@@ -1556,7 +1556,7 @@ msgid "Created for this site"
 msgstr "Oprettet til dette sted"
 
 #: payment/lifecycle/VippsPaymentLifecycle.class.php:780
-#: payment/WC_Gateway_Vipps.class.php:2504
+#: payment/gateways/WC_Gateway_Vipps.class.php:2504
 #, php-format
 msgid "Credit Card / %1$s"
 msgstr "Kreditkort / %1$s"
@@ -1603,7 +1603,7 @@ msgstr "Mørk"
 msgid "Dark (WCAG AAA)"
 msgstr "Mørk (WCAG AAA)"
 
-#: payment/WC_Gateway_Vipps.class.php:3301
+#: payment/gateways/WC_Gateway_Vipps.class.php:3301
 #, php-format
 msgid "Date: %s"
 msgstr "Dato: %s"
@@ -1613,7 +1613,7 @@ msgstr "Dato: %s"
 msgid "Default"
 msgstr "Standard"
 
-#: payment/WC_Gateway_Vipps.class.php:1448
+#: payment/gateways/WC_Gateway_Vipps.class.php:1448
 msgid "Default payment method"
 msgstr "Standardbetalingsmetode"
 
@@ -1639,13 +1639,13 @@ msgstr "Slet"
 msgid "delete"
 msgstr "slet"
 
-#: payment/WC_Gateway_Vipps.class.php:1650
-#: payment/WC_Gateway_Vipps.class.php:1651
+#: payment/gateways/WC_Gateway_Vipps.class.php:1650
+#: payment/gateways/WC_Gateway_Vipps.class.php:1651
 msgid "Delete failed orders"
 msgstr "Slet mislykkede ordrer"
 
-#: payment/WC_Gateway_Vipps.class.php:1727
-#: payment/WC_Gateway_Vipps.class.php:1728
+#: payment/gateways/WC_Gateway_Vipps.class.php:1727
+#: payment/gateways/WC_Gateway_Vipps.class.php:1728
 msgid "Delete plugin settings on deactivation"
 msgstr "Slet plugin indstillinger ved deaktivering"
 
@@ -1661,7 +1661,7 @@ msgstr "Lever til kundernes hjemmeadresse"
 msgid "Deliver to customers' mailbox"
 msgstr "Lever til kunders postkasse"
 
-#: payment/WC_Gateway_Vipps.class.php:1384
+#: payment/gateways/WC_Gateway_Vipps.class.php:1384
 msgid "Denmark"
 msgstr "Danmark"
 
@@ -1732,14 +1732,14 @@ msgstr "Afvist besked "
 msgid "Documentation"
 msgstr "Dokumentation"
 
-#: payment/WC_Gateway_Vipps.class.php:1182
-#: payment/WC_Gateway_Vipps.class.php:1183
-#: payment/WC_Gateway_Vipps.class.php:1192
+#: payment/gateways/WC_Gateway_Vipps.class.php:1182
+#: payment/gateways/WC_Gateway_Vipps.class.php:1183
+#: payment/gateways/WC_Gateway_Vipps.class.php:1192
 msgid "Don't require address fields"
 msgstr "Kræv ikke adressefelter"
 
-#: payment/WC_Gateway_Vipps.class.php:1189
-#: payment/WC_Gateway_Vipps.class.php:1190
+#: payment/gateways/WC_Gateway_Vipps.class.php:1189
+#: payment/gateways/WC_Gateway_Vipps.class.php:1190
 msgid "Don't require contact fields"
 msgstr "Kræv ikke kontaktfelter"
 
@@ -1782,18 +1782,18 @@ msgstr "Rediger valgt produkt"
 msgid "Email"
 msgstr "E-mail"
 
-#: payment/WC_Gateway_Vipps.class.php:1363
+#: payment/gateways/WC_Gateway_Vipps.class.php:1363
 #, php-format
 msgid "Enable %1$s"
 msgstr "Aktiver %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:1150
-#: payment/WC_Gateway_Vipps.class.php:1552
+#: payment/gateways/WC_Gateway_Vipps.class.php:1150
+#: payment/gateways/WC_Gateway_Vipps.class.php:1552
 #, php-format
 msgid "Enable %s"
 msgstr "Aktivér %s"
 
-#: payment/WC_Gateway_VippsCard.class.php:116
+#: payment/gateways/WC_Gateway_VippsCard.class.php:116
 msgid "Enable card payments"
 msgstr "Aktivér kortbetalinger"
 
@@ -1821,7 +1821,7 @@ msgstr "Aktiver/Deaktiver"
 msgid "Enabling this will route all API requests to the Vipps MobilePay test API."
 msgstr "Aktivering af dette vil rute alle API-anmodninger til Vipps MobilePay test-API."
 
-#: payment/WC_Gateway_Vipps.class.php:3303
+#: payment/gateways/WC_Gateway_Vipps.class.php:3303
 #, php-format
 msgid "End: %s"
 msgstr "Slut: %s"
@@ -1846,7 +1846,7 @@ msgstr "Fejl ved beregning af statisk fragtpris"
 msgid "Error calculating static shipping for order %1$s"
 msgstr "Fejl ved beregning af statisk fragt for ordre %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:3798
+#: payment/gateways/WC_Gateway_Vipps.class.php:3798
 #, php-format
 msgid "Error calling the Order Management API: %1$s "
 msgstr "Fejl ved kald til Ordrestyrings API: %1$s "
@@ -1894,18 +1894,18 @@ msgstr "Fejl ved hentning af liste over QR-koder fra %1$s: %2$s"
 msgid "Error getting order status at %1$s for order %2$d"
 msgstr "Fejl ved hentning af ordrestatus hos %1$s for ordre %2$d"
 
-#: payment/WC_Gateway_Vipps.class.php:792
+#: payment/gateways/WC_Gateway_Vipps.class.php:792
 msgid "Error getting payment details before doing cancel: "
 msgstr "Fejl ved hentning af betalingsoplysninger før annullering: "
 
-#: payment/WC_Gateway_Vipps.class.php:2068
+#: payment/gateways/WC_Gateway_Vipps.class.php:2068
 msgid "Error getting payment details before doing capture: "
 msgstr "Fejl ved indhentning af betalingsoplysninger før indfangning: "
 
-#: payment/WC_Gateway_Vipps.class.php:766
-#: payment/WC_Gateway_Vipps.class.php:868
-#: payment/WC_Gateway_Vipps.class.php:988
-#: payment/WC_Gateway_Vipps.class.php:1009
+#: payment/gateways/WC_Gateway_Vipps.class.php:766
+#: payment/gateways/WC_Gateway_Vipps.class.php:868
+#: payment/gateways/WC_Gateway_Vipps.class.php:988
+#: payment/gateways/WC_Gateway_Vipps.class.php:1009
 msgid "Error getting payment details before doing refund: "
 msgstr "Fejl ved hentning af betalingsdetaljer før tilbagebetaling: "
 
@@ -1936,7 +1936,7 @@ msgstr "Fejl ved regenerering af kurv fra ordre %1$d:  %2$s"
 msgid "Error was: %1$s"
 msgstr "Fejlen var: %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:886
+#: payment/gateways/WC_Gateway_Vipps.class.php:886
 #, php-format
 msgid "Error when refunding payment through %1$s:"
 msgstr "Fejl ved tilbagebetaling af betaling gennem %1$s:"
@@ -1990,13 +1990,13 @@ msgstr "Ekstern Betalingsmetode - %1$s"
 msgid "External Payment Method - Vipps/MobilePay Recurring Payments"
 msgstr "Ekstern betalingsmetode - Vipps/MobilePay gentagne betalinger"
 
-#: payment/WC_Gateway_Vipps.class.php:1322
+#: payment/gateways/WC_Gateway_Vipps.class.php:1322
 msgid "External Payment Methods"
 msgstr "Eksterne betalingsmetoder"
 
 #. translators: woocommerce order status name
 #: payment/admin/settings/VippsAdminSettings.class.php:466
-#: payment/WC_Gateway_Vipps.class.php:1431
+#: payment/gateways/WC_Gateway_Vipps.class.php:1431
 msgid "Failed"
 msgstr "Mislykket"
 
@@ -2033,7 +2033,7 @@ msgstr "Fejlårsag"
 msgid "Featured Image"
 msgstr "Fremhævet billede"
 
-#: payment/WC_Gateway_Vipps.class.php:3889
+#: payment/gateways/WC_Gateway_Vipps.class.php:3889
 #, php-format
 msgid "File type was %1$s; supported types are %2$s"
 msgstr "Filtypen var %1$s; understøttede typer er %2$s"
@@ -2048,27 +2048,27 @@ msgstr "Udfyldt"
 msgid "Filter items list"
 msgstr "Filtrer elementer liste"
 
-#: payment/WC_Gateway_Vipps.class.php:2056
+#: payment/gateways/WC_Gateway_Vipps.class.php:2056
 #, php-format
 msgid "Filters are setting the payment_complete order status to '%1$s' - will not capture"
 msgstr "Filtre sætter 'betaling_fuldført' ordrestatus til '%1$s' - vil ikke fange"
 
-#: payment/WC_Gateway_Vipps.class.php:1488
-#: payment/WC_Gateway_Vipps.class.php:1520
+#: payment/gateways/WC_Gateway_Vipps.class.php:1488
+#: payment/gateways/WC_Gateway_Vipps.class.php:1520
 msgid "Find your account under the \"Developer\" tab on https://portal.vippsmobilepay.com/ and choose \"Show keys\". Copy the value of \"client_id\""
 msgstr "Find din konto under \"Udvikler\" fanen på https://portal.vippsmobilepay.com/ og vælg \"Vis nøgler\". Kopier værdien af \"client_id\""
 
-#: payment/WC_Gateway_Vipps.class.php:1496
-#: payment/WC_Gateway_Vipps.class.php:1528
+#: payment/gateways/WC_Gateway_Vipps.class.php:1496
+#: payment/gateways/WC_Gateway_Vipps.class.php:1528
 msgid "Find your account under the \"Developer\" tab on https://portal.vippsmobilepay.com/ and choose \"show keys\". Copy the value of \"client_secret\""
 msgstr "Find din konto under fanen \"Udvikler\" på https://portal.vippsmobilepay.com/ og vælg \"Vis nøgler\". Kopiér værdien af \"client_secret\""
 
-#: payment/WC_Gateway_Vipps.class.php:1504
-#: payment/WC_Gateway_Vipps.class.php:1536
+#: payment/gateways/WC_Gateway_Vipps.class.php:1504
+#: payment/gateways/WC_Gateway_Vipps.class.php:1536
 msgid "Find your account under the \"Developer\" tab on https://portal.vippsmobilepay.com/ and choose \"show keys\". Copy the value of \"Ocp-Apim-Subscription-Key\""
 msgstr "Find din konto under fanen \"Developer\" på https://portal.vippsmobilepay.com/, og vælg \"show keys\". Kopiér værdien af \"Ocp-Apim-Subscription-Key\"."
 
-#: payment/WC_Gateway_Vipps.class.php:1383
+#: payment/gateways/WC_Gateway_Vipps.class.php:1383
 msgid "Finland"
 msgstr "Finland"
 
@@ -2094,7 +2094,7 @@ msgstr "Fornavn"
 msgid "For help you can reach out to <a href=\"mailto:%1$s\">%1$s</a> and <a href=\"tel:%2$s\">%3$s</a>. You can also find the Kustom portal <a href=\"%4$s\" target=\"_blank\">here</a>."
 msgstr "Hvis du har brug for hjælp, kan du kontakte <a href=\"mailto:%1$s\">%1$s</a> og <a href=\"tel:%2$s\">%3$s</a>. Du kan også finde Kustom-portalen <a href=\"%4$s\" target=\"_blank\">her</a>."
 
-#: payment/WC_Gateway_Vipps.class.php:4213
+#: payment/gateways/WC_Gateway_Vipps.class.php:4213
 #, php-format
 msgid "For msn %s we have a webhook %s %s which is pointed the wrong way (%s) for this website"
 msgstr "For msn %s har vi en webhook %s %s, som peger den forkerte vej (%s) for denne hjemmeside"
@@ -2136,19 +2136,19 @@ msgid "Guest orders use your store’s base location; logged-in customers use th
 msgstr "Gæsteordrer bruger butikkens basisadresse, mens indloggede kunder bruger deres gemte adresse. Aktivér kun dette, hvis adresserne giver de korrekte forsendelsesmuligheder, f.eks. ved fast fragtpris eller gratis fragt."
 
 #: payment/vipps_checkout/VippsCheckoutShippingMethods.php:509
-#: payment/WC_Gateway_Vipps.class.php:1269
+#: payment/gateways/WC_Gateway_Vipps.class.php:1269
 msgid "Helthjem"
 msgstr "Helthjem"
 
-#: payment/WC_Gateway_Vipps.class.php:1295
+#: payment/gateways/WC_Gateway_Vipps.class.php:1295
 msgid "Helthjem Password"
 msgstr "Helthjem-adgangskode"
 
-#: payment/WC_Gateway_Vipps.class.php:1279
+#: payment/gateways/WC_Gateway_Vipps.class.php:1279
 msgid "Helthjem Shop Id"
 msgstr "Helthjem Butik Id"
 
-#: payment/WC_Gateway_Vipps.class.php:1288
+#: payment/gateways/WC_Gateway_Vipps.class.php:1288
 msgid "Helthjem Username"
 msgstr "Helthjem Brugernavn"
 
@@ -2157,7 +2157,7 @@ msgstr "Helthjem Brugernavn"
 msgid "here"
 msgstr "her"
 
-#: payment/WC_Gateway_Vipps.class.php:1185
+#: payment/gateways/WC_Gateway_Vipps.class.php:1185
 #, php-format
 msgid "Hides the address fields in %1$s, which speeds up the %2$s process if your products <b>don't</b> require shipping (e.g virtual products)<br>NB: If you have plugins that require shipping information, then this is not going to work very well."
 msgstr "Skjuler adressefelterne i %1$s. Det gør %2$s-processen hurtigere, hvis dine produkter <b>ikke</b> kræver forsendelse (f.eks. virtuelle produkter).<br>Bemærk: Det kan give problemer, hvis du bruger plugins, der kræver forsendelsesoplysninger."
@@ -2190,11 +2190,11 @@ msgstr "Hvis markeret, vil fragtomkostningerne blive beregnet dynamisk i %1$s vi
 msgid "If selected, all products will get a badge, but you can override this on the %1$s tab on the product data page. If not, it's the other way around. You can also choose a particular variant on that page"
 msgstr "Hvis valgt, får alle produkter et mærke, men du kan tilsidesætte dette på %1$s fanen på produktdatasiden. Hvis ikke, er det den anden vej rundt. Du kan også vælge en bestemt variant på den side."
 
-#: payment/WC_Gateway_Vipps.class.php:1730
+#: payment/gateways/WC_Gateway_Vipps.class.php:1730
 msgid "If set, all plugin settings will be deleted upon plugin deactivation. Warning: there is no recovery after deletion."
 msgstr "Hvis angivet, vil alle plugin indstillinger blive slettet ved plugin deaktivering. Advarsel: kan ikke genskabes efter sletning."
 
-#: payment/WC_Gateway_Vipps.class.php:1722
+#: payment/gateways/WC_Gateway_Vipps.class.php:1722
 #, php-format
 msgid "If set, this image will be used to profile your store in the %1$s app, on certain places like link to the order confirmation."
 msgstr "Hvis du angiver et billede, bruges det til at præsentere din butik visse steder i %1$s-appen, f.eks. ved et link til ordrebekræftelsen."
@@ -2209,7 +2209,7 @@ msgid "If this option is checked we will start automatically capturing MobilePay
 msgstr "Hvis denne mulighed er markeret, vil vi automatisk begynde at indfange MobilePay-betalinger. Dette forhindrer, at reservationer annulleres efter 7 dage."
 
 #. translators: %s is an option for this setting
-#: payment/WC_Gateway_Vipps.class.php:1601
+#: payment/gateways/WC_Gateway_Vipps.class.php:1601
 #, php-format
 msgid "If you choose %s, enable it individually in product edit."
 msgstr "Hvis du vælger %s, skal du aktivere det for hvert enkelt produkt under redigering af produktet."
@@ -2232,7 +2232,7 @@ msgstr "Hvis du har spørgsmål om, hvad overgangen betyder for dig, kan du læs
 msgid "If you have any questions related to this plugin, you are welcome to check out the <a href=\"https://wordpress.org/support/plugin/woo-vipps/\" target=\"_blank\">support forum.</a>"
 msgstr "Hvis du har spørgsmål vedrørende dette plugin, er du velkommen til at tjekke <a href=\"https://wordpress.org/support/plugin/woo-vipps/\" target=\"_blank\">supportforumet.</a>"
 
-#: payment/WC_Gateway_Vipps.class.php:1681
+#: payment/gateways/WC_Gateway_Vipps.class.php:1681
 msgid "If you have issues with your theme, you might find a setting here that will help. Normally you do not need to change these."
 msgstr "Hvis du har problemer med dit tema, kan du muligvis finde en indstilling her, der vil hjælpe. Normalt behøver du ikke at ændre disse."
 
@@ -2246,7 +2246,7 @@ msgstr "Hvis du har brug for hjælp, skal du bruge <a href='%1$s'>forumsiden</a>
 msgid "If your MSN has registered other callbacks, for instance for another website, you can manage these here - and you can also add your own hooks that will be notified of payment events to any other URL you enter."
 msgstr "Hvis din MSN har registreret andre callbacks, for eksempel for en anden hjemmeside, kan du administrere disse her - og du kan også tilføje dine egne kroge, der vil blive underrettet om betalingsbegivenheder til enhver anden URL, du indtaster."
 
-#: payment/WC_Gateway_Vipps.class.php:3904
+#: payment/gateways/WC_Gateway_Vipps.class.php:3904
 #, php-format
 msgid "Image %1$s is too small - height %2$dpx (minimum 167px required)"
 msgstr "Billede %1$s er for lille - højde %2$dpx (minimum 167px kræves)"
@@ -2364,12 +2364,12 @@ msgstr "Liste over genstande"
 msgid "Items list navigation"
 msgstr "Navigation af elementliste"
 
-#: payment/WC_Gateway_Vipps.class.php:1666
+#: payment/gateways/WC_Gateway_Vipps.class.php:1666
 msgid "Keep using old shipping callback with my custom filter"
 msgstr "Fortsæt med at bruge gammel forsendelses-callback med mit brugerdefinerede filter"
 
-#: payment/WC_Gateway_Vipps.class.php:1311
-#: payment/WC_Gateway_Vipps.class.php:1312
+#: payment/gateways/WC_Gateway_Vipps.class.php:1311
+#: payment/gateways/WC_Gateway_Vipps.class.php:1312
 msgid "Klarna"
 msgstr "Klarna"
 
@@ -2390,7 +2390,7 @@ msgstr "Efternavn"
 msgid "Latest API Status"
 msgstr "Seneste API-status"
 
-#: payment/WC_Gateway_Vipps.class.php:1693
+#: payment/gateways/WC_Gateway_Vipps.class.php:1693
 #, php-format
 msgid "Legacy: Override page template used for the special %1$s page"
 msgstr "Ældre indstilling: Tilsidesæt sideskabelonen til den særlige %1$s-side"
@@ -2437,7 +2437,7 @@ msgstr "Log ind med Vipps"
 msgid "Login with Vipps is available for WordPress and WooCommerce - Super easy registration and login - No more usernames and passwords. Get started here"
 msgstr "Login med Vipps er tilgængelig for WordPress og WooCommerce - Super let registrering og login - Ikke flere brugernavne og adgangskoder. Kom i gang her"
 
-#: payment/WC_Gateway_Vipps.class.php:1358
+#: payment/gateways/WC_Gateway_Vipps.class.php:1358
 #: recurring/admin/settings/VippsRecurringAdminSettings.class.php:85
 #: recurring/admin/settings/VippsRecurringAdminSettings.class.php:104
 msgid "Main options"
@@ -2452,14 +2452,14 @@ msgstr "Marker dette link til sletning"
 msgid "Max 100 characters"
 msgstr "Maks 100 tegn"
 
-#: payment/WC_Gateway_Vipps.class.php:373
+#: payment/gateways/WC_Gateway_Vipps.class.php:373
 #, php-format
 msgid "maybe_cancel_reserved_amount we have remaining reserved after capture of total %1$s "
 msgstr "måske_cancel_reserved_amount vi har resterende reserveret efter opfangning af total %1$s "
 
-#: payment/WC_Gateway_Vipps.class.php:1477
-#: payment/WC_Gateway_Vipps.class.php:1478
-#: payment/WC_Gateway_Vipps.class.php:1510
+#: payment/gateways/WC_Gateway_Vipps.class.php:1477
+#: payment/gateways/WC_Gateway_Vipps.class.php:1478
+#: payment/gateways/WC_Gateway_Vipps.class.php:1510
 msgid "Merchant Serial Number"
 msgstr "Merchant Serial Number"
 
@@ -2499,7 +2499,7 @@ msgstr "Migrerer fra gamle knapindstillinger. Gammel: %s, ny: %s"
 msgid "Mini cart"
 msgstr "Minikurv"
 
-#: payment/WC_Gateway_Vipps.class.php:4399
+#: payment/gateways/WC_Gateway_Vipps.class.php:4399
 msgid "missing API keys"
 msgstr "manglende API-nøgler"
 
@@ -2516,7 +2516,7 @@ msgid "Missing merchant serial number, URL or events"
 msgstr "Merchant Serial Number, URL eller hændelser mangler"
 
 #. translators: %s is current method name
-#: payment/WC_Gateway_Vipps.class.php:4184
+#: payment/gateways/WC_Gateway_Vipps.class.php:4184
 #, php-format
 msgid "Missing special page in %s, attempting to fix"
 msgstr "Særlig side mangler i %s. Forsøger at rette fejlen"
@@ -2527,7 +2527,7 @@ msgid "Mobile Number"
 msgstr "Mobilnummer"
 
 #: payment/lib/recurring-translations.php:25
-#: payment/WC_Gateway_Vipps.class.php:1396
+#: payment/gateways/WC_Gateway_Vipps.class.php:1396
 #: recurring/includes/admin/vipps-recurring-settings.php:26
 msgid "MobilePay"
 msgstr "MobilePay"
@@ -2540,12 +2540,12 @@ msgstr "MobilePay betalinger fanges automatisk for at forhindre, at betalingsres
 msgid "MobilePay payments are automatically captured to prevent the payment reservation from automatically getting cancelled after 7 days."
 msgstr "MobilePay-betalinger hæves automatisk for at forhindre, at betalingsreservationen automatisk annulleres efter 7 dage."
 
-#: payment/WC_Gateway_Vipps.class.php:2148
+#: payment/gateways/WC_Gateway_Vipps.class.php:2148
 #, php-format
 msgid "More than %1$d API exceptions trying to capture order - this order cannot be captured."
 msgstr "Mere end %1$d API-undtagelser forsøgte at opfange ordre - denne ordre kan ikke opfanges."
 
-#: payment/WC_Gateway_Vipps.class.php:4386
+#: payment/gateways/WC_Gateway_Vipps.class.php:4386
 msgid "MSN or subscription key (or both) seem to be wrong: "
 msgstr "MSN eller abonnementsnøgle (eller begge) ser ud til at være forkerte: "
 
@@ -2570,7 +2570,7 @@ msgid "Next step"
 msgstr "Næste skridt"
 
 #: payment/lib/recurring-translations.php:18
-#: payment/WC_Gateway_Vipps.class.php:1612
+#: payment/gateways/WC_Gateway_Vipps.class.php:1612
 #: recurring/includes/admin/list-tables/wc-vipps-recurring-list-table-pending-charges.php:271
 msgid "No"
 msgstr "Nej"
@@ -2625,7 +2625,7 @@ msgid "No, forget it"
 msgstr "Nej, glem det"
 
 #: payment/lib/recurring-translations.php:146
-#: payment/WC_Gateway_Vipps.class.php:1460
+#: payment/gateways/WC_Gateway_Vipps.class.php:1460
 #: recurring/includes/wc-vipps-recurring.php:631
 msgid "None"
 msgstr "Ingen"
@@ -2634,7 +2634,7 @@ msgstr "Ingen"
 msgid "None chosen"
 msgstr "Ingen valgt"
 
-#: payment/WC_Gateway_Vipps.class.php:1381
+#: payment/gateways/WC_Gateway_Vipps.class.php:1381
 msgid "Norway"
 msgstr "Norge"
 
@@ -2682,7 +2682,7 @@ msgstr "Noter"
 msgid "Ocp-Apim-Subscription-Key"
 msgstr "Ocp-Apim-Subscription-Key"
 
-#: payment/WC_Gateway_VippsCard.class.php:61
+#: payment/gateways/WC_Gateway_VippsCard.class.php:61
 #, php-format
 msgid "Offer card payments through %1$s as a payment method"
 msgstr "Tilbyd kortbetalinger via %1$s som betalingsmetode"
@@ -2696,7 +2696,7 @@ msgstr "Tilby gentagne betalinger med Vipps MobilePay til WooCommerce Abonnement
 msgid "Offer Vipps as a payment method for WooCommerce"
 msgstr "Tilbyd Vipps som betalingsmetode for WooCommerce"
 
-#: payment/WC_Gateway_Vipps.class.php:209
+#: payment/gateways/WC_Gateway_Vipps.class.php:209
 msgid "Offer Vipps or MobilePay as a payment method"
 msgstr "Tilbyd Vipps eller MobilePay som en betalingsmetode"
 
@@ -2712,7 +2712,7 @@ msgstr "Ældste først"
 #. translators: woocommerce order status name
 #: payment/admin/settings/VippsAdminSettings.class.php:460
 #: payment/lib/recurring-translations.php:120
-#: payment/WC_Gateway_Vipps.class.php:1418
+#: payment/gateways/WC_Gateway_Vipps.class.php:1418
 #: recurring/includes/wc-gateway-vipps-recurring.php:2818
 msgid "On hold"
 msgstr "På vent"
@@ -2721,13 +2721,13 @@ msgstr "På vent"
 msgid "On-site messaging badge"
 msgstr "On-site messaging mærke"
 
-#: payment/WC_Gateway_Vipps.class.php:1579
-#: payment/WC_Gateway_Vipps.class.php:1588
+#: payment/gateways/WC_Gateway_Vipps.class.php:1579
+#: payment/gateways/WC_Gateway_Vipps.class.php:1588
 #, php-format
 msgid "Only shown for %s supported products"
 msgstr "Vises kun for produkter, der understøtter %s"
 
-#: payment/WC_Gateway_Vipps.class.php:1192
+#: payment/gateways/WC_Gateway_Vipps.class.php:1192
 #, php-format
 msgid "Only works with '%3$s' (see the above option).<br><br>Hides the contact fields in %1$s, which speeds up the %2$s process if you <b>don't</b> care about customer/contact information. These will instead be filled with a placeholder.<br>NB: If you have plugins that require contact information, then this is not going to work very well."
 msgstr "Virker kun med »%3$s« (se indstillingen ovenfor).<br><br>Skjuler kontaktfelterne i %1$s. Det gør %2$s-processen hurtigere, hvis du <b>ikke</b> har brug for kunde- eller kontaktoplysninger. Felterne udfyldes i stedet med pladsholderværdier.<br>Bemærk: Det kan give problemer, hvis du bruger plugins, der kræver kontaktoplysninger."
@@ -2740,7 +2740,7 @@ msgstr "Åbn WooCommerce-indstillingerne"
 msgid "Operation"
 msgstr "Operation"
 
-#: payment/WC_Gateway_Vipps.class.php:818
+#: payment/gateways/WC_Gateway_Vipps.class.php:818
 msgid "Order"
 msgstr "Ordre"
 
@@ -2750,7 +2750,7 @@ msgstr "Ordre"
 msgid "Order %1$d session could not be restored, and payment retry is disabled. Cancelling the order!"
 msgstr "Sessionen for ordre %1$d kunne ikke gendannes, og gentagelse af betalingen er deaktiveret. Annullerer ordren!"
 
-#: payment/WC_Gateway_Vipps.class.php:384
+#: payment/gateways/WC_Gateway_Vipps.class.php:384
 #, php-format
 msgid "Order %1$s: %2$s is cancelled to free up the reservation in the customers bank account."
 msgstr "Ordre %1$s: %2$s er annulleret for at frigive reservationen i kundens bankkonto."
@@ -2771,7 +2771,7 @@ msgstr "Ordre %2$d har status »afventer«, men dens %1$s-ordrestatus er »%3$s�
 msgid "Order %2$d session could not be restored, creating a new retry session (retry #%1$d)."
 msgstr "Sessionen for ordre %2$d kunne ikke gendannes. Opretter en ny session til gentagelse af betalingen (forsøg nr. %1$d)."
 
-#: payment/WC_Gateway_Vipps.class.php:993
+#: payment/gateways/WC_Gateway_Vipps.class.php:993
 #, php-format
 msgid "Order %2$d: It is not possible to create a manual refund for a %1$s order before it has been captured - doing so makes it impossible to track how much to capture and how much to release. If you create the refund through %1$s, a note will be made internally so that the amount to be refunded will *not* be captured - please do this instead if possible. Otherwise, capture the order then refund either manually or through %1$s"
 msgstr "Ordre %2$d: Det er ikke muligt at oprette en manuel tilbagebetaling for en %1$s-ordre, før betalingen er blevet hævet. Det gør det umuligt at holde styr på, hvor meget der skal hæves, og hvor meget der skal frigives. Hvis du opretter tilbagebetalingen via %1$s, registreres det internt, så det beløb, der skal tilbagebetales, *ikke* bliver hævet. Gør venligst dette i stedet, hvis det er muligt. Ellers skal du først hæve betalingen for ordren og derefter tilbagebetale den enten manuelt eller via %1$s"
@@ -2793,12 +2793,12 @@ msgstr "Ordre annulleret"
 msgid "Order confirmed"
 msgstr "Ordre bekræftet"
 
-#: payment/WC_Gateway_Vipps.class.php:3035
+#: payment/gateways/WC_Gateway_Vipps.class.php:3035
 #, php-format
 msgid "Order does not exist at %1$s - cancelling"
 msgstr "Ordre findes ikke på %1$s - annullerer"
 
-#: payment/WC_Gateway_Vipps.class.php:3725
+#: payment/gateways/WC_Gateway_Vipps.class.php:3725
 msgid "Order does not need to set shipping"
 msgstr "Ordren behøver ikke at angive forsendelse"
 
@@ -2817,20 +2817,20 @@ msgstr "Ordre mislykkedes eller blev afvist ved %1$s."
 msgid "Order id"
 msgstr "Ordre id"
 
-#: payment/WC_Gateway_Vipps.class.php:1403
-#: payment/WC_Gateway_Vipps.class.php:1404
+#: payment/gateways/WC_Gateway_Vipps.class.php:1403
+#: payment/gateways/WC_Gateway_Vipps.class.php:1404
 #: recurring/includes/admin/vipps-recurring-settings.php:179
 #: recurring/includes/admin/vipps-recurring-settings.php:180
 msgid "Order ID prefix"
 msgstr "Præfiks for ordre-id"
 
-#: payment/WC_Gateway_Vipps.class.php:306
-#: payment/WC_Gateway_Vipps.class.php:3719
+#: payment/gateways/WC_Gateway_Vipps.class.php:306
+#: payment/gateways/WC_Gateway_Vipps.class.php:3719
 msgid "Order not found"
 msgstr "Ordre ikke fundet"
 
 #: payment/vipps_checkout/VippsCheckout.class.php:1131
-#: payment/WC_Gateway_Vipps.class.php:1338
+#: payment/gateways/WC_Gateway_Vipps.class.php:1338
 msgid "Order notes"
 msgstr "Ordrenoter"
 
@@ -2858,16 +2858,16 @@ msgstr "Ordrestatus"
 msgid "Order status of %1$d not ready in order return: payment status %2$s"
 msgstr "Ordrestatus for %1$d er ikke klar ved retur til ordren: Betalingsstatus er %2$s"
 
-#: payment/WC_Gateway_Vipps.class.php:1426
+#: payment/gateways/WC_Gateway_Vipps.class.php:1426
 msgid "Order status on failed payment (for restartable orders)"
 msgstr "Ordrestatus ved mislykket betaling (for ordrer, der kan genstartes)"
 
-#: payment/WC_Gateway_Vipps.class.php:1411
+#: payment/gateways/WC_Gateway_Vipps.class.php:1411
 #: recurring/includes/admin/vipps-recurring-settings.php:192
 msgid "Order status on payment reservation"
 msgstr "Ordrestatus, når betalingen reserveres"
 
-#: payment/WC_Gateway_Vipps.class.php:814
+#: payment/gateways/WC_Gateway_Vipps.class.php:814
 msgid "Order with captured funds older than %d days cancelled - because the order is this old, it will not be automatically refunded at Vipps. Manual refund may be required."
 msgstr "Ordre med opfangede midler ældre end %d dage annulleret - fordi ordren er så gammel, vil den ikke blive automatisk refunderet hos Vipps. Manuel refundering kan være nødvendig."
 
@@ -2927,7 +2927,7 @@ msgstr "Vipps MobilePay Recurring Checkout"
 msgid "Parent Item:"
 msgstr "Forældersemne:"
 
-#: payment/WC_Gateway_Vipps.class.php:1298
+#: payment/gateways/WC_Gateway_Vipps.class.php:1298
 msgid "Password provided to you by Helthjem"
 msgstr "Adgangskode leveret til dig af Helthjem"
 
@@ -2936,7 +2936,7 @@ msgstr "Adgangskode leveret til dig af Helthjem"
 msgid "Pay"
 msgstr "Betal"
 
-#: payment/WC_Gateway_Vipps.class.php:1444
+#: payment/gateways/WC_Gateway_Vipps.class.php:1444
 msgid "Pay safely and easily. No fees, no matter the amount."
 msgstr "Betal trygt og nemt. Ingen gebyrer, uanset beløb."
 
@@ -2958,7 +2958,7 @@ msgid "Pay with card through %1$s"
 msgstr "Betal med kort via %1$s"
 
 #. translators: company name
-#: payment/WC_Gateway_VippsCard.class.php:127
+#: payment/gateways/WC_Gateway_VippsCard.class.php:127
 #, php-format
 msgid "Pay with credit or debit card through %1$s"
 msgstr "Betal med kredit- eller debetkort via %1$s"
@@ -2976,8 +2976,8 @@ msgstr "Betal med Vipps og MobilePay for WooCommerce"
 msgid "Pay with {brand}."
 msgstr "Betal med {brand}."
 
-#: payment/WC_Gateway_Vipps.class.php:2123
-#: payment/WC_Gateway_Vipps.class.php:2131
+#: payment/gateways/WC_Gateway_Vipps.class.php:2123
+#: payment/gateways/WC_Gateway_Vipps.class.php:2131
 msgid "Payment already captured"
 msgstr "Betalingen er allerede registreret"
 
@@ -2985,7 +2985,7 @@ msgstr "Betalingen er allerede registreret"
 msgid "Payment authorized"
 msgstr "Betaling godkendt"
 
-#: payment/WC_Gateway_Vipps.class.php:3774
+#: payment/gateways/WC_Gateway_Vipps.class.php:3774
 #, php-format
 msgid "Payment authorized at %1$s"
 msgstr "Betaling godkendt på %1$s"
@@ -3006,7 +3006,7 @@ msgstr "Betaling indfanget"
 msgid "Payment captured directly at %1$s"
 msgstr "Betaling registreret direkte på %1$s"
 
-#: payment/WC_Gateway_Vipps.class.php:2057
+#: payment/gateways/WC_Gateway_Vipps.class.php:2057
 #, php-format
 msgid "Payment complete set status to \"%1$s\" - will not capture payments automatically"
 msgstr "Betaling fuldført sæt status til \"%1$s\" - vil ikke registrere betalinger automatisk"
@@ -3017,12 +3017,12 @@ msgstr "Anmodning om ændring af betalingsgateway annulleret i Vipps/MobilePay"
 
 #: payment/Vipps.class.php:1859
 #: payment/Vipps.class.php:1861
-#: payment/WC_Gateway_Vipps.class.php:1391
+#: payment/gateways/WC_Gateway_Vipps.class.php:1391
 #: recurring/includes/admin/vipps-recurring-settings.php:20
 msgid "Payment method"
 msgstr "Betalingsmetode"
 
-#: payment/WC_Gateway_Vipps.class.php:2420
+#: payment/gateways/WC_Gateway_Vipps.class.php:2420
 #, php-format
 msgid "Payment method reset to %1$s - it had been set to another payment method while completing the order for %2$d"
 msgstr "Betalingsmetode nulstillet til %1$s - den havde været indstillet til en anden betalingsmetode, mens ordren for %2$d blev gennemført."
@@ -3041,12 +3041,12 @@ msgstr "Afventende annullering"
 msgid "Pending Charges"
 msgstr "Afventende opkrævninger"
 
-#: payment/WC_Gateway_Vipps.class.php:1456
+#: payment/gateways/WC_Gateway_Vipps.class.php:1456
 #, php-format
 msgid "Phone number transformation for %1$s and %2$s"
 msgstr "Ændring af telefonnumre for %1$s og %2$s"
 
-#: payment/WC_Gateway_Vipps.class.php:1464
+#: payment/gateways/WC_Gateway_Vipps.class.php:1464
 #, php-format
 msgid "Phone numbers from %1$s or %2$s are in the format 47xxxxxx without plus-sign in front. If you prefer, or if it is neccessary for your integrations, you can transform these numbers either by adding the plus sign or by stripping the country-code (45, 46, 47, 358).<br>NB: stripping country codes is at the moment only supported for Norwegian, Danish, Finnish and Swedish numbers.<br>Remember to explicitly test your use case before committing to any transformation on your live store."
 msgstr "Telefonnumre fra %1$s eller %2$s har formatet 47xxxxxx uden plustegn foran. Hvis du foretrækker det, eller hvis dine integrationer kræver det, kan du ændre numrene ved at tilføje plustegnet eller fjerne landekoden (45, 46, 47, 358).<br>Bemærk: Fjernelse af landekoder understøttes i øjeblikket kun for norske, danske, finske og svenske numre.<br>Test din anvendelse grundigt, før du aktiverer en ændring i din aktive butik."
@@ -3078,19 +3078,19 @@ msgid "Please wait while we are preparing your order"
 msgstr "Vent venligst mens vi forbereder din ordre"
 
 #: payment/vipps_checkout/VippsCheckoutShippingMethods.php:547
-#: payment/WC_Gateway_Vipps.class.php:1236
+#: payment/gateways/WC_Gateway_Vipps.class.php:1236
 msgid "Porterbuddy"
 msgstr "Porterbuddy"
 
-#: payment/WC_Gateway_Vipps.class.php:1253
+#: payment/gateways/WC_Gateway_Vipps.class.php:1253
 msgid "Porterbuddy API key"
 msgstr "Porterbuddy API nøgle"
 
-#: payment/WC_Gateway_Vipps.class.php:1260
+#: payment/gateways/WC_Gateway_Vipps.class.php:1260
 msgid "Porterbuddy Phone Number"
 msgstr "Porterbuddy telefonnummer"
 
-#: payment/WC_Gateway_Vipps.class.php:1246
+#: payment/gateways/WC_Gateway_Vipps.class.php:1246
 msgid "Porterbuddy public token"
 msgstr "Porterbuddy offentlige token"
 
@@ -3105,16 +3105,16 @@ msgid "Vipps QR Code"
 msgstr "Vipps QR-kode"
 
 #: payment/vipps_checkout/VippsCheckoutShippingMethods.php:473
-#: payment/WC_Gateway_Vipps.class.php:1206
+#: payment/gateways/WC_Gateway_Vipps.class.php:1206
 msgid "Posten Norge"
 msgstr "PostNord Norge"
 
 #: payment/vipps_checkout/VippsCheckoutShippingMethods.php:489
-#: payment/WC_Gateway_Vipps.class.php:1216
+#: payment/gateways/WC_Gateway_Vipps.class.php:1216
 msgid "Posti"
 msgstr "Posti"
 
-#: payment/WC_Gateway_Vipps.class.php:1226
+#: payment/gateways/WC_Gateway_Vipps.class.php:1226
 msgid "PostNord"
 msgstr "PostNord"
 
@@ -3122,7 +3122,7 @@ msgstr "PostNord"
 msgid "Postnord"
 msgstr "Postnord"
 
-#: payment/WC_Gateway_Vipps.class.php:1461
+#: payment/gateways/WC_Gateway_Vipps.class.php:1461
 msgid "Prepend '+'"
 msgstr "Sæt '+' foran"
 
@@ -3153,7 +3153,7 @@ msgstr "Callback-handlingen kunne ikke færdiggøre forsendelsen via HTTP REST-e
 
 #. translators: woocommerce order status name
 #: payment/admin/settings/VippsAdminSettings.class.php:459
-#: payment/WC_Gateway_Vipps.class.php:1416
+#: payment/gateways/WC_Gateway_Vipps.class.php:1416
 msgid "Processing"
 msgstr "Behandler"
 
@@ -3170,7 +3170,7 @@ msgstr "Produkt"
 msgid "Product is no longer available"
 msgstr "Produktet er ikke længere tilgængeligt"
 
-#: payment/WC_Gateway_Vipps.class.php:1585
+#: payment/gateways/WC_Gateway_Vipps.class.php:1585
 #: recurring/includes/admin/vipps-recurring-settings.php:80
 #: recurring/includes/admin/vipps-recurring-settings.php:81
 msgid "Product pages"
@@ -3190,7 +3190,7 @@ msgstr "Produktionsmiljø"
 msgid "Provide a card payment method for customers that haven't got the app (yet!)"
 msgstr "Tilbyd en kortbetalingsmetode til kunder, der ikke har appen (endnu!)"
 
-#: payment/WC_Gateway_Vipps.class.php:1202
+#: payment/gateways/WC_Gateway_Vipps.class.php:1202
 #, php-format
 msgid "Provide external shipping methods in %s."
 msgstr "Tilbyd eksterne forsendelsesmetoder i %s."
@@ -3309,8 +3309,8 @@ msgid "Remove featured image"
 msgstr "Fjern fremhævet billede"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:441
-#: payment/WC_Gateway_Vipps.class.php:112
-#: payment/WC_Gateway_Vipps.class.php:115
+#: payment/gateways/WC_Gateway_Vipps.class.php:112
+#: payment/gateways/WC_Gateway_Vipps.class.php:115
 msgid "Remove image"
 msgstr "Fjern billede"
 
@@ -3319,7 +3319,7 @@ msgstr "Fjern billede"
 msgid "Request to change gateway to Vipps/MobilePay with agreement ID: %s."
 msgstr "Anmodning om at ændre gateway til Vipps/MobilePay med aftale-ID: %s."
 
-#: payment/WC_Gateway_Vipps.class.php:1607
+#: payment/gateways/WC_Gateway_Vipps.class.php:1607
 msgid "Require terms and conditions confirmation"
 msgstr "Kræv bekræftelse af vilkår og betingelser"
 
@@ -3368,7 +3368,7 @@ msgstr "Vælg %1$s, hvis du hæver betalingen før afsendelse, enten manuelt ell
 msgid "Select link type"
 msgstr "Vælg linktype"
 
-#: payment/WC_Gateway_Vipps.class.php:1665
+#: payment/gateways/WC_Gateway_Vipps.class.php:1665
 msgid "Select one"
 msgstr "Vælg en"
 
@@ -3389,22 +3389,22 @@ msgid "Selected product variant is not available for purchase"
 msgstr "Den valgte produktvariant er ikke tilgængelig for køb"
 
 #. translators: %s is an option for this setting
-#: payment/WC_Gateway_Vipps.class.php:1597
-#: payment/WC_Gateway_Vipps.class.php:1601
+#: payment/gateways/WC_Gateway_Vipps.class.php:1597
+#: payment/gateways/WC_Gateway_Vipps.class.php:1601
 msgid "Selected products"
 msgstr "Udvalgte produkter"
 
-#: payment/WC_Gateway_Vipps.class.php:1711
-#: payment/WC_Gateway_Vipps.class.php:1712
+#: payment/gateways/WC_Gateway_Vipps.class.php:1711
+#: payment/gateways/WC_Gateway_Vipps.class.php:1712
 msgid "Send receipt to app"
 msgstr "Send kvittering til appen"
 
-#: payment/WC_Gateway_Vipps.class.php:1714
+#: payment/gateways/WC_Gateway_Vipps.class.php:1714
 #, php-format
 msgid "Sends a receipt to the customer's %1$s app, specifying the order items, shipping etc."
 msgstr "Sender en kvittering til kundens %1$s-app med ordrelinjer, forsendelse m.m."
 
-#: payment/WC_Gateway_Vipps.class.php:3259
+#: payment/gateways/WC_Gateway_Vipps.class.php:3259
 #, php-format
 msgid "Serialized data was %1$s"
 msgstr "Serialiserede data var %1$s"
@@ -3474,7 +3474,7 @@ msgstr "Forsendelsesmetode kun for %1$s: %2$s"
 msgid "Shipping method ID"
 msgstr "Forsendelsesmetode ID"
 
-#: payment/WC_Gateway_Vipps.class.php:1200
+#: payment/gateways/WC_Gateway_Vipps.class.php:1200
 msgid "Shipping Methods"
 msgstr "Forsendelsesmetoder"
 
@@ -3500,7 +3500,7 @@ msgstr "Vis QR-koder, der ikke er synkroniseret til dette websted"
 msgid "Single payments"
 msgstr "Enkeltbetalinger"
 
-#: payment/WC_Gateway_Vipps.class.php:1370
+#: payment/gateways/WC_Gateway_Vipps.class.php:1370
 msgid "Skip wizard and set up manually"
 msgstr "Spring wizarden over, og sæt det op manuelt"
 
@@ -3509,7 +3509,7 @@ msgstr "Spring wizarden over, og sæt det op manuelt"
 msgid "Some of the products in your cart are no longer available in the quantities you have ordered. Please <a href=\"%1$s\">edit your order</a> before continuing the checkout"
 msgstr "Nogle af produkterne i din kurv er ikke længere tilgængelige i de mængder, du har bestilt. Venligst <a href=\"%1$s\">rediger din ordre</a> før du fortsætter til kassen."
 
-#: payment/WC_Gateway_Vipps.class.php:1706
+#: payment/gateways/WC_Gateway_Vipps.class.php:1706
 #, php-format
 msgid "Some very few themes do not work with the simulated pages used by this plugin, and needs a real page ID for this. Choose a blank page for this; the content will be replaced, but the template and other metadata will be present. You only need to use this if the plugin seems to break on the special %1$s pages."
 msgstr "Nogle meget få temaer fungerer ikke med de simulerede sider, som dette plugin bruger, og kræver en reel side ID til dette. Vælg en blank side til dette; indholdet vil blive erstattet, men skabelonen og anden metadata vil være til stede. Du behøver kun at bruge dette, hvis plugin'et ser ud til at gå i stykker på de specielle %1$s sider."
@@ -3523,21 +3523,21 @@ msgstr "På en eller anden måde er denne QR-kode forsvundet på %1$s. Gem den f
 msgid "Something went wrong"
 msgstr "Noget gik galt"
 
-#: payment/WC_Gateway_Vipps.class.php:1169
-#: payment/WC_Gateway_Vipps.class.php:1630
+#: payment/gateways/WC_Gateway_Vipps.class.php:1169
+#: payment/gateways/WC_Gateway_Vipps.class.php:1630
 #, php-format
 msgid "Speed up %s by precalculating shipping options in advance. Should only be used if your shipping options do not depend on the customer's address."
 msgstr "Gør %s hurtigere ved at beregne forsendelsesmulighederne på forhånd. Brug kun dette, hvis forsendelsesmulighederne ikke afhænger af kundens adresse."
 
-#: payment/WC_Gateway_Vipps.class.php:3302
+#: payment/gateways/WC_Gateway_Vipps.class.php:3302
 #, php-format
 msgid "Start: %s"
 msgstr "Start: %s"
 
-#: payment/WC_Gateway_Vipps.class.php:1166
-#: payment/WC_Gateway_Vipps.class.php:1167
-#: payment/WC_Gateway_Vipps.class.php:1627
-#: payment/WC_Gateway_Vipps.class.php:1628
+#: payment/gateways/WC_Gateway_Vipps.class.php:1166
+#: payment/gateways/WC_Gateway_Vipps.class.php:1167
+#: payment/gateways/WC_Gateway_Vipps.class.php:1627
+#: payment/gateways/WC_Gateway_Vipps.class.php:1628
 msgid "Static shipping"
 msgstr "Statisk forsendelse"
 
@@ -3545,8 +3545,8 @@ msgstr "Statisk forsendelse"
 msgid "Status checking sort order for charges"
 msgstr "Statuskontrol af sorteringsrækkefølge for gebyrer"
 
-#: payment/WC_Gateway_Vipps.class.php:1719
-#: payment/WC_Gateway_Vipps.class.php:1720
+#: payment/gateways/WC_Gateway_Vipps.class.php:1719
+#: payment/gateways/WC_Gateway_Vipps.class.php:1720
 msgid "Store image"
 msgstr "Butiksbillede"
 
@@ -3560,7 +3560,7 @@ msgstr "Butiks sprog"
 msgid "Stretched"
 msgstr "Strakt"
 
-#: payment/WC_Gateway_Vipps.class.php:1462
+#: payment/gateways/WC_Gateway_Vipps.class.php:1462
 msgid "Strip country code"
 msgstr "Fjern landekode"
 
@@ -3568,9 +3568,9 @@ msgstr "Fjern landekode"
 msgid "Subscription cancelled by the customer via the Vipps MobilePay app."
 msgstr "Abonnement annulleret af kunden via Vipps MobilePay appen."
 
-#: payment/WC_Gateway_Vipps.class.php:1500
-#: payment/WC_Gateway_Vipps.class.php:1501
-#: payment/WC_Gateway_Vipps.class.php:1533
+#: payment/gateways/WC_Gateway_Vipps.class.php:1500
+#: payment/gateways/WC_Gateway_Vipps.class.php:1501
+#: payment/gateways/WC_Gateway_Vipps.class.php:1533
 msgid "Subscription Key"
 msgstr "Abonnement nøgle"
 
@@ -3600,7 +3600,7 @@ msgstr "Support"
 msgid "Support %s"
 msgstr "Understøt %s"
 
-#: payment/WC_Gateway_Vipps.class.php:1685
+#: payment/gateways/WC_Gateway_Vipps.class.php:1685
 #, php-format
 msgid "Support %s API for %s and %s"
 msgstr "Understøt %s-API'et for %s og %s"
@@ -3610,12 +3610,12 @@ msgstr "Understøt %s-API'et for %s og %s"
 msgid "Support for recurring payments with %1$s is <b>active</b>. You can configure the plugin at its <a href='%2$s'>settings page</a>."
 msgstr "Support til gentagne betalinger med %1$s er <b>aktiv</b>. Du kan konfigurere plugin'et på dets <a href='%2$s'>indstillingsside</a>."
 
-#: payment/WC_Gateway_Vipps.class.php:1593
+#: payment/gateways/WC_Gateway_Vipps.class.php:1593
 #: recurring/includes/admin/vipps-recurring-settings.php:70
 msgid "Supported products"
 msgstr "Understøttede produkter"
 
-#: payment/WC_Gateway_Vipps.class.php:1382
+#: payment/gateways/WC_Gateway_Vipps.class.php:1382
 msgid "Sweden"
 msgstr "Sverige"
 
@@ -3635,11 +3635,11 @@ msgstr "Afsluttet"
 msgid "Test API settings"
 msgstr "Test API-indstillinger"
 
-#: payment/WC_Gateway_Vipps.class.php:1516
+#: payment/gateways/WC_Gateway_Vipps.class.php:1516
 msgid "Test client Id"
 msgstr "Klient-id (test)"
 
-#: payment/WC_Gateway_Vipps.class.php:1524
+#: payment/gateways/WC_Gateway_Vipps.class.php:1524
 msgid "Test client Secret"
 msgstr "Klienthemmelighed (test)"
 
@@ -3648,19 +3648,19 @@ msgstr "Klienthemmelighed (test)"
 msgid "Test environment"
 msgstr "Testmiljø"
 
-#: payment/WC_Gateway_Vipps.class.php:1509
+#: payment/gateways/WC_Gateway_Vipps.class.php:1509
 msgid "Test merchant Serial Number"
 msgstr "Merchant Serial Number (test)"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:338
 #: payment/lib/recurring-translations.php:70
-#: payment/WC_Gateway_Vipps.class.php:1735
-#: payment/WC_Gateway_Vipps.class.php:1736
+#: payment/gateways/WC_Gateway_Vipps.class.php:1735
+#: payment/gateways/WC_Gateway_Vipps.class.php:1736
 #: recurring/includes/admin/vipps-recurring-settings.php:249
 msgid "Test mode"
 msgstr "Testtilstand"
 
-#: payment/WC_Gateway_Vipps.class.php:1532
+#: payment/gateways/WC_Gateway_Vipps.class.php:1532
 msgid "Test subscription Key"
 msgstr "Abonnementsnøgle (test)"
 
@@ -3682,15 +3682,15 @@ msgstr "Aftalen blev annulleret eller udløbet i Vipps/MobilePay"
 msgid "The amount of charges to check the status for in wp-cron per scheduled event. It is recommended to keep this between 5 and 100. The higher the value, the more performance issues you may run into."
 msgstr "Antallet af gebyrer, der skal kontrolleres for status i wp-cron pr. planlagt begivenhed. Det anbefales at holde dette mellem 5 og 100. Jo højere værdien er, desto flere ydeevneproblemer kan du støde på."
 
-#: payment/WC_Gateway_Vipps.class.php:1256
+#: payment/gateways/WC_Gateway_Vipps.class.php:1256
 msgid "The API key provided to you by Porterbuddy"
 msgstr "API-nøglen, som Porterbuddy har givet dig"
 
-#: payment/WC_Gateway_Vipps.class.php:1386
+#: payment/gateways/WC_Gateway_Vipps.class.php:1386
 msgid "The country of your merchant serial number. This will determine the appropriate payment method below."
 msgstr "Landet for dit Merchant Serial Number. Det afgør, hvilken betalingsmetode der vises nedenfor."
 
-#: payment/WC_Gateway_VippsCard.class.php:125
+#: payment/gateways/WC_Gateway_VippsCard.class.php:125
 msgid "The description for card payments the customer sees during checkout"
 msgstr "Beskrivelsen af kortbetaling, som kunden ser i kassen"
 
@@ -3711,7 +3711,7 @@ msgstr "Billedet skal være mindst 167 pixels i højden"
 msgid "The link you have followed is for a product that is no longer available at this location. Please return to the store and try again"
 msgstr "Linket du har fulgt er til et produkt, der ikke længere er tilgængeligt på denne placering. Vend venligst tilbage til butikken og prøv igen."
 
-#: payment/WC_Gateway_Vipps.class.php:1023
+#: payment/gateways/WC_Gateway_Vipps.class.php:1023
 #, php-format
 msgid "The money for order %1$d has not been captured, only reserved. %2$s %3$s of the reserved funds will be released when the order is set to complete."
 msgstr "Pengene for ordre %1$d er ikke blevet indfanget, kun reserveret. %2$s %3$s af de reserverede midler vil blive frigivet, når ordren er sat til færdig."
@@ -3722,13 +3722,13 @@ msgid "The order is not a %1$s order"
 msgstr "Ordren er ikke en %1$s ordre"
 
 #. translators: the first placeholder is company name, the rest are woocommerce order statuses
-#: payment/WC_Gateway_Vipps.class.php:1436
+#: payment/gateways/WC_Gateway_Vipps.class.php:1436
 #, php-format
 msgid "The order status when payment fails, this will only affect orders that truly can be restarted at %1$s."
 msgstr "Ordrestatus, når betalingen mislykkes. Dette påvirker kun ordrer, som faktisk kan startes igen hos %1$s."
 
 #. translators: placeholders are options for this setting
-#: payment/WC_Gateway_Vipps.class.php:1421
+#: payment/gateways/WC_Gateway_Vipps.class.php:1421
 msgid "The order status when the customer's payment is reserved (these are <b>not yet captured</b>)."
 msgstr "Ordrestatus, når kundens betaling er reserveret (beløbet er <b>endnu ikke hævet</b>)."
 
@@ -3737,7 +3737,7 @@ msgstr "Ordrestatus, når kundens betaling er reserveret (beløbet er <b>endnu i
 msgid "The page to redirect customers to when they click \"Continue shopping\" after a cancelled payment."
 msgstr "Siden, der skal omdirigere kunder til, når de klikker på \"Fortsæt med at handle\" efter en annulleret betaling."
 
-#: payment/WC_Gateway_Vipps.class.php:1443
+#: payment/gateways/WC_Gateway_Vipps.class.php:1443
 msgid "The payment method description the customer sees during checkout"
 msgstr "Beskrivelsen af betalingsmetoden, som kunden ser i kassen"
 
@@ -3751,7 +3751,7 @@ msgstr "Pluginnet er <b>aktivt</b> - %1$s er tilgængelig som en betalingsmetode
 msgid "The product doesn't exist"
 msgstr "Produktet eksisterer ikke"
 
-#: payment/WC_Gateway_Vipps.class.php:1249
+#: payment/gateways/WC_Gateway_Vipps.class.php:1249
 msgid "The public key provided to you by Porterbuddy"
 msgstr "Den offentlige nøgle, der er leveret til dig af Porterbuddy."
 
@@ -3760,7 +3760,7 @@ msgstr "Den offentlige nøgle, der er leveret til dig af Porterbuddy."
 msgid "The reference %1$s and order id %2$s does not match in webhook event %3$s - callback is invalid for the order."
 msgstr "Referencen %1$s og ordre-id %2$s stemmer ikke overens i webhook-begivenhed %3$s - callback er ugyldig for ordren."
 
-#: payment/WC_Gateway_Vipps.class.php:1283
+#: payment/gateways/WC_Gateway_Vipps.class.php:1283
 msgid "The ShopId provided to you by Helthjem"
 msgstr "ButiksId leveret til dig af Helthjem"
 
@@ -3786,7 +3786,7 @@ msgstr "Transaktionsteksten er for lang! Vi bruger en kortere transaktionstekst 
 msgid "The uploaded image is too small. It must be at least 167 pixels in height."
 msgstr "Det uploadede billede er for lille. Det skal være mindst 167 pixels i højden."
 
-#: payment/WC_Gateway_Vipps.class.php:1291
+#: payment/gateways/WC_Gateway_Vipps.class.php:1291
 msgid "The Username provided to you by Helthjem"
 msgstr "Brugernavnet leveret til dig af Helthjem"
 
@@ -3944,7 +3944,7 @@ msgstr "Denne værdi bliver overskrevet af WC_VIPPS_RECURRING_TEST_MODE."
 msgid "This Vipps/MobilePay agreement ID is invalid."
 msgstr "Denne Vipps/MobilePay aftale-ID er ugyldig."
 
-#: payment/WC_Gateway_Vipps.class.php:1153
+#: payment/gateways/WC_Gateway_Vipps.class.php:1153
 #, php-format
 msgid "This will <strong>replace</strong> the standard Woo checkout screen with %1$s, providing easy with %2$s, card, and external payment methods - no need to manually type in addresses!"
 msgstr "Dette vil <strong>erstatte</strong> WooCommerces sædvanlige kasseside med %1$s, så kunderne nemt kan betale med %2$s, kort eller eksterne betalingsmetoder uden at indtaste adressen manuelt."
@@ -4022,22 +4022,22 @@ msgstr "Overgang af ordrestatus for fornyelser til \"fuldført\""
 msgid "True if %1$s is active and the cart supports it"
 msgstr "Sandt, hvis %1$s er aktiv, og indkøbskurven understøtter den"
 
-#: payment/WC_Gateway_Vipps.class.php:2208
+#: payment/gateways/WC_Gateway_Vipps.class.php:2208
 #, php-format
 msgid "Trying to cancel payment on order not made by %1$s:"
 msgstr "Forsøger at annullere betaling på ordre ikke lavet af %1$s:"
 
-#: payment/WC_Gateway_Vipps.class.php:2103
+#: payment/gateways/WC_Gateway_Vipps.class.php:2103
 #, php-format
 msgid "Trying to capture payment on order not made by %1$s:"
 msgstr "Prøver at indfange betaling på ordre, der ikke er lavet af %1$s:"
 
-#: payment/WC_Gateway_Vipps.class.php:2276
+#: payment/gateways/WC_Gateway_Vipps.class.php:2276
 #, php-format
 msgid "Trying to refund payment on %1$s payment not captured:"
 msgstr "Forsøger at refunder betaling på %1$s betaling ikke fanget:"
 
-#: payment/WC_Gateway_Vipps.class.php:2267
+#: payment/gateways/WC_Gateway_Vipps.class.php:2267
 #, php-format
 msgid "Trying to refund payment on order not made by %1$s:"
 msgstr "Prøver at refundere betaling på ordre, der ikke er foretaget af %1$s:"
@@ -4052,7 +4052,7 @@ msgstr "Prøver at starte ordre %1$s med status %2$s - kun 'ventende' og 'mislyk
 msgid "Turn on support for %1$s On-site Messaging badges"
 msgstr "Aktivér understøttelse for %1$s On-site Messaging badges"
 
-#: payment/WC_Gateway_Vipps.class.php:1689
+#: payment/gateways/WC_Gateway_Vipps.class.php:1689
 #, php-format
 msgid "Turn this on to add support for Woos Order Attribution API for %s and %s. Some stores have reported problems when using this API together with %s, so be sure to test this if you turn it on."
 msgstr "Aktivér dette for at understøtte WooCommerce Order Attribution API for %s og %s. Nogle butikker har oplevet problemer, når denne API bruges sammen med %s, så test funktionen, hvis du aktiverer den."
@@ -4101,7 +4101,7 @@ msgstr "Ukendt betalingsstatus"
 msgid "Unknown product, cannot create order"
 msgstr "Ukendt produkt, kan ikke oprette ordre"
 
-#: payment/WC_Gateway_Vipps.class.php:3314
+#: payment/gateways/WC_Gateway_Vipps.class.php:3314
 #, php-format
 msgid "Unknown shipping: please check the shipping details at %1$s"
 msgstr "Ukendt forsendelse: venligst tjek forsendelsesoplysningerne på %1$s"
@@ -4123,8 +4123,8 @@ msgid "Update QR Code"
 msgstr "Opdater QR-kode"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:440
-#: payment/WC_Gateway_Vipps.class.php:111
-#: payment/WC_Gateway_Vipps.class.php:114
+#: payment/gateways/WC_Gateway_Vipps.class.php:111
+#: payment/gateways/WC_Gateway_Vipps.class.php:114
 msgid "Upload image"
 msgstr "Upload billede"
 
@@ -4149,22 +4149,22 @@ msgstr "URL til %1$s logoet"
 msgid "URL to the Vipps/MobilePay logo"
 msgstr "URL til Vipps/MobilePay-logoet"
 
-#: payment/WC_Gateway_Vipps.class.php:1451
+#: payment/gateways/WC_Gateway_Vipps.class.php:1451
 #, php-format
 msgid "Use %1$s as the default payment method on the checkout page"
 msgstr "Brug %1$s som standardbetalingsmetode på kassesiden"
 
-#: payment/WC_Gateway_Vipps.class.php:1703
+#: payment/gateways/WC_Gateway_Vipps.class.php:1703
 msgid "Use a real page ID"
 msgstr "Brug en ægte side-ID"
 
-#: payment/WC_Gateway_Vipps.class.php:1702
+#: payment/gateways/WC_Gateway_Vipps.class.php:1702
 #, php-format
 msgid "Use a real page ID for the special %1$s pages - neccessary for some themes"
 msgstr "Brug et rigtigt side-ID for de specielle %1$s sider - nødvendigt for nogle temaer"
 
 #. translators: this is a description for the %s setting
-#: payment/WC_Gateway_Vipps.class.php:1646
+#: payment/gateways/WC_Gateway_Vipps.class.php:1646
 #, php-format
 msgid "Use an alternative %s flow for better compatibility with complex product types and plugins."
 msgstr "Brug et alternativt %s-forløb for bedre kompatibilitet med komplekse produkttyper og plugins."
@@ -4177,7 +4177,7 @@ msgstr "Brug som fremhævet billede"
 msgid "Use at your own risk"
 msgstr "Brug på eget ansvar"
 
-#: payment/WC_Gateway_Vipps.class.php:670
+#: payment/gateways/WC_Gateway_Vipps.class.php:670
 msgid "Use default template"
 msgstr "Brug standard skabelon"
 
@@ -4185,11 +4185,11 @@ msgstr "Brug standard skabelon"
 msgid "Use global config"
 msgstr "Brug global konfiguration"
 
-#: payment/WC_Gateway_Vipps.class.php:1667
+#: payment/gateways/WC_Gateway_Vipps.class.php:1667
 msgid "Use new shipping callback"
 msgstr "Brug ny forsendelse callback"
 
-#: payment/WC_Gateway_Vipps.class.php:1694
+#: payment/gateways/WC_Gateway_Vipps.class.php:1694
 #, php-format
 msgid "Use specific template for %1$s"
 msgstr "Brug specifik skabelon for %1$s"
@@ -4199,17 +4199,17 @@ msgstr "Brug specifik skabelon for %1$s"
 msgid "Use the %1$s test environment instead of live production environment. No real transactions will be performed."
 msgstr "Brug testmiljøet til %1$s i stedet for produktionsmiljøet. Der gennemføres ingen rigtige transaktioner."
 
-#: payment/WC_Gateway_Vipps.class.php:1738
+#: payment/gateways/WC_Gateway_Vipps.class.php:1738
 #, php-format
 msgid "Use the %1$s test environment instead of live production environment. No real transactions will be performed.<br><br>You will need to fill out your test environment keys in the <a href=\"#%2$s\">%2$s</a> tab and install a separate app on your phone for the, see <a href=\"%3$s\" target=\"_blank\">%1$s docs</a> for more info.<br>The constant VIPPS_TEST_MODE in your wp-config file will override this option. "
 msgstr "Brug testmiljøet til %1$s i stedet for produktionsmiljøet. Der gennemføres ingen rigtige transaktioner.<br><br>Du skal udfylde nøglerne til testmiljøet under fanen <a href=\"#%2$s\">%2$s</a> og installere en særskilt app på din telefon. Se <a href=\"%3$s\" target=\"_blank\">dokumentationen til %1$s</a> for mere information.<br>Konstanten VIPPS_TEST_MODE i din wp-config-fil tilsidesætter denne indstilling. "
 
-#: payment/WC_Gateway_Vipps.class.php:1697
+#: payment/gateways/WC_Gateway_Vipps.class.php:1697
 #, php-format
 msgid "Use this template from your theme or child-theme for the special %1$s page.<br>Legacy: This is not necessary anymore - you should instead choose a template by editing the page like any other page."
 msgstr "Brug denne skabelon fra dit tema eller undertema til den særlige %1$s-side.<br>Ældre indstilling: Dette er ikke længere nødvendigt. Vælg i stedet en skabelon ved at redigere siden som enhver anden side."
 
-#: payment/WC_Gateway_Vipps.class.php:1662
+#: payment/gateways/WC_Gateway_Vipps.class.php:1662
 msgid "Use your current shipping filters"
 msgstr "Brug dine nuværende forsendelsesfiltre"
 
@@ -4258,7 +4258,7 @@ msgid "View QR Codes"
 msgstr "Se QR-koder"
 
 #: payment/lib/recurring-translations.php:24
-#: payment/WC_Gateway_Vipps.class.php:1395
+#: payment/gateways/WC_Gateway_Vipps.class.php:1395
 #: recurring/includes/admin/vipps-recurring-settings.php:25
 msgid "Vipps"
 msgstr "Vipps"
@@ -4269,8 +4269,8 @@ msgid "Vipps Checkout cannot be used for orders less than %1$s %2$s"
 msgstr "Vipps Checkout kan ikke bruges til ordrer under %1$s %2$s"
 
 #: payment/Vipps.class.php:67
-#: payment/WC_Gateway_Vipps.class.php:210
-#: payment/WC_Gateway_Vipps.class.php:211
+#: payment/gateways/WC_Gateway_Vipps.class.php:210
+#: payment/gateways/WC_Gateway_Vipps.class.php:211
 msgid "Vipps MobilePay"
 msgstr "Vipps MobilePay"
 
@@ -4369,7 +4369,7 @@ msgstr "Venter på ordre"
 msgid "Warning: card payments may not yet be available in the test environment, please check the %1$s <a href=\"https://developer.vippsmobilepay.com/docs/knowledge-base/test-environment/\">knowledge base</a> for updated status about the test environment."
 msgstr "Advarsel: Kortbetaling er muligvis endnu ikke tilgængelig i testmiljøet. Se <a href=\"https://developer.vippsmobilepay.com/docs/knowledge-base/test-environment/\">vidensbasen</a> hos %1$s for opdateret status for testmiljøet."
 
-#: payment/WC_Gateway_Vipps.class.php:390
+#: payment/gateways/WC_Gateway_Vipps.class.php:390
 #, php-format
 msgid "Was not able to cancel remaining amount for the order %1$s: %2$s"
 msgstr "Kunne ikke annullere det resterende beløb for ordren %1$s: %2$s"
@@ -4433,11 +4433,11 @@ msgstr "Hvor vi skal hente aftalebeskrivelsen fra. Vist i Vipps/MobilePay appen.
 msgid "White"
 msgstr "Hvid"
 
-#: payment/WC_Gateway_Vipps.class.php:1333
+#: payment/gateways/WC_Gateway_Vipps.class.php:1333
 msgid "Widgets"
 msgstr "Widgets"
 
-#: payment/WC_Gateway_Vipps.class.php:1335
+#: payment/gateways/WC_Gateway_Vipps.class.php:1335
 #, php-format
 msgid "Widgets are elements shown above the %1$s frame with extra functionality."
 msgstr "Widgets er elementer, der vises over %1$s-rammen med ekstra funktionalitet."
@@ -4463,7 +4463,7 @@ msgid "Wrong %1$s Orderid on shipping details callback"
 msgstr "Forkert %1$s Orderid i forsendelsesdetaljer callback"
 
 #. translators: endpoint path, order id
-#: payment/WC_Gateway_Vipps.class.php:313
+#: payment/gateways/WC_Gateway_Vipps.class.php:313
 #, php-format
 msgid "Wrong authtoken for rest endpoint %1$s for order %2$s"
 msgstr "Forkert godkendelsestoken til REST-endpointet %1$s for ordre %2$s."
@@ -4560,12 +4560,12 @@ msgstr "Du har for nylig fuldført en ordre med nøjagtig de samme produkter, so
 msgid "You will be redirected shortly."
 msgstr "Du vil blive omdirigeret snart."
 
-#: payment/WC_Gateway_Vipps.class.php:1480
-#: payment/WC_Gateway_Vipps.class.php:1512
+#: payment/gateways/WC_Gateway_Vipps.class.php:1480
+#: payment/gateways/WC_Gateway_Vipps.class.php:1512
 msgid "Your \"Merchant Serial Number\" from the Developer tab on https://portal.vippsmobilepay.com"
 msgstr "Dit \"Merchant Serial Number\" fra fanen Developer på https://portal.vippsmobilepay.com"
 
-#: payment/WC_Gateway_Vipps.class.php:4394
+#: payment/gateways/WC_Gateway_Vipps.class.php:4394
 msgid "Your client key or secret is wrong."
 msgstr "Din klientnøgle eller hemmelighed er forkert."
 
@@ -4580,7 +4580,7 @@ msgstr "Din kuponkode %s er blevet fjernet fra din kurv, og din Checkout-session
 msgid "Your payment has been cancelled."
 msgstr "Din betaling er blevet annulleret."
 
-#: payment/WC_Gateway_Vipps.class.php:1263
+#: payment/gateways/WC_Gateway_Vipps.class.php:1263
 msgid "Your phone number where Porterbuddy may send you important messages. Format must be MSISDN (including country code). Example: \"4791234567\""
 msgstr "Dit telefonnummer, hvor Porterbuddy kan sende dig vigtige beskeder. Formatet skal være MSISDN (inklusive landekode). Eksempel: \"4791234567\""
 
@@ -4627,11 +4627,11 @@ msgstr "Muligheden for at vise vilkår og betingelser i kundens app er slået ti
 msgid "The option to show privacy policy in the customer's app is enabled, but there is no privacy page published. Set it in WordPress privacy settings."
 msgstr "Muligheden for at vise privatlivspolitikken i kundens app er slået til, men der er ingen offentliggjort side med privatlivspolitikken. Angiv den under WordPress' privatlivsindstillinger."
 
-#: payment/WC_Gateway_Vipps.class.php:1613
+#: payment/gateways/WC_Gateway_Vipps.class.php:1613
 msgid "In the store"
 msgstr "I butikken"
 
-#: payment/WC_Gateway_Vipps.class.php:1614
+#: payment/gateways/WC_Gateway_Vipps.class.php:1614
 msgid "In the app"
 msgstr "I appen"
 
@@ -5236,19 +5236,19 @@ msgstr "Om %1$s %2$s skal skjules i indkøbskurven"
 msgid "If you are using %1$s, you can select extended delivery method options here. If you do, these methods will not appear in %2$s or the standard WooCommerce checkout page."
 msgstr "Hvis du bruger %1$s, kan du vælge udvidede leveringsmetode muligheder her. Hvis du gør det, vil disse metoder ikke fremgå i %2$s eller på den standard WooCommerce checkout side."
 
-#: payment/WC_Gateway_Vipps.class.php:160
+#: payment/gateways/WC_Gateway_Vipps.class.php:160
 msgid "Migrating developermode settings"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:175
+#: payment/gateways/WC_Gateway_Vipps.class.php:175
 msgid "Migrating single product express settings"
 msgstr ""
 
-#: payment/WC_Gateway_Vipps.class.php:1661
+#: payment/gateways/WC_Gateway_Vipps.class.php:1661
 msgid "Use old-style shipping callback for %s"
 msgstr "Brug gammeldags forsendelsesopkald til %s"
 
-#: payment/WC_Gateway_Vipps.class.php:1669
+#: payment/gateways/WC_Gateway_Vipps.class.php:1669
 msgid "Since version 1.4 this plugin uses a new method of providing shipping methods to %1$s when using %2$s. The new method supports metadata in the shipping options, which is neccessary for integration with Bring, Postnord etc. However, the new method is not compatible with the old <code>'woo_vipps_shipping_methods'</code> filter, which your site has overridden in a theme or plugin. If you want to, you can continue using this filter and the old method. If you want to disable your filters and use the new method, you can choose this here. "
 msgstr "Siden version 1.4 bruger dette plugin en ny metode til at levere forsendelsesmetoder til %1$s ved brug af %2$s. Den nye metode understøtter metadata i forsendelsesmulighederne, hvilket er nødvendigt for integration med Bring, Postnord osv. Den nye metode er dog ikke kompatibel med det gamle <code>'woo_vipps_shipping_methods'</code> filter, som din side har tilsidesat i et tema eller et plugin. Hvis du ønsker det, kan du fortsætte med at bruge dette filter og den gamle metode. Hvis du ønsker at deaktivere dine filtre og bruge den nye metode, kan du vælge dette her."
 

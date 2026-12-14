@@ -2,7 +2,7 @@
 
 ## Before
 
-The PHP settings bridge and generated React bundle are in `payment/admin/settings/`. The app's source and build configuration live under `payment/src/admin/settings/`. `Vipps` wires menus and admin hooks, and the gateway defines settings, defaults, migrations, and some save behavior. [PHP settings bridge](../payment/admin/settings/VippsAdminSettings.class.php) · [React source](../payment/src/admin/settings) · [Gateway form fields](../payment/WC_Gateway_Vipps.class.php#L1102)
+The PHP settings bridge and generated React bundle are in `payment/admin/settings/`. The app's source and build configuration live under `payment/src/admin/settings/`. `Vipps` wires menus and admin hooks, and the gateway defines settings, defaults, migrations, and some save behavior. [PHP settings bridge](../payment/admin/settings/VippsAdminSettings.class.php) · [React source](../payment/src/admin/settings) · [Gateway form fields](../payment/gateways/WC_Gateway_Vipps.class.php#L1102)
 
 ## After
 

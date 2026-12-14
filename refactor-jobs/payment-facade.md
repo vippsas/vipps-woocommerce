@@ -2,7 +2,7 @@
 
 ## Before
 
-`payment.php` creates global `$Vipps` and starts several features. `Vipps` registers hooks, exposes helpers, and looks up the gateway. WooCommerce can also construct gateway objects, whose constructors currently register payment and feature hooks. The two classes call into each other. [Bootstrap](../payment/payment.php) · [Public singleton and hooks](../payment/Vipps.class.php) · [Gateway constructor](../payment/WC_Gateway_Vipps.class.php#L205)
+`payment.php` creates global `$Vipps` and starts several features. `Vipps` registers hooks, exposes helpers, and looks up the gateway. WooCommerce can also construct gateway objects, whose constructors currently register payment and feature hooks. The two classes call into each other. [Bootstrap](../payment/payment.php) · [Public singleton and hooks](../payment/Vipps.class.php) · [Gateway constructor](../payment/gateways/WC_Gateway_Vipps.class.php#L205)
 
 ## After
 

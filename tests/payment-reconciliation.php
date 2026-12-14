@@ -6,7 +6,7 @@ define('ABSPATH', dirname(__DIR__) . '/');
 class WC_Payment_Gateway {}
 require ABSPATH . 'shared/shared.php';
 require ABSPATH . 'payment/Vipps.class.php';
-require ABSPATH . 'payment/WC_Gateway_Vipps.class.php';
+require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
 
 class WC_Order {
     public $status = 'pending';

@@ -2,7 +2,7 @@
 
 ## Before
 
-The WooCommerce gateways provide option access, form fields, and save hooks. The wallet gateway also migrates missing country settings, removes the old developer-mode option, and translates the old single-product Express setting before loading its options. Separately, `Vipps::init()` migrates button options and corrects an Express setting. The React admin bridge builds WooCommerce form input and saves through the gateway. [Gateway migrations](../payment/WC_Gateway_Vipps.class.php#L145) · [Plugin initialization](../payment/Vipps.class.php#L287) · [React save bridge](../payment/admin/settings/VippsAdminSettings.class.php#L63)
+The WooCommerce gateways provide option access, form fields, and save hooks. The wallet gateway also migrates missing country settings, removes the old developer-mode option, and translates the old single-product Express setting before loading its options. Separately, `Vipps::init()` migrates button options and corrects an Express setting. The React admin bridge builds WooCommerce form input and saves through the gateway. [Gateway migrations](../payment/gateways/WC_Gateway_Vipps.class.php#L145) · [Plugin initialization](../payment/Vipps.class.php#L287) · [React save bridge](../payment/admin/settings/VippsAdminSettings.class.php#L63)
 
 ## After
 

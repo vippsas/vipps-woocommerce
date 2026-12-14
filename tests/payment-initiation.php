@@ -49,7 +49,7 @@ class WC_Session_Handler {
 
 require ABSPATH . 'shared/shared.php';
 require ABSPATH . 'payment/Vipps.class.php';
-require ABSPATH . 'payment/WC_Gateway_Vipps.class.php';
+require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
 
 class TestPaymentGateway extends WC_Gateway_Vipps {
     public function __construct() { $this->api = new TestPaymentApi($this); }

@@ -2,7 +2,7 @@
 
 ## Before
 
-`VippsApi` wraps WordPress HTTP transport, credentials and access tokens, and provider operations for ePayment, hosted Checkout, webhooks, receipts, QR codes, and user info. It asks the gateway for configuration. Some API methods also change WooCommerce order metadata while building a request. [API client](../payment/api/VippsApi.class.php) · [Retry-related request construction](../payment/api/VippsApi.class.php#L492) · [Gateway keysets](../payment/WC_Gateway_Vipps.class.php#L461)
+`VippsApi` wraps WordPress HTTP transport, credentials and access tokens, and provider operations for ePayment, hosted Checkout, webhooks, receipts, QR codes, and user info. It asks the gateway for configuration. Some API methods also change WooCommerce order metadata while building a request. [API client](../payment/api/VippsApi.class.php) · [Retry-related request construction](../payment/api/VippsApi.class.php#L492) · [Gateway keysets](../payment/gateways/WC_Gateway_Vipps.class.php#L461)
 
 ## First extraction
 

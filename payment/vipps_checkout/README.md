@@ -6,7 +6,7 @@ This module serves the hosted checkout page and its SDK. For the wallet and card
 
 [Payment startup](../payment.php#L55) loads [VippsCheckout](VippsCheckout.class.php#L55) when `woo_vipps_checkout_activated` is set. That option records activation history. A shop can subsequently disable the feature while the class is still loaded.
 
-- [maybe_override_checkout_page_id()](VippsCheckout.class.php#L1371) filters WooCommerce's checkout page ID. It preserves the configured Woo checkout page, Checkout Block pages and pay-for-order in its page checks. It asks the [gateway](../WC_Gateway_Vipps.class.php) whether the hosted page is available.
+- [maybe_override_checkout_page_id()](VippsCheckout.class.php#L1371) filters WooCommerce's checkout page ID. It preserves the configured Woo checkout page, Checkout Block pages and pay-for-order in its page checks. It asks the [gateway](../gateways/WC_Gateway_Vipps.class.php) whether the hosted page is available.
 - [template_redirect()](VippsCheckout.class.php#L331) handles coupon validation and marks pages containing `[vipps_checkout]` as checkout pages with caching disabled. The [shortcode](VippsCheckout.class.php#L1217) delegates order-pay and order-received endpoints to WooCommerce and enqueues the hosted script for a nonempty cart.
 
 ## Session and payment

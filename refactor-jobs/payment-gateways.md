@@ -1,15 +1,13 @@
-# Consider a Payment gateways module
+# Payment gateways and the optional common parent
 
-This is an optional late job. Revisit it after checkout, the payment lifecycle, financial operations, and runtime settings have clear owners. At that point, judge whether the remaining shared WooCommerce adapter code warrants a common base class.
+## Relocation
 
-## Current layout
+The [gateways module](../payment/gateways/README.md) now holds the [wallet](../payment/gateways/WC_Gateway_Vipps.class.php) and [card](../payment/gateways/WC_Gateway_VippsCard.class.php) classes previously at the root of Payment. Registration stays in `Vipps`. The move preserves class names, gateway IDs, singleton access, hook registration and settings fallback.
 
-`WC_Gateway_Vipps` extends `WC_Payment_Gateway` and serves as both the wallet adapter and the base for `WC_Gateway_VippsCard`. Card inherits payment behavior and some settings from wallet. [Wallet gateway](../payment/WC_Gateway_Vipps.class.php) · [Card gateway](../payment/WC_Gateway_VippsCard.class.php)
+## Later decision
 
-## Candidate layout
+Revisit the hierarchy after financial operations, Express and runtime settings have clear owners. If enough common WooCommerce adapter behavior remains, consider an abstract class extending `WC_Payment_Gateway` with wallet and card as siblings.
 
-Put three class files in `payment/gateways/`. An abstract gateway would extend `WC_Payment_Gateway` and own the WooCommerce adapter behavior common to both methods. The existing wallet and card classes would extend it and delegate to the modules that own payment processing and settings.
+Today card extends wallet. [Lifecycle methods](../payment/lifecycle/VippsPaymentLifecycle.class.php#L8) explicitly accept `WC_Gateway_Vipps`. Making card a sibling would break those calls unless the parameter types change. Trace third-party type checks and inherited methods too. Account for the separate constructors and the difference between registering an instance and registering a class name.
 
-## Before deciding
-
-Trace internal and third-party reliance on card being a subclass of wallet, including type checks, inherited methods, overrides, and settings fallback. Preserve gateway class names and IDs, singleton access, and hook behavior. Verify both checkout methods independently and together. If the remaining common code is small or the inheritance contract is still relied on, keep the existing hierarchy.
+Keep the current hierarchy if the common behavior is small or integrations still depend on that relationship. Verify each method separately and both together before changing it.

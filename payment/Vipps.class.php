@@ -254,7 +254,7 @@ class Vipps {
     // Get the singleton WC_GatewayVipps instance
     public function gateway() {
         if (class_exists('WC_Payment_Gateway')) {
-            require_once(dirname(__FILE__) . "/WC_Gateway_Vipps.class.php");
+            require_once(dirname(__FILE__) . "/gateways/WC_Gateway_Vipps.class.php");
             return WC_Gateway_Vipps::instance();
         } else {
           $this->log(__("Error: Cannot instantiate payment gateway, because WooCommerce is not loaded! This can happen when WooCommerce updates itself; but if it didn't, please activate WooCommerce again", 'woo-vipps'), 'error');
@@ -2372,8 +2372,8 @@ else:
         // If the site supports Gutenberg Blocks, support the Checkout block IOK 2020-08-10
         if (class_exists('Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType')) {
             // Ensure gateways are loaded at this point  IOK 2026-05-27
-            require_once(dirname(__FILE__) . '/WC_Gateway_VippsCard.class.php'); 
-            require_once(dirname(__FILE__) . '/WC_Gateway_Vipps.class.php');
+            require_once(dirname(__FILE__) . '/gateways/WC_Gateway_VippsCard.class.php');
+            require_once(dirname(__FILE__) . '/gateways/WC_Gateway_Vipps.class.php');
 
             // Then the payment blocks
             require_once(dirname(__FILE__) . "/checkout/Vipps.class.php");
@@ -3690,8 +3690,8 @@ else:
 
 
     public function woocommerce_payment_gateways($methods) {
-        require_once(dirname(__FILE__) . "/WC_Gateway_Vipps.class.php");
-        require_once(dirname(__FILE__) . "/WC_Gateway_VippsCard.class.php");
+        require_once(dirname(__FILE__) . "/gateways/WC_Gateway_Vipps.class.php");
+        require_once(dirname(__FILE__) . "/gateways/WC_Gateway_VippsCard.class.php");
         // Protect the singleton: Use the object instead of the class name IOK 2025-02-04
         $gateway = $this->gateway();
         if ($gateway) {
@@ -4444,7 +4444,7 @@ else:
 
     // Common private method to do single product express checkout, used by the new REST express. IOK 2026-08-25
     private function really_do_single_product_express_checkout($prodid, $varid, $sku, $quantity=1, $variations=[]) {
-        require_once(dirname(__FILE__) . "/WC_Gateway_Vipps.class.php");
+        require_once(dirname(__FILE__) . "/gateways/WC_Gateway_Vipps.class.php");
         $gw = $this->gateway();
 
         if (!$gw->express_checkout_available()) {

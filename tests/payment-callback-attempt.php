@@ -23,7 +23,7 @@ class WC_Order {
     public function add_order_note($note) { $this->notes[] = $note; }
 }
 
-require ABSPATH . 'payment/WC_Gateway_Vipps.class.php';
+require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
 
 class TestCallbackGateway extends WC_Gateway_Vipps {
     public array $processed = [];

@@ -15,7 +15,7 @@ class Vipps {
     public function express_checkout_get_vipps_customer($order) { return true; }
 }
 
-require ABSPATH . 'payment/WC_Gateway_Vipps.class.php';
+require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
 
 function expect($actual, $expected, $label) {
     if ($actual !== $expected) throw new RuntimeException($label . ' got ' . var_export($actual, true));

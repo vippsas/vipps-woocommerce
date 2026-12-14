@@ -4,7 +4,7 @@ Start here when one WooCommerce order has several payment attempts, a customer c
 
 [VippsPaymentLifecycle](VippsPaymentLifecycle.class.php) decides when to start or reuse a payment, when to change an order and when to hand it to WooCommerce for completion. Wallet and card share this flow. Express and hosted Vipps Checkout also use reconciliation. Recurring has its own flow.
 
-The existing public methods on [WC_Gateway_Vipps](../WC_Gateway_Vipps.class.php) and [Vipps](../Vipps.class.php) remain the entry points. The lifecycle calls back through those objects where the original code used overridable methods. This keeps the actual gateway instance, including card settings, and lets existing integrations keep calling the same methods. Both classes load this file because the gateway can be loaded lazily.
+The existing public methods on [WC_Gateway_Vipps](../gateways/WC_Gateway_Vipps.class.php) and [Vipps](../Vipps.class.php) remain the entry points. The lifecycle calls back through those objects where the original code used overridable methods. This keeps the actual gateway instance, including card settings, and lets existing integrations keep calling the same methods. Both classes load this file because the gateway can be loaded lazily.
 
 ## Where to start debugging
 
@@ -64,8 +64,8 @@ The order lock protects starts, return polling and the shipping writers describe
 
 | Decision | Poll on customer return | Delayed callback worker and periodic failsafe |
 | --- | --- | --- |
-| Source | [Gateway lookup](../WC_Gateway_Vipps.class.php#L2207) | Reconstructed callback details or a fresh lookup |
-| Express shipping | Runs in the shopper request after `woo_vipps_express_checkout_get_order_status` with the payment details | Calls the [shipping endpoint](../WC_Gateway_Vipps.class.php#L3007) synchronously so a separate request can recover the order's saved Woo session. Reloads the order even after a timeout |
+| Source | [Gateway lookup](../gateways/WC_Gateway_Vipps.class.php#L2207) | Reconstructed callback details or a fresh lookup |
+| Express shipping | Runs in the shopper request after `woo_vipps_express_checkout_get_order_status` with the payment details | Calls the [shipping endpoint](../gateways/WC_Gateway_Vipps.class.php#L3007) synchronously so a separate request can recover the order's saved Woo session. Reloads the order even after a timeout |
 | Finalization marker | Written for a terminal outcome after checking required shipping. A missing address leaves the attempt open until the session times out and the order is cancelled | Written for a terminal outcome after checking required shipping |
 | Retry on failure | Allowed for eligible orders | The delayed worker allows retry for eligible orders. The periodic failsafe disables it |
 | Direct sale (`SALE`) | Saves details from the return poll before Woo completion | Fetches and saves fresh details before Woo completion because the queued callback can be stale. The periodic failsafe shares this code and currently makes the extra lookup too |
@@ -80,13 +80,13 @@ The [current ePayment state model](https://developer.vippsmobilepay.com/docs/API
 
 The [interpreter](VippsPaymentLifecycle.class.php#L792) maps historical `CAPTURED` and `REFUNDED` values to `authorized` because both imply prior authorization. The plugin also retains `SALE` to represent immediate capture, including Finnish bank transfers. Hosted Vipps Checkout does not itself report `SALE`.
 
-The delayed callback worker and periodic failsafe share `set_order_status_by_payment_details()`, which checks literal `AUTHORIZED` and `SALE` when choosing completion. Check this method and the return poll before adding a state. The gateway's [payment_complete](../WC_Gateway_Vipps.class.php#L3071) handles autocapture and WooCommerce completion. Capture, refund and release remain gateway operations.
+The delayed callback worker and periodic failsafe share `set_order_status_by_payment_details()`, which checks literal `AUTHORIZED` and `SALE` when choosing completion. Check this method and the return poll before adding a state. The gateway's [payment_complete](../gateways/WC_Gateway_Vipps.class.php#L3071) handles autocapture and WooCommerce completion. Capture, refund and release remain gateway operations.
 
 ## How shipping survives an interrupted request
 
-`_vipps_shipping_set` means the [shipping writer](../WC_Gateway_Vipps.class.php#L2651) finished addresses, any shipping line and tax, customer assignment, extension hooks and the final order save. Address-only orders also get this marker. Earlier versions wrote it at the start to discourage duplicate lines. Existing markers are still honored.
+`_vipps_shipping_set` means the [shipping writer](../gateways/WC_Gateway_Vipps.class.php#L2651) finished addresses, any shipping line and tax, customer assignment, extension hooks and the final order save. Address-only orders also get this marker. Earlier versions wrote it at the start to discourage duplicate lines. Existing markers are still honored.
 
-The return poll, [shipping REST endpoint](../WC_Gateway_Vipps.class.php#L3007) and [hosted Checkout gateway switch](../vipps_checkout/VippsCheckout.class.php#L185) take the same order lock and reload the order before writing. The REST endpoint returns HTTP 409 on contention before restoring the session. The poll leaves the order for a later check. The gateway switch asks the shopper to retry. A hook calling the writer recursively in the same request gets `false`. Callers outside the plugin must also hold the order lock and use a fresh order.
+The return poll, [shipping REST endpoint](../gateways/WC_Gateway_Vipps.class.php#L3007) and [hosted Checkout gateway switch](../vipps_checkout/VippsCheckout.class.php#L185) take the same order lock and reload the order before writing. The REST endpoint returns HTTP 409 on contention before restoring the session. The poll leaves the order for a later check. The gateway switch asks the shopper to retry. A hook calling the writer recursively in the same request gets `false`. Callers outside the plugin must also hold the order lock and use a fresh order.
 
 A lock cannot undo a partial save. Inspect these records if the order is still pending without `_vipps_shipping_set`.
 
