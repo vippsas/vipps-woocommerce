@@ -104,8 +104,8 @@ class VippsKCSupport {
 
         $name         = isset( $kco_settings['epm_vipps_name'] ) ? $kco_settings['epm_vipps_name'] : '';
         $image_url    = isset( $kco_settings['epm_vipps_img_url'] ) ? $kco_settings['epm_vipps_img_url'] : '';
-        // A saved Klarna Checkout setting may still contain the old default URL. CDX
-        if ($image_url === plugins_url('img/vipps-rgb-sort.png', __FILE__)) {
+        // The old default logo URL in saved KCO settings is relative to payment/payment.php. CDX 2026-12-14
+        if ($image_url === plugins_url('img/vipps-rgb-sort.png', WC_VIPPS_PAYMENT_MAIN_FILE)) {
             $image_url = VippsBrandImages::kustom_logo();
         }
         $description  = isset( $kco_settings['epm_vipps_description'] ) ? $kco_settings['epm_vipps_description'] : '';

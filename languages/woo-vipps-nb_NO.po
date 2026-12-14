@@ -34,7 +34,7 @@ msgstr "\"Fortsett å handle\"-lenke"
 #: payment/Vipps.class.php:1250
 #: payment/Vipps.class.php:1496
 #: payment/VippsCheckout.class.php:1252
-#: payment/VippsKCSupport.class.php:64
+#: payment/compatibility/VippsKCSupport.class.php:64
 #, php-format
 msgid "%1$s"
 msgstr "%1$s"
@@ -362,12 +362,12 @@ msgid "Action"
 msgstr "Handling"
 
 #: payment/lib/recurring-translations.php:75
-#: payment/VippsKCSupport.class.php:55
+#: payment/compatibility/VippsKCSupport.class.php:55
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:83
 msgid "Activate"
 msgstr "Aktiver"
 
-#: payment/VippsKCSupport.class.php:57
+#: payment/compatibility/VippsKCSupport.class.php:57
 #, php-format
 msgid "Activate %1$s as an external payment method for Klarna Checkout"
 msgstr "Aktiver %1$s som ekstern betalingsmåte for Klarna-kassen"
@@ -1668,12 +1668,12 @@ msgstr "Danmark"
 #: payment/lib/recurring-translations.php:28
 #: payment/VippsCheckoutShippingMethods.php:119
 #: payment/VippsCheckoutShippingMethods.php:146
-#: payment/VippsKCSupport.class.php:67
+#: payment/compatibility/VippsKCSupport.class.php:67
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:90
 msgid "Description"
 msgstr "Beskrivelse"
 
-#: payment/VippsKCSupport.class.php:69
+#: payment/compatibility/VippsKCSupport.class.php:69
 #, php-format
 msgid "Description for %1$s payment method. This controls the description which the user sees in the checkout form."
 msgstr "Beskrivelse for %1$s-betalingsmåten. Dette kontrollerer beskrivelsen som vises på kassesiden."
@@ -1710,7 +1710,7 @@ msgid "Different subscription products can not be purchased at the same time usi
 msgstr "Forskjellige abonnementer kan ikke kjøpes samtidig med %s."
 
 #: payment/lib/recurring-translations.php:81
-#: payment/VippsKCSupport.class.php:79
+#: payment/compatibility/VippsKCSupport.class.php:79
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:105
 msgid "Disable other gateway button"
 msgstr "Skru av annen betalingsmåte-knapp"
@@ -1720,7 +1720,7 @@ msgstr "Skru av annen betalingsmåte-knapp"
 msgid "Disables the \"Select another Payment method\" button in Klarna Checkout."
 msgstr "Slår av \"Velg en annen betalingsmåte\"-knappen i Klarna-kasssen."
 
-#: payment/VippsKCSupport.class.php:81
+#: payment/compatibility/VippsKCSupport.class.php:81
 msgid "Disables the \"Select another Payment method\" button on the Klarna Checkout."
 msgstr "Slår av \"Velg annen betalingsmåte\" for Klarna-kassen"
 
@@ -1981,7 +1981,7 @@ msgstr "Ekspress rektangulær"
 msgid "Express rectangular mini"
 msgstr "Ekspress rektangulær mini"
 
-#: payment/VippsKCSupport.class.php:51
+#: payment/compatibility/VippsKCSupport.class.php:51
 #, php-format
 msgid "External Payment Method - %1$s"
 msgstr "Ekstern betalingsmåte - %1$s"
@@ -2263,7 +2263,7 @@ msgid "Image rejected by Vipps - minimum height requirement is 167px"
 msgstr "Bildet avvvist av Vipps - minimumskrav til høyde er 167px"
 
 #: payment/lib/recurring-translations.php:79
-#: payment/VippsKCSupport.class.php:73
+#: payment/compatibility/VippsKCSupport.class.php:73
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:98
 msgid "Image url"
 msgstr "Bilde-URL"
@@ -2554,7 +2554,7 @@ msgstr "Mer enn %1$d API-feil ved forsøk på å belaste ordren - denne ordren k
 msgid "MSN or subscription key (or both) seem to be wrong: "
 msgstr "MSN eller abonnementsnøkkelen (eller begge( ser ut til å være feil: "
 
-#: payment/VippsKCSupport.class.php:61
+#: payment/compatibility/VippsKCSupport.class.php:61
 msgid "Name"
 msgstr "Navn"
 
@@ -3970,7 +3970,7 @@ msgstr "Tidsstempel"
 msgid "Title"
 msgstr "Tittel"
 
-#: payment/VippsKCSupport.class.php:63
+#: payment/compatibility/VippsKCSupport.class.php:63
 #, php-format
 msgid "Title for %1$s payment method. This controls the title which the user sees in the checkout form."
 msgstr "Tittel for %1$s-betalingsmåten. Dette kontrollerer tittelen som vises til kunde på kassesiden."
@@ -4144,7 +4144,7 @@ msgstr "Lastet opp til dette elementet"
 msgid "URL"
 msgstr "URL"
 
-#: payment/VippsKCSupport.class.php:75
+#: payment/compatibility/VippsKCSupport.class.php:75
 #, php-format
 msgid "URL to the %1$s logo"
 msgstr "URL til %1$s-logoen"

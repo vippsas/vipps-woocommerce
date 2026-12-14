@@ -34,7 +34,7 @@ msgstr ""
 #: payment/Vipps.class.php:1250
 #: payment/Vipps.class.php:1496
 #: payment/VippsCheckout.class.php:1252
-#: payment/VippsKCSupport.class.php:64
+#: payment/compatibility/VippsKCSupport.class.php:64
 #, php-format
 msgid "%1$s"
 msgstr "%1$s"
@@ -278,12 +278,12 @@ msgid "Action"
 msgstr "Toiminta"
 
 #: payment/lib/recurring-translations.php:75
-#: payment/VippsKCSupport.class.php:55
+#: payment/compatibility/VippsKCSupport.class.php:55
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:83
 msgid "Activate"
 msgstr "Aktivoi"
 
-#: payment/VippsKCSupport.class.php:57
+#: payment/compatibility/VippsKCSupport.class.php:57
 #, php-format
 msgid "Activate %1$s as an external payment method for Klarna Checkout"
 msgstr "Aktivoi %1$s ulkoisena maksutapana Klarna Checkout -palvelussa"
@@ -1165,12 +1165,12 @@ msgstr ""
 #: payment/lib/recurring-translations.php:28
 #: payment/VippsCheckoutShippingMethods.php:119
 #: payment/VippsCheckoutShippingMethods.php:146
-#: payment/VippsKCSupport.class.php:67
+#: payment/compatibility/VippsKCSupport.class.php:67
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:90
 msgid "Description"
 msgstr "Kuvaus"
 
-#: payment/VippsKCSupport.class.php:69
+#: payment/compatibility/VippsKCSupport.class.php:69
 #, php-format
 msgid "Description for %1$s payment method. This controls the description which the user sees in the checkout form."
 msgstr "Kuvaus %1$s-maksutavasta. Tämä ohjaa kuvausta, jonka käyttäjä näkee kassasivulla."
@@ -1207,7 +1207,7 @@ msgid "Different subscription products can not be purchased at the same time usi
 msgstr "Eri tilaus tuotteita ei voi ostaa samanaikaisesti käyttäen %s."
 
 #: payment/lib/recurring-translations.php:81
-#: payment/VippsKCSupport.class.php:79
+#: payment/compatibility/VippsKCSupport.class.php:79
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:105
 msgid "Disable other gateway button"
 msgstr "Kytke pois päältä toinen maksuyhdyskäytävä-painike"
@@ -1217,7 +1217,7 @@ msgstr "Kytke pois päältä toinen maksuyhdyskäytävä-painike"
 msgid "Disables the \"Select another Payment method\" button in Klarna Checkout."
 msgstr "Poistaa \"Valitse toinen maksutapa\" -painikkeen Klarna Checkoutissa."
 
-#: payment/VippsKCSupport.class.php:81
+#: payment/compatibility/VippsKCSupport.class.php:81
 msgid "Disables the \"Select another Payment method\" button on the Klarna Checkout."
 msgstr "Poistaa käytöstä \"Valitse toinen maksutapa\" -painike Klarna Checkoutissa."
 
@@ -1412,7 +1412,7 @@ msgstr "Vanhentunut"
 msgid "Express Checkout"
 msgstr "Express Checkout"
 
-#: payment/VippsKCSupport.class.php:51
+#: payment/compatibility/VippsKCSupport.class.php:51
 #, php-format
 msgid "External Payment Method - %1$s"
 msgstr "Ulkoinen maksutapa - %1$s"
@@ -1613,7 +1613,7 @@ msgid "Image rejected by Vipps - minimum height requirement is 167px"
 msgstr ""
 
 #: payment/lib/recurring-translations.php:79
-#: payment/VippsKCSupport.class.php:73
+#: payment/compatibility/VippsKCSupport.class.php:73
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:98
 msgid "Image url"
 msgstr "Kuvan URL-osoite"
@@ -1804,7 +1804,7 @@ msgstr ""
 msgid "More than %1$d API exceptions trying to capture order - this order cannot be captured."
 msgstr ""
 
-#: payment/VippsKCSupport.class.php:61
+#: payment/compatibility/VippsKCSupport.class.php:61
 msgid "Name"
 msgstr "Nimi"
 
@@ -2747,7 +2747,7 @@ msgstr "Aikaleima"
 msgid "Title"
 msgstr "Otsikko"
 
-#: payment/VippsKCSupport.class.php:63
+#: payment/compatibility/VippsKCSupport.class.php:63
 #, php-format
 msgid "Title for %1$s payment method. This controls the title which the user sees in the checkout form."
 msgstr "%1$s-maksutavan otsikko. Tämä ohjaa otsikkoa, jonka käyttäjä näkee kassasivulla."
@@ -2894,7 +2894,7 @@ msgstr "Ladattu tähän kohteeseen"
 msgid "URL"
 msgstr "URL"
 
-#: payment/VippsKCSupport.class.php:75
+#: payment/compatibility/VippsKCSupport.class.php:75
 #, php-format
 msgid "URL to the %1$s logo"
 msgstr "URL-osoite %1$s-logoon"

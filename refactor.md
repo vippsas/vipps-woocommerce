@@ -22,7 +22,7 @@ Start in `payment/`. Keep the bundled Recurring integration working. Everyday ma
 | Admin and merchant accounts | [VippsAdminSettings](payment/admin/settings/VippsAdminSettings.class.php) supplies the settings screen and save handlers. [React source and build configuration](payment/src/admin/settings) produce the loaded bundle under `payment/admin/settings/dist`. The gateway defines settings, MSN lookup, and credential selection. |
 | QR codes | [VippsQRCodeController](payment/VippsQRCodeController.class.php) registers the post type, admin screens, and local synchronization hooks. [VippsApi](payment/VippsApi.class.php#L1293) supplies the remote operations. |
 | Dismissible admin banners | [VippsDismissibleAdminBanners](payment/VippsDismissibleAdminBanners.class.php) renders the Login with Vipps and Kustom transition banners and handles dismissal. [Admin JavaScript](payment/admin/js/admin.js#L404) sends the dismissal request. |
-| Compatibility | [Payment compatibility hooks](payment/woo-vipps-compatibility.php), [Recurring development notes](recurring/DEVELOPMENT.md), and calls from Recurring into payment PHP and JS. Inventory the Login with Vipps touchpoints from the payment side for now. |
+| Compatibility | [Payment compatibility module](payment/compatibility/README.md), [Recurring development notes](recurring/DEVELOPMENT.md), and calls from Recurring into payment PHP and JS. Inventory the Login with Vipps touchpoints from the payment side for now. |
 
 ## Payment module sketch
 
@@ -39,7 +39,7 @@ Start in `payment/`. Keep the bundled Recurring integration working. Everyday ma
 | `shared/branding/` and `shared/images/` | Brand and country rules, artwork, and image selection for payment and Recurring. See the [branding README](shared/branding/README.md). |
 | `payment/express/` | Anonymous partial orders, eligibility and confirmation, shipping quotes, and finalization. Owns the callback session handler and recovery of the saved session, customer, and cart. See the [Express extraction job](refactor-jobs/express.md). |
 | `payment/vipps_checkout/` | Retiring hosted Checkout controller, shipping classes, and feature-specific glue. Hosted Checkout can depend on Express for session and shipping behavior. See the [hosted Checkout job](refactor-jobs/hosted-checkout.md). |
-| `payment/compatibility/` | Theme and third-party plugin workarounds, including review of the old Kustom/Klarna adapter. See the [compatibility job](refactor-jobs/compatibility.md). |
+| `payment/compatibility/` | Theme and third-party plugin workarounds. See the [compatibility job](refactor-jobs/compatibility.md) for conditional loading and Kustom retirement, and the [subscription availability review](refactor-jobs/subscription-availability.md) for gateway eligibility. |
 | `payment/qr-codes/` | QR code registration, admin screens, post type and metadata, and synchronization. See the [QR code job](refactor-jobs/qr-codes.md). |
 | `payment/settings/` | Runtime defaults, validation, legacy settings, and migrations, accessed through the WooCommerce gateways. See the [payment settings job](refactor-jobs/payment-settings.md). |
 | `payment/admin/settings/` | The React settings UI and PHP bridge to the WooCommerce save path. See the [admin settings job](refactor-jobs/admin-settings.md). |

@@ -898,7 +898,7 @@ msgstr ""
 #: payment/lib/recurring-translations.php:28
 #: payment/VippsCheckoutShippingMethods.php:119
 #: payment/VippsCheckoutShippingMethods.php:146
-#: payment/VippsKCSupport.class.php:67
+#: payment/compatibility/VippsKCSupport.class.php:67
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:90
 msgid "Description"
 msgstr ""
@@ -1102,7 +1102,7 @@ msgid "External Payment Method - Vipps/MobilePay Recurring Payments"
 msgstr ""
 
 #: payment/lib/recurring-translations.php:75
-#: payment/VippsKCSupport.class.php:55
+#: payment/compatibility/VippsKCSupport.class.php:55
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:83
 msgid "Activate"
 msgstr ""
@@ -1122,7 +1122,7 @@ msgid "Remember: {brand} is always has no fees when paying businesses."
 msgstr ""
 
 #: payment/lib/recurring-translations.php:79
-#: payment/VippsKCSupport.class.php:73
+#: payment/compatibility/VippsKCSupport.class.php:73
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:98
 msgid "Image url"
 msgstr ""
@@ -1133,7 +1133,7 @@ msgid "URL to the Vipps/MobilePay logo"
 msgstr ""
 
 #: payment/lib/recurring-translations.php:81
-#: payment/VippsKCSupport.class.php:79
+#: payment/compatibility/VippsKCSupport.class.php:79
 #: recurring/includes/compat/wc-vipps-recurring-kc-support.php:105
 msgid "Disable other gateway button"
 msgstr ""
@@ -1681,7 +1681,7 @@ msgstr ""
 #: payment/Vipps.class.php:1250
 #: payment/Vipps.class.php:1496
 #: payment/VippsCheckout.class.php:1252
-#: payment/VippsKCSupport.class.php:64
+#: payment/compatibility/VippsKCSupport.class.php:64
 msgid "%1$s"
 msgstr ""
 
@@ -2855,31 +2855,31 @@ msgstr ""
 msgid "Vipps MobilePay has entered into an agreement to sell Checkout to Kustom. As part of this transition, <b>Vipps Mobilepay Checkout will become Kustom Checkout</b>. You can follow <a style='font-weight:bold' target='_blank', href='%s'>this guide</a></b> to migrate over to Kustom Checkout."
 msgstr ""
 
-#: payment/VippsKCSupport.class.php:51
+#: payment/compatibility/VippsKCSupport.class.php:51
 msgid "External Payment Method - %1$s"
 msgstr ""
 
-#: payment/VippsKCSupport.class.php:57
+#: payment/compatibility/VippsKCSupport.class.php:57
 msgid "Activate %1$s as an external payment method for Klarna Checkout"
 msgstr ""
 
-#: payment/VippsKCSupport.class.php:61
+#: payment/compatibility/VippsKCSupport.class.php:61
 msgid "Name"
 msgstr ""
 
-#: payment/VippsKCSupport.class.php:63
+#: payment/compatibility/VippsKCSupport.class.php:63
 msgid "Title for %1$s payment method. This controls the title which the user sees in the checkout form."
 msgstr ""
 
-#: payment/VippsKCSupport.class.php:69
+#: payment/compatibility/VippsKCSupport.class.php:69
 msgid "Description for %1$s payment method. This controls the description which the user sees in the checkout form."
 msgstr ""
 
-#: payment/VippsKCSupport.class.php:75
+#: payment/compatibility/VippsKCSupport.class.php:75
 msgid "URL to the %1$s logo"
 msgstr ""
 
-#: payment/VippsKCSupport.class.php:81
+#: payment/compatibility/VippsKCSupport.class.php:81
 msgid "Disables the \"Select another Payment method\" button on the Klarna Checkout."
 msgstr ""
 

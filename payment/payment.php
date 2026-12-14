@@ -62,8 +62,8 @@ if (get_option('woo_vipps_checkout_activated', false)) {
 require_once __DIR__ . '/blocks/woo-vipps-blocks.php';
 
 // Helper code for specific plugins, themes etc
-require_once(dirname(__FILE__) . '/woo-vipps-compatibility.php');
-
+require_once __DIR__ . '/compatibility/VippsCompatibility.class.php';
+VippsCompatibility::register_hooks();
 
 add_action ('before_woocommerce_init', function () {
  $url = sanitize_text_field($_SERVER['REQUEST_URI']);
