@@ -247,17 +247,17 @@ final class VippsPaymentLifecycle {
         return $nonexpress_epayment || $shipping_set;
     }
 
-    // This does not normally call Vipps, so if you need to refresh status, please use poll_and_check_order_status first. IOK 2019-01-23
+    // Read the order only. The legacy check below can also poll and change the order. CDX 2026-12-14
+    public static function get_payment_status(WC_Gateway_Vipps $gateway, $order) {
+        return $order ? $gateway->interpret_vipps_order_status($order->get_meta('_vipps_status')) : 'cancelled';
+    }
+
     public static function check_payment_status(WC_Gateway_Vipps $gateway, $order) {
-        if (!$order) return 'cancelled';
-        $status = $gateway->interpret_vipps_order_status($order->get_meta('_vipps_status'));
+        $status = self::get_payment_status($gateway, $order);
         // This can happen if the vipps status is set from the back end for instance. IOK 2020-08-14
-        if ($order->get_status() == 'pending' && $status != 'initiated') {
-           $gateway->poll_and_check_order_status($order, true);
-           $order = wc_get_order($order->get_id()); // refresh to get the new status IOK 2021-01-20
-           $status = $gateway->interpret_vipps_order_status($order->get_meta('_vipps_status'));
-        }
-        return $status;
+        if (!$order || $order->get_status() != 'pending' || $status == 'initiated') return $status;
+        $gateway->poll_and_check_order_status($order, true);
+        return self::get_payment_status($gateway, wc_get_order($order->get_id()));
     }
 
     // Check status of order at Vipps, in case the callback has been delayed or failed.
@@ -285,16 +285,16 @@ final class VippsPaymentLifecycle {
                 $newvippsstatus = $paymentdetails['status'];
                 $vippsstatus = $gateway->interpret_vipps_order_status($newvippsstatus);
 
-                $ready = false; // True if money is authorized or complete
-                if (in_array($vippsstatus, ['authorized', 'complete'])) {
-                    $ready = true;
+                $ready = in_array($vippsstatus, ['authorized', 'complete']);
+
+                // Shipping can be interrupted after the provider status is saved. Only resume actual
+                // authorizations and sales, since even REFUNDED maps to 'authorized'. CDX 2026-12-14
+                if ($vippsstatus == $oldvippsstatus) {
+                    if (!in_array($newvippsstatus, ['AUTHORIZED', 'SALE'], true) || $order->get_meta('_vipps_attempt_finalized')) {
+                        return $oldstatus;
+                    }
                 }
 
-                // No change == nothing to do. Ensure we don't modify the order at this point. IOK 2025-10-24
-                if ($vippsstatus == $oldvippsstatus) {
-                    return $oldstatus;
-                }
-                // Something changed, so we are now going to sideeffect the order. IOK 2025-10-15
                 $gateway->log(sprintf(__("%1\$s poll: Handling order: ", 'woo-vipps'), Vipps::CompanyName()) . " " .  $orderid, 'debug');
 
                 // Failsafe for rare bug when using Klarna Checkout with Vipps as an external payment method
@@ -373,7 +373,7 @@ final class VippsPaymentLifecycle {
                         }
                     }
                     clean_post_cache($order->get_id());
-                    return $oldstatus;
+                    return $order->get_status();
                 }
             }
 
@@ -382,7 +382,7 @@ final class VippsPaymentLifecycle {
                 $order->update_meta_data('_vipps_attempt_finalized', time());
             }
 
-            # Since the order is pending, and the vipps status has changed, switch to the correct vipps status in woo too IOK 2025-10-24
+            // Apply the payment outcome to the pending WooCommerce order. CDX 2026-12-14
             switch ($vippsstatus) {
                 case 'authorized':
                     $gateway->payment_complete($order);
@@ -736,8 +736,8 @@ final class VippsPaymentLifecycle {
           // Actually not supported anymore, but keep logic. IOK 2025-08-13
           // Still supported for finnish direct bank transfer. IOK 2026-04-22
           $order->add_order_note(sprintf(__('Payment captured directly at %1$s', 'woo-vipps'), $gateway->get_payment_method_name()));
+          $order = $gateway->update_vipps_payment_details($order); // Refresh stale callback data before Woo completion hooks run. CDX 2026-12-14
           $order->payment_complete();
-          $gateway->update_vipps_payment_details($order);
         } else {
             // Match the return poll by passing the interpreted status to the filter. CDX 2026-12-14
             $order_is_retryable = $allow_retry && Vipps::order_is_vipps_retryable($order->get_id());

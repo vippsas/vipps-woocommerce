@@ -34,6 +34,9 @@ class WC_Order {
         if ($this->get_meta('_vipps_express_checkout')) {
             expect($this->get_meta('_vipps_shipping_set'), true, 'shipping before completion');
         }
+        if ($this->get_meta('_vipps_status') === 'SALE') {
+            expect($this->get_meta('_vipps_captured'), 12000, 'captured amount visible at Woo completion');
+        }
         $this->completions++;
         $this->status = 'processing';
     }
@@ -94,6 +97,9 @@ class ReconciliationGateway extends WC_Gateway_Vipps {
         $state = $this->states[$order->id];
         if ($state instanceof Exception) throw $state;
         $data = details($order->id, $state);
+        if ($state === 'SALE') {
+            $data['transactionSummary'] = ['capturedAmount' => 12000, 'refundedAmount' => 0, 'remainingAmountToCapture' => 0, 'remainingAmountToRefund' => 12000];
+        }
         if ($this->missing_shipping) unset($data['shippingDetails']);
         return $data;
     }
@@ -108,6 +114,7 @@ class ReconciliationGateway extends WC_Gateway_Vipps {
 
 class ReconciliationVipps extends Vipps {
     public function __construct() {}
+    public function woocommerce_before_thankyou($orderid) { throw new RuntimeException('premature thank you'); }
     public function gateway() { return $GLOBALS['gateway']; }
     public function get_payment_method_name() { return 'Vipps'; }
     public function log($what, $type = 'info') {}
@@ -207,7 +214,63 @@ $order->meta['_vipps_express_checkout'] = true;
 $order->meta['_vipps_init_timestamp'] = time() - 91 * 60;
 $gateway->states[13] = 'AUTHORIZED';
 $gateway->missing_shipping = true;
-$gateway->poll_and_check_order_status($order);
+expect($gateway->poll_and_check_order_status($order), 'cancelled', 'poll reports expired cancellation');
 expect($order->status, 'cancelled', 'expired session without an address');
 expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, 'expired cancellation finalized');
+$order = new WC_Order(14);
+$gateway->states[14] = 'SALE';
+$gateway->polls = [];
+expect($gateway->poll_and_check_order_status($order), 'processing', 'direct sale on return');
+expect($gateway->polls, [14], 'return reuses direct sale details');
+// Exercise the return controller with authorization already stored but shipping still unavailable. CDX 2026-12-14
+function sanitize_text_field($value) { return $value; }
+function wp_check_password($value, $hash) { return $value === $hash; }
+function WC() { return $GLOBALS['wc']; }
+function plugins_url($path, $file) { return $path; }
+function wp_register_script(...$args) {}
+function wp_enqueue_script($handle, ...$args) { $GLOBALS['scripts'][] = $handle; }
+function add_filter($name, $callback) { $GLOBALS['filters'][$name] = $callback; }
+$wc = (object) ['session' => new class {
+    public function has_session() { return true; }
+    public function get($key) { return []; }
+    public function set($key, $value) {}
+    public function save_data() {}
+}];
+$order = new WC_Order(15);
+$order->meta['_vipps_express_checkout'] = true;
+$order->meta['_vipps_limited_session'] = 'test';
+$order->meta['_vipps_status'] = 'AUTHORIZED';
+$gateway->states[15] = 'AUTHORIZED';
+$gateway->polls = [];
+$_GET = ['id' => 15, 'ls' => 'test'];
+$controller = new ReflectionMethod(Vipps::class, 'handle_payment_poll_and_redirect');
+if (PHP_VERSION_ID < 80100) $controller->setAccessible(true);
+$controller->invoke($Vipps);
+expect($gateway->polls, [15], 'one poll on return');
+expect($scripts, ['check-vipps'], 'waiting page while shipping unavailable');
+expect($order->completions, 0, 'no completion without shipping');
+expect($Vipps->check_order_status($order), 'pending', 'waiting page stays pending');
+$gateway->missing_shipping = false;
+expect($Vipps->check_order_status($order), 'processing', 'unchanged authorization resumes shipping');
+expect($gateway->polls, [15, 15, 15], 'one lookup per waiting check');
+expect($order->completions, 1, 'recovered once');
+$order->status = 'pending';
+expect($Vipps->check_order_status($order), 'pending', 'finalized attempt left alone');
+expect($order->completions, 1, 'no duplicate completion');
+
+foreach (['AUTHORIZED', 'SALE', 'REFUNDED'] as $state) {
+    $order = new WC_Order(16);
+    $order->meta['_vipps_status'] = $gateway->states[16] = $state;
+    $gateway->poll_and_check_order_status($order, true);
+    expect($order->completions, $state === 'REFUNDED' ? 0 : 1, 'unchanged ' . $state);
+}
+$order = new WC_Order(17);
+$order->meta['_vipps_status'] = $gateway->states[17] = 'AUTHORIZED';
+$gateway->polls = [];
+expect(VippsPaymentLifecycle::get_payment_status($gateway, $order), 'authorized', 'read stored status');
+expect($gateway->polls, [], 'stored status never polls');
+expect($order->status, 'pending', 'stored status leaves order untouched');
+expect($gateway->check_payment_status($order), 'authorized', 'legacy check returns current status');
+expect($gateway->polls, [17], 'legacy check still polls a pending authorization');
+expect($order->completions, 1, 'legacy check can complete payment');
 echo "Return, delayed processing and periodic recovery checks passed.\n";

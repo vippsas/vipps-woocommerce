@@ -22,4 +22,6 @@ The cutoff stops new sessions. Orders with `_vipps_checkout_session` still take 
 
 Everyday manages the corresponding Recurring cutoff, including direct visits to its hosted shortcode with a subscription cart. [Recurring page override](../recurring/includes/wc-vipps-recurring-checkout.php#L549) · [Shortcode session creation](../recurring/includes/wc-vipps-recurring-checkout.php#L669)
 
+When removing hosted Checkout, check external callers of the public `WC_Gateway_Vipps::check_payment_status()` method. Remove it and its lifecycle implementation together with the [last internal caller](../payment/VippsCheckout.class.php#L715). Keep `VippsPaymentLifecycle::get_payment_status()` for reading stored status.
+
 Review removal of the old Kustom/Klarna adapter as a separate compatibility change.

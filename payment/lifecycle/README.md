@@ -32,7 +32,13 @@ A duplicate reference has a separate [409 fallback](VippsPaymentLifecycle.class.
 
 ### Normal path when the shopper returns
 
-The [return controller](../Vipps.class.php#L5037) verifies the session and normally polls once for a pending order. The poll takes the order lock without waiting, reloads the order and exits early on unchanged interpreted status. A busy lock or lookup error leaves the previous Woo status in place. [check_payment_status](VippsPaymentLifecycle.class.php#L251) can poll again if Woo still says pending but the stored Vipps status has advanced. The controller owns redirects and the [waiting-page checks](../Vipps.class.php#L4581). Its local `$do_poll` switch only controls polling at return.
+The [return controller](../Vipps.class.php#L5037) verifies the session and normally polls once for a pending order. The poll takes the order lock without waiting and reloads the order. A busy lock or lookup error leaves the previous Woo status in place.
+
+Repeated polls usually see an unchanged initiated payment and skip order writes. An unchanged `AUTHORIZED` or `SALE` can still need work if the previous request saved the provider status before completing Express shipping. Resume that attempt unless `_vipps_attempt_finalized` is set. Check the provider value here because the legacy interpreter also groups `REFUNDED` under `authorized`.
+
+If Woo still reports `pending`, show the waiting page. Each [AJAX check](../Vipps.class.php#L4581) can poll once. The return controller's local `$do_poll` switch only controls polling at return.
+
+Use [get_payment_status](VippsPaymentLifecycle.class.php#L251) to interpret the status already stored on the order. The return controller and waiting page use it after checking Woo status. Cancellation and refund handlers use it after their own payment details refresh. The public gateway method [check_payment_status](VippsPaymentLifecycle.class.php#L255) can also poll and finalize a pending order when the stored status has advanced. The [hosted Checkout session poll](../VippsCheckout.class.php#L715) still uses that behavior.
 
 ### First failsafe when the shopper never returns
 
@@ -60,7 +66,7 @@ The order lock protects starts, return polling and the shipping writers describe
 | Express shipping | Runs in the shopper request after `woo_vipps_express_checkout_get_order_status` with the payment details | Calls the [shipping endpoint](../WC_Gateway_Vipps.class.php#L3007) synchronously so a separate request can recover the order's saved Woo session. Reloads the order even after a timeout |
 | Finalization marker | Written for a terminal outcome after checking required shipping. A missing address leaves the attempt open until the session times out and the order is cancelled | Written for a terminal outcome after checking required shipping |
 | Retry on failure | Allowed for eligible orders | The delayed worker allows retry for eligible orders. The periodic failsafe disables it |
-| Direct sale | Refreshes payment details before Woo completion | Refreshes details after Woo completion |
+| Direct sale (`SALE`) | Saves details from the return poll before Woo completion | Fetches and saves fresh details before Woo completion because the queued callback can be stale. The periodic failsafe shares this code and currently makes the extra lookup too |
 
 [Retry eligibility](VippsPaymentLifecycle.class.php#L239) accepts ordinary ePayment or an order with shipping set.
 

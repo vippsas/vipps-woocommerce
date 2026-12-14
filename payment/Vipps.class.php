@@ -3859,7 +3859,7 @@ else:
 
         $gw = $this->gateway();
         $this->log("Checking order status on Vipps for order id: " . $order->get_id(), 'info');
-        $newstatus = $gw->poll_and_check_order_status($order, true);
+        return $gw->poll_and_check_order_status($order, true);
     }
 
     // In some situations we have to empty the cart when the user goes to Vipps, so
@@ -4610,7 +4610,7 @@ else:
         // Order status isn't pending anymore, but there can be custom statuses, so check the payment status instead.
         $order = wc_get_order($orderid); // Reload
         $gw = $this->gateway();
-        $payment = $gw->check_payment_status($order);
+        $payment = VippsPaymentLifecycle::get_payment_status($gw, $order);
         if ($payment == 'initiated') {
             wp_send_json(array('status'=>'waiting', 'msg'=>__('Waiting on order', 'woo-vipps')));
             return false;
@@ -5115,15 +5115,16 @@ else:
             // No need to do anyting here. IOK 2020-01-26
         }
 
-        // Actually, this may cause a second poll if the first left us pending. Should be rewritten - but *mostly* it will just check
-        // the payment status at Vipps without polls, which will tell us if the payment succeeded in case people use custom order statuses and so on. IOK 2026-09-29
+        // Once Woo has handled the payment outcome, the order should leave 'pending'. Read the stored
+        // Vipps status to tell whether payment succeeded, even with custom Woo order statuses.
+        // If still pending, wait for the next AJAX check. An authorized Express order may still need shipping. CDX 2026-12-14
         $payment = 'notchecked';
-        if ($do_poll) {
-            $payment = $deleted_order ? 'cancelled' : $gw->check_payment_status($order);
+        if ($do_poll && $status != 'pending') {
+            $payment = $deleted_order ? 'cancelled' : VippsPaymentLifecycle::get_payment_status($gw, $order);
         }
 
         // All these payment statuses are successes so go to the thankyou page. 
-        if ($payment == 'authorized' || $payment == 'complete') {
+        if (!in_array($status, ['cancelled', 'failed'], true) && ($payment == 'authorized' || $payment == 'complete')) {
             // IOK 2023-07-17 this used to be called in the woocommerce_thankyou hook, now we do it here instead, since 
             // we may need to be logged in to be able to get to that hook.
             $this->woocommerce_before_thankyou($order->get_id());

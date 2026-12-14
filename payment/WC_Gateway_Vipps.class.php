@@ -751,7 +751,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             //Do nothing with this for now
             $this->log(__("Error getting payment details before doing refund: ", 'woo-vipps') . $e->getMessage(), 'warning');
         }
-        $payment = $this->check_payment_status($order);
+        $payment = VippsPaymentLifecycle::get_payment_status($this, $order);
         if ($payment == 'initiated' || $payment == 'cancelled') {
             return true; // Can't refund these
         }
@@ -778,7 +778,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $this->log(__("Error getting payment details before doing cancel: ", 'woo-vipps') . $e->getMessage(), 'warning');
         }
 
-        $payment = $this->check_payment_status($order);
+        $payment = VippsPaymentLifecycle::get_payment_status($this, $order);
         if ($payment == 'initiated' || $payment == 'cancelled') {
             return true; // Can't cancel these
         }
@@ -2151,6 +2151,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         return VippsPaymentLifecycle::interpret_vipps_order_status($status);
     }
 
+    // Only hosted Vipps Checkout still uses this implicit poll. Remove it with Checkout after checking external callers. CDX 2026-12-14
     public function check_payment_status($order) {
         return VippsPaymentLifecycle::check_payment_status($this, $order);
     }

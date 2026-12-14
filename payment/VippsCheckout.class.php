@@ -912,7 +912,7 @@ jQuery(document).ready(function () {
             if ($order->get_status() == 'pending') {
                 $payment_status = 'initiated'; // Just assume this for now
             } else {
-                $payment_status = $order ?  $this->gateway()->check_payment_status($order) : 'unknown';
+                $payment_status = VippsPaymentLifecycle::get_payment_status($this->gateway(), $order);
             } 
         }
         // This covers situations where we can actually go directly to the thankyou-screen or whatever
