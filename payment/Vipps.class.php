@@ -426,7 +426,7 @@ class Vipps {
                 }
             }});
 
-        require_once(dirname(__FILE__) . "/VippsDismissibleAdminBanners.class.php");
+        require_once(dirname(__FILE__) . "/admin/banners/VippsDismissibleAdminBanners.class.php");
         VippsDismissibleAdminBanners::add();
 
         // Styling etc

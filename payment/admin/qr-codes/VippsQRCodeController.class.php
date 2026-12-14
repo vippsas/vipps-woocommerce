@@ -101,15 +101,21 @@ class VippsQRCodeController {
     }
 
     public function admin_enqueue_scripts ($hook) {
-      $screen = get_current_screen();
-      if ($screen && $screen->id == 'edit-vipps_qr_code') {
-          wp_enqueue_script( 'jquery-ui-dialog' );
-          wp_enqueue_style( 'wp-jquery-ui-dialog' );
-      }
-      if ($screen && $screen->id == 'vipps_qr_code') {
-          wp_enqueue_script('wc-enhanced-select');
-          wp_enqueue_style('woocommerce_admin_styles');
-      }
+        $screen = get_current_screen();
+        if (!$screen) return;
+
+        if ($screen->id == 'edit-vipps_qr_code') {
+            $scripts = ['jquery', 'jquery-ui-dialog'];
+            $styles = ['wp-jquery-ui-dialog'];
+        } elseif ($screen->id == 'vipps_qr_code') {
+            $scripts = ['jquery', 'wc-enhanced-select'];
+            $styles = ['woocommerce_admin_styles'];
+        } else {
+            return;
+        }
+
+        wp_enqueue_script('vipps-qr-codes', plugins_url('qr-codes.js', __FILE__), $scripts, filemtime(__DIR__ . '/qr-codes.js'), true);
+        wp_enqueue_style('vipps-qr-codes', plugins_url('qr-codes.css', __FILE__), $styles, filemtime(__DIR__ . '/qr-codes.css'));
     }
 
     // This also does some garbage collection/cleanup by deleting code-objects no longer present at Vipps. It is called on the QR code overview screen.
@@ -369,62 +375,16 @@ endif; ?>
             <label for="excerpt"><?php _e( 'Description' ); ?></label><textarea style="margin-top:0px; width:100%" rows="1" cols="40" name="excerpt" id="excerpt"><?php echo $post->post_excerpt; // textarea_escaped ?></textarea>
         </div>
 
-<div class="qrimageholder" style="padding-top:1rem; padding-bottom: 1rem; display:flex; justify-content: space-between">
+<div class="qrimageholder">
    <?php if ($qr): ?> 
-     <div class="qrimagedownloadbuttons" style="display:flex;flex-direction:column;">
-       <a class="button downloadsvg" style="margin-top: .7rem"><?php echo esc_html__("Download as SVG", 'woo-vipps'); ?></a>
-       <a class="button downloadpng" style="margin-top: .7rem"><?php echo esc_html__("Download as PNG", 'woo-vipps'); ?></a>
+     <div class="qrimagedownloadbuttons">
+       <a class="button downloadsvg"><?php echo esc_html__("Download as SVG", 'woo-vipps'); ?></a>
+       <a class="button downloadpng"><?php echo esc_html__("Download as PNG", 'woo-vipps'); ?></a>
      </div>
-     <div id='qrimage' class='qrimage' style='width:25%'><?php echo $qr ?></div> 
+     <div id="qrimage" class="qrimage" data-filename="<?php echo esc_attr($imagefilename); ?>"
+          data-png-size="<?php echo esc_attr($pngsize); ?>"><?php echo $qr ?></div>
    <?php endif; ?> 
 </div>
-
-<script>
-jQuery('.button.downloadsvg').click(function () {
-var svgData = jQuery("#qrimage")[0].innerHTML;
-var svgBlob = new Blob([svgData], {type:"image/svg+xml;charset=utf-8"});
-var domUrl = window.URL || window.webkitURL || window;
-var svgUrl = domUrl.createObjectURL(svgBlob);
-var downloadLink = document.createElement("a");
-downloadLink.href = svgUrl;
-downloadLink.target = "_blank";
-downloadLink.download = <?php echo json_encode($imagefilename . ".svg"); ?>;
-document.body.appendChild(downloadLink);
-downloadLink.click();
-document.body.removeChild(downloadLink);
-});
-
-jQuery('.button.downloadpng').click(function () {
-var svgData = jQuery("#qrimage")[0].innerHTML;
-var svgBlob = new Blob([svgData], {type:"image/svg+xml;charset=utf-8"});
-var domUrl = window.URL || window.webkitURL || window;
-var svgUrl = domUrl.createObjectURL(svgBlob);
-var canvas = document.createElement("canvas");
-canvas.width = <?php echo json_encode($pngsize); ?>; 
-canvas.height= <?php echo json_encode($pngsize); ?>;
-var ctx = canvas.getContext('2d');
-var img = new Image();
-img.onload = function () {
-    ctx.drawImage(img, 0, 0);
-    domUrl.revokeObjectURL(svgUrl);
-    var imgURI = canvas.toDataURL('image/png').replace('image/png', 'image/octet-stream');
-
-    var downloadLink = document.createElement("a");
-    downloadLink.href = imgURI;
-    downloadLink.target = "_blank";
-    downloadLink.download = <?php echo json_encode($imagefilename . ".png"); ?>;
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-
-  };
-
-  img.src = svgUrl;
-});
-
-
-</script>
-
 
     <?php
     }

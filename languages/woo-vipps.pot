@@ -115,7 +115,7 @@ msgstr ""
 #: payment/admin/settings/VippsAdminSettings.class.php:349
 #: payment/admin/settings/VippsAdminSettings.class.php:374
 #: payment/Vipps.class.php:795
-#: payment/VippsQRCodeController.class.php:165
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:171
 msgid "You don't have sufficient rights to access this page"
 msgstr ""
 
@@ -380,7 +380,7 @@ msgid "Global"
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:388
-#: payment/VippsQRCodeController.class.php:333
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:339
 msgid "Product"
 msgstr ""
 
@@ -591,7 +591,7 @@ msgid "The uploaded image is too small. It must be at least 167 pixels in height
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:448
-#: payment/VippsDismissibleAdminBanners.class.php:130
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:130
 msgid "Checkout - Important Update"
 msgstr ""
 
@@ -612,7 +612,7 @@ msgid "If you have any questions about what the transition means for you, please
 msgstr ""
 
 #: payment/admin/settings/VippsAdminSettings.class.php:453
-#: payment/VippsDismissibleAdminBanners.class.php:132
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:132
 msgid "For help you can reach out to <a href=\"mailto:%1$s\">%1$s</a> and <a href=\"tel:%2$s\">%3$s</a>. You can also find the Kustom portal <a href=\"%4$s\" target=\"_blank\">here</a>."
 msgstr ""
 
@@ -2220,7 +2220,7 @@ msgid "Error calculating static shipping"
 msgstr ""
 
 #: payment/Vipps.class.php:4221
-#: payment/VippsQRCodeController.class.php:235
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:241
 msgid "Are you sure?"
 msgstr ""
 
@@ -2843,15 +2843,15 @@ msgstr ""
 msgid "Porterbuddy"
 msgstr ""
 
-#: payment/VippsDismissibleAdminBanners.class.php:77
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:77
 msgid "Dismissed message "
 msgstr ""
 
-#: payment/VippsDismissibleAdminBanners.class.php:108
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:108
 msgid "Login with Vipps is available for WordPress and WooCommerce - Super easy registration and login - No more usernames and passwords. Get started here"
 msgstr ""
 
-#: payment/VippsDismissibleAdminBanners.class.php:131
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:131
 msgid "Vipps MobilePay has entered into an agreement to sell Checkout to Kustom. As part of this transition, <b>Vipps Mobilepay Checkout will become Kustom Checkout</b>. You can follow <a style='font-weight:bold' target='_blank', href='%s'>this guide</a></b> to migrate over to Kustom Checkout."
 msgstr ""
 
@@ -2883,241 +2883,241 @@ msgstr ""
 msgid "Disables the \"Select another Payment method\" button on the Klarna Checkout."
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:63
-#: payment/VippsQRCodeController.class.php:244
-#: payment/VippsQRCodeController.class.php:337
-#: payment/VippsQRCodeController.class.php:362
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:63
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:250
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:343
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:368
 msgid "URL"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:94
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:94
 msgid "Somehow, this QR code has disappeard at %1$s. Save it to make it work again!"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:124
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:130
 msgid "Error getting list of QR codes from %1$s: %2$s"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:168
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:174
 msgid "Invalid request"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:176
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:182
 msgid "Unknown operation"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:187
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:193
 msgid "Error deleting unsynched QR code with id %1$s: %2$s"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:200
-#: payment/VippsQRCodeController.class.php:201
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:206
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:207
 msgid "Imported QR Code"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:212
-#: payment/VippsQRCodeController.class.php:215
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:218
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:221
 msgid "Error importing unsynched QR code with id %1$s: %2$s"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:231
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:237
 msgid "Vipps QR-codes not present on this site"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:233
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:239
 msgid "There are some QR codes present at Vipps that are not part of this Website. This may be because these are part of some <i>other</i> website using this same account, or they may have gotten 'lost' in a database restore - or maybe you are creating an entire new site. If neccessary, you can import these into your current site and manage them from here"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:239
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:245
 msgid "Import"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:240
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:246
 msgid "delete"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:244
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:250
 msgid "Id"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:272
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:278
 msgid "Show QR codes not synchronized to this site"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:273
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:279
 msgid "Unsynchronized QR codes"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:324
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:330
 msgid "QR-id"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:327
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:333
 msgid "Select link type"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:329
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:335
 msgid "Page"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:344
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:350
 msgid "Choose page"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:345
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:351
 msgid "None chosen"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:349
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:355
 msgid "Choose product"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:375
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:381
 msgid "Download as SVG"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:376
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:382
 msgid "Download as PNG"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:469
-#: payment/VippsQRCodeController.class.php:603
-#: payment/VippsQRCodeController.class.php:608
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:429
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:563
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:568
 msgid "QR Codes"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:493
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:453
 msgid "Error deleting QR code: %1$s"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:534
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:494
 msgid "QR image with id %2$s that was supposed to be stored at %1$s, isnt. Recreating it. Error was:. : %3$s"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:569
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:529
 msgid "Error downloading QR code image: %1$s"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:571
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:531
 msgid "Couldn't download QR image: try saving post again! Error was: %1$s"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:578
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:538
 msgid "Error creating or updating QR code: %1$s"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:581
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:541
 msgid "Couldn't create or update QR image: %1$s"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:586
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:546
 msgid "It seems a QR code with this ID (%1$s) already exists at Vipps.  If you have recently done a database restore, try to instead import the QR code from the Unsynchronized codes, deleting this. If you have several Wordpress instances using the same Vipps account, make sure you use different prefixes (in the WooCommerce Vipps settings). You can try to change the slug of this entry (you may need to enable this in the page settings) and save again if you don't care about the duplicate. "
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:601
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:561
 msgctxt "Post Type General Name"
 msgid "Vipps QR Codes"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:602
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:562
 msgctxt "Post Type Singular Name"
 msgid "Vipps QR Code"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:604
-#: payment/VippsQRCodeController.class.php:640
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:564
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:600
 msgid "%1$s QR Codes"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:605
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:565
 msgid "Item Archives"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:606
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:566
 msgid "Item Attributes"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:607
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:567
 msgid "Parent Item:"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:609
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:569
 msgid "Add New QR Code"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:610
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:570
 msgid "Add New"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:611
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:571
 msgid "New QR Code"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:612
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:572
 msgid "Edit QR Code"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:613
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:573
 msgid "Update QR Code"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:614
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:574
 msgid "View QR Code"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:615
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:575
 msgid "View QR Codes"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:616
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:576
 msgid "Search Item"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:617
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:577
 msgid "Not found"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:618
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:578
 msgid "Not found in Trash"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:619
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:579
 msgid "Featured Image"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:620
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:580
 msgid "Set featured image"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:621
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:581
 msgid "Remove featured image"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:622
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:582
 msgid "Use as featured image"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:623
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:583
 msgid "Insert into item"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:624
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:584
 msgid "Uploaded to this item"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:625
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:585
 msgid "Items list"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:626
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:586
 msgid "Items list navigation"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:627
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:587
 msgid "Filter items list"
 msgstr ""
 
-#: payment/VippsQRCodeController.class.php:639
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:599
 msgid "%1$s QR Code"
 msgstr ""
 

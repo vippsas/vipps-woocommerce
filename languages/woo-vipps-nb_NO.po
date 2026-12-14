@@ -198,13 +198,13 @@ msgstr "%1$s poll: håndterer ordre: "
 msgid "%1$s Portal"
 msgstr "%1$s-portal"
 
-#: payment/VippsQRCodeController.class.php:639
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:599
 #, php-format
 msgid "%1$s QR Code"
 msgstr "%1$s QR-Kode"
 
-#: payment/VippsQRCodeController.class.php:604
-#: payment/VippsQRCodeController.class.php:640
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:564
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:600
 #, php-format
 msgid "%1$s QR Codes"
 msgstr "%1$s QR-Koder"
@@ -412,11 +412,11 @@ msgstr "Legg til en webhook for dette MSN"
 msgid "Add badge to all products by default"
 msgstr "Legg til merker på alle produkter som standard"
 
-#: payment/VippsQRCodeController.class.php:610
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:570
 msgid "Add New"
 msgstr "Legg til ny"
 
-#: payment/VippsQRCodeController.class.php:609
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:569
 msgid "Add New QR Code"
 msgstr "Legg til ny QR-kode"
 
@@ -578,7 +578,7 @@ msgid "API settings"
 msgstr "API-innstillinger"
 
 #: payment/Vipps.class.php:4221
-#: payment/VippsQRCodeController.class.php:235
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:241
 msgid "Are you sure?"
 msgstr "Er du sikker?"
 
@@ -1014,7 +1014,7 @@ msgid "Checkout"
 msgstr "Kassen"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:448
-#: payment/VippsDismissibleAdminBanners.class.php:130
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:130
 msgid "Checkout - Important Update"
 msgstr "Checkout - Viktig oppdatering"
 
@@ -1076,11 +1076,11 @@ msgstr "Velg språk"
 msgid "Choose language, or use the default"
 msgstr "Velg språk, eller bruk standard for nettstedet."
 
-#: payment/VippsQRCodeController.class.php:344
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:350
 msgid "Choose page"
 msgstr "Velg side"
 
-#: payment/VippsQRCodeController.class.php:349
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:355
 msgid "Choose product"
 msgstr "Velg produkt"
 
@@ -1496,12 +1496,12 @@ msgstr "Kunne ikke sende kvittering til Vipps "
 msgid "Could not start Vipps/MobilePay checkout session"
 msgstr "Kunne ikke starte Vipps MobilePay kasse-økt"
 
-#: payment/VippsQRCodeController.class.php:581
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:541
 #, php-format
 msgid "Couldn't create or update QR image: %1$s"
 msgstr "Kunne ikke lage eller oppdatere QR-bilde: %1$s"
 
-#: payment/VippsQRCodeController.class.php:571
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:531
 #, php-format
 msgid "Couldn't download QR image: try saving post again! Error was: %1$s"
 msgstr "Kunne ikke laste ned QR-bilde: Prøv å lagre siden på nytt! Feilen var: %1$s"
@@ -1635,7 +1635,7 @@ msgstr "Standard status å gi ventende fornyelsesordre"
 msgid "Delete"
 msgstr "Slett"
 
-#: payment/VippsQRCodeController.class.php:240
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:246
 msgid "delete"
 msgstr "slett"
 
@@ -1724,7 +1724,7 @@ msgstr "Slår av \"Velg en annen betalingsmåte\"-knappen i Klarna-kasssen."
 msgid "Disables the \"Select another Payment method\" button on the Klarna Checkout."
 msgstr "Slår av \"Velg annen betalingsmåte\" for Klarna-kassen"
 
-#: payment/VippsDismissibleAdminBanners.class.php:77
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:77
 msgid "Dismissed message "
 msgstr "Avvist melding "
 
@@ -1755,11 +1755,11 @@ msgstr "Doner"
 msgid "Done. Checked the status of %s orders"
 msgstr "Utført. Kontrollert status på %s ordrer"
 
-#: payment/VippsQRCodeController.class.php:376
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:382
 msgid "Download as PNG"
 msgstr "Last ned som PNG"
 
-#: payment/VippsQRCodeController.class.php:375
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:381
 msgid "Download as SVG"
 msgstr "Last ned som SVG"
 
@@ -1768,7 +1768,7 @@ msgstr "Last ned som SVG"
 msgid "Duplicate Order ID! Please report this to support@wp-hosting.no together with as much info about the order as possible. Express: %1$s Status: %2$s User agent: %3$s"
 msgstr "Duplikat ordre-id! Vær vennlig å rapportere dette til  support@wp-hosting.no med så mye informasjon om ordren som mulig: Express: %1$s Status: %2$s Brukeragent: %3$s"
 
-#: payment/VippsQRCodeController.class.php:612
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:572
 msgid "Edit QR Code"
 msgstr "Rediger QR-kode"
 
@@ -1851,22 +1851,22 @@ msgstr "Feil under kalkulering av statisk frakt for ordre %1$s"
 msgid "Error calling the Order Management API: %1$s "
 msgstr "Feil under kalling av Order Management APIet til Vipps: %1$s "
 
-#: payment/VippsQRCodeController.class.php:578
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:538
 #, php-format
 msgid "Error creating or updating QR code: %1$s"
 msgstr "Feil under oppretting eller oppdatering av QR-kode: %1$s"
 
-#: payment/VippsQRCodeController.class.php:493
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:453
 #, php-format
 msgid "Error deleting QR code: %1$s"
 msgstr "Feil under sletting av QR-kode: %1$s"
 
-#: payment/VippsQRCodeController.class.php:187
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:193
 #, php-format
 msgid "Error deleting unsynched QR code with id %1$s: %2$s"
 msgstr "Feil under sletting av usynkronisert QR-kode med id: %1$s: %2$s"
 
-#: payment/VippsQRCodeController.class.php:569
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:529
 #, php-format
 msgid "Error downloading QR code image: %1$s"
 msgstr "Feil under nedlasting av QR-kode bilde: %1$s"
@@ -1884,7 +1884,7 @@ msgstr "Fant ikke produktet - kan ikke opprette ordre"
 msgid "Error getting customer data in the %1$s shipping details callback: %2$s"
 msgstr "Feil under henting av kundedata i %1$s fraktdetaljer-callback: %2$s"
 
-#: payment/VippsQRCodeController.class.php:124
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:130
 #, php-format
 msgid "Error getting list of QR codes from %1$s: %2$s"
 msgstr "Feil under henting av listen av QR-koder fra %1$s: %2$s"
@@ -1914,8 +1914,8 @@ msgstr "Feil ved henting av betalingsdetaljer før utføring av tilbakebetaling:
 msgid "Error getting payment details from %1$s for order_id:"
 msgstr "Feil under henting av betalingsdetaljer fra %1$s for ordre-id:"
 
-#: payment/VippsQRCodeController.class.php:212
-#: payment/VippsQRCodeController.class.php:215
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:218
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:221
 #, php-format
 msgid "Error importing unsynched QR code with id %1$s: %2$s"
 msgstr "Feil under import av usynkronisert QR-kode med id %1$s: %2$s"
@@ -2029,7 +2029,7 @@ msgstr "Kunne ikke planlegge tilbakekall-handling for ordre %1$s, sjekk PHP-feil
 msgid "Failure Reason"
 msgstr "Feilårsak"
 
-#: payment/VippsQRCodeController.class.php:619
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:579
 msgid "Featured Image"
 msgstr "Framhevet bilde"
 
@@ -2044,7 +2044,7 @@ msgstr "Filetype var %1$s; støttede typer er %2$s"
 msgid "Filled"
 msgstr "Fylt"
 
-#: payment/VippsQRCodeController.class.php:627
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:587
 msgid "Filter items list"
 msgstr "Filtrer innholdsliste"
 
@@ -2090,7 +2090,7 @@ msgid "First Name"
 msgstr "Fornavn"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:453
-#: payment/VippsDismissibleAdminBanners.class.php:132
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:132
 #, php-format
 msgid "For help you can reach out to <a href=\"mailto:%1$s\">%1$s</a> and <a href=\"tel:%2$s\">%3$s</a>. You can also find the Kustom portal <a href=\"%4$s\" target=\"_blank\">here</a>."
 msgstr "For hjelp kan du kontakte <a href=\"mailto:%1$s\">%1$s</a> og <a href=\"tel:%2$s\">%3$s</a>. Du finner også Kustom portalen <a href=\"%4$s\" target=\"_blank\">her</a>."
@@ -2177,7 +2177,7 @@ msgstr "https://nb.wordpress.org/plugins/woo-vipps/"
 msgid "https://www.wp-hosting.no/"
 msgstr "https://www.wp-hosting.no/"
 
-#: payment/VippsQRCodeController.class.php:244
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:250
 msgid "Id"
 msgstr "Id"
 
@@ -2273,12 +2273,12 @@ msgstr "Bilde-URL"
 msgid "Implementing a webhook is not trivial, so you will probably need a developer for this.  You can read more about what is required <a href=\"%1$s\">here</a>. "
 msgstr "Å implementere en webhook er ikke trivielt, så du vil antagelig trenge en utvikler for dette. Du kan lese mer om hva som trengs <a href=\"%1$s\">her</a>. "
 
-#: payment/VippsQRCodeController.class.php:239
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:245
 msgid "Import"
 msgstr "Importer"
 
-#: payment/VippsQRCodeController.class.php:200
-#: payment/VippsQRCodeController.class.php:201
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:206
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:207
 msgid "Imported QR Code"
 msgstr "Importert QR-kode"
 
@@ -2300,7 +2300,7 @@ msgstr "Startinnstillinger"
 msgid "Initial settings wizard"
 msgstr "Veiviser for førstegangsoppsett"
 
-#: payment/VippsQRCodeController.class.php:623
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:583
 msgid "Insert into item"
 msgstr "Sett inn i element"
 
@@ -2326,7 +2326,7 @@ msgstr "Ugyldig rabattkode"
 msgid "Invalid order for shipping callback:"
 msgstr "Ugyldig ordre for frakt-tilbakekall:"
 
-#: payment/VippsQRCodeController.class.php:168
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:174
 msgid "Invalid request"
 msgstr "Ugyldig forespørsel"
 
@@ -2346,24 +2346,24 @@ msgstr "Er det noe du ønsker å informere butikken om? Legg det til her"
 msgid "It seems a customer is trying to re-order product(s) recently bought in the same session, asking user for confirmation"
 msgstr "Det ser ut som om en kunde forsøker å kjøpe et eller flere produkter som de nettop har kjøpt i samme økt. Ber kunden om å bekrefte."
 
-#: payment/VippsQRCodeController.class.php:586
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:546
 #, php-format
 msgid "It seems a QR code with this ID (%1$s) already exists at Vipps.  If you have recently done a database restore, try to instead import the QR code from the Unsynchronized codes, deleting this. If you have several Wordpress instances using the same Vipps account, make sure you use different prefixes (in the WooCommerce Vipps settings). You can try to change the slug of this entry (you may need to enable this in the page settings) and save again if you don't care about the duplicate. "
 msgstr "Det ser ut som at en QR-kode med denne id-en (%1$s) allerede eksisterer hos Vipps. Hvis du nylig har gjenopprettet databasen din, prøv å i stedet importere denne QR-koden fra valget \"Usynkroniserte koder\" og slett denne. Hvis du har mange WordPress-systemer som bruker samme Vipps-konto, sørg for at de bruker forskjellige ordreprefikser (i WooCommerce Vipps-innstillingene). Du kan også endre på identifikatoren for denne koden (det er mulig du må slå på dette i sideinnstilllingene) og lagre på nytt hvis du ikke bryr deg om duplikaten. "
 
-#: payment/VippsQRCodeController.class.php:605
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:565
 msgid "Item Archives"
 msgstr "Elementarkiver"
 
-#: payment/VippsQRCodeController.class.php:606
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:566
 msgid "Item Attributes"
 msgstr "Elementattributter"
 
-#: payment/VippsQRCodeController.class.php:625
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:585
 msgid "Items list"
 msgstr "Innholdsliste"
 
-#: payment/VippsQRCodeController.class.php:626
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:586
 msgid "Items list navigation"
 msgstr "Navigasjon for innholdsliste"
 
@@ -2436,7 +2436,7 @@ msgstr "Logging"
 msgid "Login with Vipps"
 msgstr "Innlogging med Vipps"
 
-#: payment/VippsDismissibleAdminBanners.class.php:108
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:108
 msgid "Login with Vipps is available for WordPress and WooCommerce - Super easy registration and login - No more usernames and passwords. Get started here"
 msgstr ""
 "Utvidelsen Innlogging med Vipps tilgjengelig for WordPress og Woocommerce - Superenkel \n"
@@ -2562,7 +2562,7 @@ msgstr "Navn"
 msgid "NB! Checkout for MobilePay is currently in beta mode; Bank Transfer has limited availability"
 msgstr "NB! Kasse for MobilePay er i betamodus - Bankoverføring har begrenset tilgjengelighet"
 
-#: payment/VippsQRCodeController.class.php:611
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:571
 msgid "New QR Code"
 msgstr "Ny QR-kode"
 
@@ -2635,7 +2635,7 @@ msgstr "Nei, glem det"
 msgid "None"
 msgstr "Ingen"
 
-#: payment/VippsQRCodeController.class.php:345
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:351
 msgid "None chosen"
 msgstr "Ingen valgt"
 
@@ -2658,11 +2658,11 @@ msgstr "Ikke en ordre i gjeldende økt"
 msgid "Not an order"
 msgstr "Ikke en ordre"
 
-#: payment/VippsQRCodeController.class.php:617
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:577
 msgid "Not found"
 msgstr "Ikke funnet"
 
-#: payment/VippsQRCodeController.class.php:618
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:578
 msgid "Not found in Trash"
 msgstr "Ikke funnet i papirkurven"
 
@@ -2904,7 +2904,7 @@ msgstr "Ordrer, fornyelser og status-innstillinger."
 msgid "Override default settings"
 msgstr "Overstyr standardinnstillinger"
 
-#: payment/VippsQRCodeController.class.php:329
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:335
 msgid "Page"
 msgstr "Side"
 
@@ -2928,7 +2928,7 @@ msgctxt "Page title"
 msgid "Vipps MobilePay Recurring Checkout"
 msgstr "Vipps MobilePay faste betalinger i kassen"
 
-#: payment/VippsQRCodeController.class.php:607
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:567
 msgid "Parent Item:"
 msgstr "Foreldreelement:"
 
@@ -3099,12 +3099,12 @@ msgstr "Porterbuddy telefonnummer"
 msgid "Porterbuddy public token"
 msgstr "Porterbuddy public token"
 
-#: payment/VippsQRCodeController.class.php:601
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:561
 msgctxt "Post Type General Name"
 msgid "Vipps QR Codes"
 msgstr "Vipps QR-koder"
 
-#: payment/VippsQRCodeController.class.php:602
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:562
 msgctxt "Post Type Singular Name"
 msgid "Vipps QR Code"
 msgstr "Vipps QR-kode"
@@ -3167,7 +3167,7 @@ msgid "Processing order"
 msgstr "Behandler ordre"
 
 #: payment/admin/settings/VippsAdminSettings.class.php:388
-#: payment/VippsQRCodeController.class.php:333
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:339
 msgid "Product"
 msgstr "Produkt"
 
@@ -3206,18 +3206,18 @@ msgstr "Tilby eksterne fraktmetoder i %s."
 msgid "Purple"
 msgstr "Lilla"
 
-#: payment/VippsQRCodeController.class.php:469
-#: payment/VippsQRCodeController.class.php:603
-#: payment/VippsQRCodeController.class.php:608
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:429
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:563
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:568
 msgid "QR Codes"
 msgstr "QR-koder"
 
-#: payment/VippsQRCodeController.class.php:534
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:494
 #, php-format
 msgid "QR image with id %2$s that was supposed to be stored at %1$s, isnt. Recreating it. Error was:. : %3$s"
 msgstr "QR-bilde med id %2$s som skulle vært lagret hos %1$s, er ikke lagret. Gjenskaper nå. Feilen var: %3$s"
 
-#: payment/VippsQRCodeController.class.php:324
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:330
 msgid "QR-id"
 msgstr "QR-id"
 
@@ -3309,7 +3309,7 @@ msgstr "Husk, du må sette opp %3$s på <a target='_blank' href='%2$s'>%1$s Port
 msgid "Remember: {brand} is always has no fees when paying businesses."
 msgstr "Husk: {brand} er alltid gebyrfritt når du betaler til bedrifter."
 
-#: payment/VippsQRCodeController.class.php:621
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:581
 msgid "Remove featured image"
 msgstr "Fjern fremhevet bilde"
 
@@ -3356,7 +3356,7 @@ msgstr "Lagre feilsøkingsmeldinger i WooCommerce' systemstatus-loggen."
 msgid "Saved"
 msgstr "Lagt til"
 
-#: payment/VippsQRCodeController.class.php:616
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:576
 msgid "Search Item"
 msgstr "Søk objekt"
 
@@ -3369,7 +3369,7 @@ msgstr "Produktsøk"
 msgid "Select %1$s if you capture payment before shipping, either manually or by marking the order as %3$s.<br>Select %2$s if %1$s triggers shipping in your store.<br>&#9;&gt; Note that %2$s may send customers an email suggesting there is a problem with their order."
 msgstr "Velg %1$s hvis du belaster betalingen før varen sendes, enten manuelt eller ved å merke ordren som %3$s.<br>Velg %2$s hvis %1$s utløser utsending i butikken din.<br>&#9;&gt; Merk at %2$s kan føre til at kunden får en e-post som antyder at det er et problem med ordren."
 
-#: payment/VippsQRCodeController.class.php:327
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:333
 msgid "Select link type"
 msgstr "Velg lenketype"
 
@@ -3418,7 +3418,7 @@ msgstr "Serialisert data var %1$s"
 msgid "Session terminated with no payment"
 msgstr "Økten utløp uten betaling"
 
-#: payment/VippsQRCodeController.class.php:620
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:580
 msgid "Set featured image"
 msgstr "Bestem fremhevet bilde"
 
@@ -3496,7 +3496,7 @@ msgstr "Kort beskrivelse av fraktmetoden som blir brukt i %1$s"
 msgid "Show complete transaction details"
 msgstr "Vis fullstendige transaksjonsdetaljer"
 
-#: payment/VippsQRCodeController.class.php:272
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:278
 msgid "Show QR codes not synchronized to this site"
 msgstr "Vis QR-koder som ikke er blitt synkronisert til dette nettstedet"
 
@@ -3519,7 +3519,7 @@ msgstr "Noen av produktene i handlevognen din er ikke lenger tilgjengelige i de 
 msgid "Some very few themes do not work with the simulated pages used by this plugin, and needs a real page ID for this. Choose a blank page for this; the content will be replaced, but the template and other metadata will be present. You only need to use this if the plugin seems to break on the special %1$s pages."
 msgstr "Noen veldig få temaer virker ikke med de simulerte sidene som denne utvidelsen bruker, og trenger en ekte side-id for disse. Velg en helt blank side for dette: Innholdet vil bli erstattet, men mal og metadata vil være til stede. Du trenger bare å bruke dette om det ser ut som om noe er ødelagt på de spesielle %1$s-sidene som de som kommer i hurtigkassen."
 
-#: payment/VippsQRCodeController.class.php:94
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:94
 #, php-format
 msgid "Somehow, this QR code has disappeard at %1$s. Save it to make it work again!"
 msgstr "På en eller annen måte har denne QR-koden blitt slettet hos %1$s. Lagre nå for å få den til å virke igjen!"
@@ -3838,7 +3838,7 @@ msgstr "Brukernavnet du fikk fra Helthjem"
 msgid "The Vipps gateway is not correctly configured."
 msgstr "Betal med Vipps for Woocommerce er ikke korrekt konfigurert"
 
-#: payment/VippsQRCodeController.class.php:233
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:239
 msgid "There are some QR codes present at Vipps that are not part of this Website. This may be because these are part of some <i>other</i> website using this same account, or they may have gotten 'lost' in a database restore - or maybe you are creating an entire new site. If neccessary, you can import these into your current site and manage them from here"
 msgstr "Det eksisterer noen QR-koder hos Vipps som ikke er en del av dette nettstedet. Dette kan være fordi disse er en del av et <i>annet</i> nettsted som bruker samme Vipps-konto, eller de kan ha gått 'tapt' i en database-gjenoppretting - eller kanskje du holder på å lage et helt nytt nettsted. Hvis nødvendig, kan du importere disse inn i ditt nåværende nettsted og administrere dem derfra."
 
@@ -4088,7 +4088,7 @@ msgstr "Ukjent feil under opprettelse av ordre for %1$s"
 msgid "Unknown error creating %1$s session"
 msgstr "Ukjent feil under opprettelse av %1$s-økt"
 
-#: payment/VippsQRCodeController.class.php:176
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:182
 msgid "Unknown operation"
 msgstr "Ukjent operasjon"
 
@@ -4119,11 +4119,11 @@ msgstr "Ukjent frakt: Vennligst sjekk fraktdetaljene hos %1$s"
 msgid "Unsupported status for payment failure of '%1$s', falling back to cancelled."
 msgstr "Statusen '%1$s' er ikke støttet for mislykkede betalinger, faller tilbake til kansellert."
 
-#: payment/VippsQRCodeController.class.php:273
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:279
 msgid "Unsynchronized QR codes"
 msgstr "Usynkroniserte QR-koder"
 
-#: payment/VippsQRCodeController.class.php:613
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:573
 msgid "Update QR Code"
 msgstr "Oppdater QR-kode"
 
@@ -4133,14 +4133,14 @@ msgstr "Oppdater QR-kode"
 msgid "Upload image"
 msgstr "Last opp bilde"
 
-#: payment/VippsQRCodeController.class.php:624
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:584
 msgid "Uploaded to this item"
 msgstr "Lastet opp til dette elementet"
 
-#: payment/VippsQRCodeController.class.php:63
-#: payment/VippsQRCodeController.class.php:244
-#: payment/VippsQRCodeController.class.php:337
-#: payment/VippsQRCodeController.class.php:362
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:63
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:250
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:343
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:368
 msgid "URL"
 msgstr "URL"
 
@@ -4174,7 +4174,7 @@ msgstr "Bruk en ekte side-id for de spesielle %1$s-sidene - dette er nødvendig 
 msgid "Use an alternative %s flow for better compatibility with complex product types and plugins."
 msgstr "Bruk en alternativ %s-prosess for bedre kompatibilitet med sammensatte produkttyper og utvidelser."
 
-#: payment/VippsQRCodeController.class.php:622
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:582
 msgid "Use as featured image"
 msgstr "Bruk som fremhevet bilde"
 
@@ -4254,11 +4254,11 @@ msgstr "Bekrefter betalingen din. Vent."
 msgid "View"
 msgstr "Se"
 
-#: payment/VippsQRCodeController.class.php:614
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:574
 msgid "View QR Code"
 msgstr "Vis QR-kode"
 
-#: payment/VippsQRCodeController.class.php:615
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:575
 msgid "View QR Codes"
 msgstr "Vis QR-koder"
 
@@ -4288,7 +4288,7 @@ msgstr "Vipps MobilePay Checkout callback med ukjent handling: %s"
 msgid "Vipps MobilePay Checkout replaces the normal WooCommerce checkout with an easier and more seamless checkout that allows you to pay with Vipps MobilePay (and soon also a credit card). Your customers will be able to provide their billing/shipping details directly from the Vipps MobilePay app. <br><br><strong>Important!</strong> Checkout for recurring payments <strong>only supports static shipping</strong> at the moment."
 msgstr "Vipps MobilePay Checkout erstatter den normale WooCommerce utsjekkingen med en enklere og mer sømløs utsjekking som lar deg betale med Vipps MobilePay (og snart også et kredittkort). Dine kunder vil kunne gi sine fakturerings-/fraktopplysninger direkte fra Vipps MobilePay-appen. <br><br><strong>Viktig!</strong> Checkout for gjentakende betalinger <strong>støtter kun statisk frakt</strong> for øyeblikket."
 
-#: payment/VippsDismissibleAdminBanners.class.php:131
+#: payment/admin/banners/VippsDismissibleAdminBanners.class.php:131
 #, php-format
 msgid "Vipps MobilePay has entered into an agreement to sell Checkout to Kustom. As part of this transition, <b>Vipps Mobilepay Checkout will become Kustom Checkout</b>. You can follow <a style='font-weight:bold' target='_blank', href='%s'>this guide</a></b> to migrate over to Kustom Checkout."
 msgstr "Vipps MobilePay har inngått en avtale en avtale om å selge Checkout til Kustom. Som en del av denne overgangen vil  <b>Vipps Mobilepay Checkout bli til Kustom Checkout</b>. Du kan følge <a style='font-weight:bold' target='_blank', href='%s'>denne guiden</a></b> for å gå over til Kustom Checkout."
@@ -4301,7 +4301,7 @@ msgstr "Vipps MobilePay har inngått en avtale om å selge Checkout til Kustom. 
 msgid "Vipps MobilePay Recurring Checkout"
 msgstr "Vipps MobilePay kasseside for faste betalinger"
 
-#: payment/VippsQRCodeController.class.php:231
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:237
 msgid "Vipps QR-codes not present on this site"
 msgstr "Vipps QR-koder som ikke finnes på dette nettstedet"
 
@@ -4523,7 +4523,7 @@ msgstr "Du har ikke tilstrekkelige rettigheter"
 #: payment/admin/settings/VippsAdminSettings.class.php:349
 #: payment/admin/settings/VippsAdminSettings.class.php:374
 #: payment/Vipps.class.php:795
-#: payment/VippsQRCodeController.class.php:165
+#: payment/admin/qr-codes/VippsQRCodeController.class.php:171
 msgid "You don't have sufficient rights to access this page"
 msgstr "Du har ikke tilstrekkelige rettigheter til å se denne siden"
 

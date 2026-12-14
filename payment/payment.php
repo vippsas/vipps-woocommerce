@@ -49,7 +49,7 @@ $Vipps = Vipps::instance();
 Vipps::register_hooks();
 
 /* The QR Code functionality is in its own class for modularity reasons. It is a singleton too. */
-require_once(dirname(__FILE__) . '/VippsQRCodeController.class.php');
+require_once(dirname(__FILE__) . '/admin/qr-codes/VippsQRCodeController.class.php');
 VippsQRCodeController::register_hooks();
 
 /* If Checkout is activated, load its support. It can still be turned on and off. */
