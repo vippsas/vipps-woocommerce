@@ -30,7 +30,7 @@ A duplicate reference has a separate [409 fallback](VippsPaymentLifecycle.class.
 
 ### Shipping session and browser return
 
-[Express initiation](VippsPaymentLifecycle.class.php#L73) and [hosted Checkout session creation](../vipps_checkout/VippsCheckout.class.php#L529) call [save_session_in_order()](../gateways/WC_Gateway_Vipps.class.php#L3326). It saves the customer ID in the Woo session and the session cookie in `_vipps_sessiondata` on the order. The [shipping callback](../Vipps.class.php#L2891) arrives without browser cookies and needs the original cart and customer for rates and VAT. The delayed callback worker and periodic failsafe use a [separate REST request](../gateways/WC_Gateway_Vipps.class.php#L3039) to restore that customer for finalization, even when no shipping line is needed.
+[Express initiation](VippsPaymentLifecycle.class.php#L73) and [hosted Checkout session creation](../vipps_checkout/VippsCheckout.class.php#L529) call [save_session_in_order()](../gateways/WC_Gateway_Vipps.class.php#L3245). It saves the customer ID in the Woo session and the session cookie in `_vipps_sessiondata` on the order. The [shipping callback](../Vipps.class.php#L2891) arrives without browser cookies and needs the original cart and customer for rates and VAT. The delayed callback worker and periodic failsafe use a [separate REST request](../gateways/WC_Gateway_Vipps.class.php#L3039) to restore that customer for finalization, even when no shipping line is needed.
 
 Ordinary wallet and card starts skip that save. A retry with `_vipps_shipping_set` already set also skips it. Browser return still uses the limited or recovery token and records the order in the returning browser's `_vipps_session_orders`, even when the shopper returns in another browser.
 

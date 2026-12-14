@@ -2,7 +2,7 @@
 
 Start with the [payment initiation and retry baseline](payment-initiation-baseline.md). It records the observed CLI behavior and the remaining sandbox concurrency checks.
 
-The [lifecycle module](../../payment/lifecycle/README.md) was extracted on 14 December 2026. WooCommerce integration testing of the extraction is pending.
+The [lifecycle module](../../payment/lifecycle/README.md) was extracted on 14 December 2026. Iver confirmed that both the return poll and delayed callback worked after the Express session extraction.
 
 ## Before
 
@@ -21,6 +21,12 @@ The return-page poll is the usual completion path. The queued callback covers sh
 A callback belongs to its Vipps payment attempt. Receipt checks the callback reference against the order's current reference. The delayed job carries that reference along with the WooCommerce order ID. Before applying or clearing the stored payload, the worker checks that both the order and the payload still match the job's reference. Jobs queued without a reference are ignored. The [callback regression check](../../tests/payment-callback-attempt.php) covers a retry with and without a newer callback already stored. [Callback receipt and enqueue](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L425) · [Delayed worker](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L508)
 
 On 14 December 2026, Iver confirmed that the order completed after he closed the payment window without returning to the store. The retry case remains covered by the CLI regression check.
+
+## Review confirmation email timing
+
+When the shopper never returns, the [60-second delay](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L489) postpones WooCommerce completion and the confirmation email. Action Scheduler may add more time before the worker actually starts. Is a shorter head start for the return poll sufficient?
+
+Measure callback receipt, scheduled and actual worker start, order completion and email dispatch separately. Compare these with typical return-poll timing. Check both ordinary and Express orders, including a slow shipping extension and a return during worker execution. Require one confirmation, one shipping line where applicable and no unnecessary wait for returning shoppers. Keep the delay unchanged pending review. This question can be addressed independently of webhook-triggered polling.
 
 ## Failure filter compatibility
 

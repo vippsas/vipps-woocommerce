@@ -1,6 +1,16 @@
 # Express checkout
 
-[VippsExpress](VippsExpress.class.php) owns the WooCommerce session used for shipping. Hosted Vipps Checkout uses the same machinery. Express works when the hosted controller is absent.
+[VippsExpress](VippsExpress.class.php) creates partial orders and manages the WooCommerce session used for shipping. Hosted Vipps Checkout uses the same machinery. Express works when the hosted controller is absent.
+
+## Creating a partial order
+
+[Express](../Vipps.class.php#L4013) and [hosted Checkout](../vipps_checkout/VippsCheckout.class.php#L511) call the [public gateway method](../gateways/WC_Gateway_Vipps.class.php#L3224). It passes the gateway object and the original `$ischeckout` argument to [VippsExpress::create_partial_order()](VippsExpress.class.php#L128). Hosted Checkout passes the string `'ischeckout'`, which reaches the `woo_vipps_express_checkout_created_via` filter unchanged.
+
+The shopper can still be anonymous and the shipping destination unknown. Normal checkout would require those details too early. The builder uses WooCommerce's individual line-item methods to create a pending order from the current cart. It records the customer ID when available, discounts, tax, fees and coupons. Both flows set `_vipps_express_checkout` and record `_vipps_needs_shipping` separately. Hosted Checkout also sets `_vipps_api` to `epayment` and its caller marks the saved order with `_vipps_checkout`.
+
+Preserve the checkout context and hook order. Pricing extensions run before the order is built. The builder calculates order totals, fires `woocommerce_checkout_create_order`, saves, then fires `woo_vipps_express_checkout_order_created` and `woocommerce_checkout_update_order_meta`. The attribution setting controls whether Woo's attribution filters remain in place for `woocommerce_checkout_order_created`. On a checkout exception after order construction, the builder releases held coupons, fires the exception hook and rethrows.
+
+Express then handles static shipping and starts payment through the gateway. Hosted Checkout starts its own session. Neither path needs a completed shipping line at creation time.
 
 ## Why the order carries a session cookie
 
@@ -24,6 +34,6 @@ Plan for one reliable restoration per request. Keep the separate REST request fo
 
 ## Checks
 
-Run `php tests/express-session.php` for guest and signed-in recovery, `php tests/payment-initiation.php` for the storage conditions and `php tests/payment-shipping.php` for interruption and retry. In WooCommerce, verify a guest and a signed-in purchase with a coupon and pickup rate. Complete one by returning and one by closing the payment window. Check the chosen rate, VAT, customer and a single shipping line. Repeat with hosted Checkout where available.
+Run `php tests/express-partial-order.php` for both creation paths and their hooks, `php tests/express-session.php` for guest and signed-in recovery, `php tests/payment-initiation.php` for the storage conditions and `php tests/payment-shipping.php` for interruption and retry. In WooCommerce, verify a guest and a signed-in purchase with a coupon and pickup rate. Complete one by returning and one by closing the payment window. Check the chosen rate, VAT, customer and a single shipping line. Repeat with hosted Checkout where available.
 
-For the remaining partial-order and shipping code, see the [Express extraction plan](../../refactor/refactor-jobs/express.md).
+For the remaining shipping and orchestration work, see the [Express extraction plan](../../refactor/refactor-jobs/express.md).
