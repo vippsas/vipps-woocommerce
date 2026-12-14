@@ -191,6 +191,11 @@ class Vipps {
         add_action( 'rest_api_init', array($Vipps, 'rest_api_init'));
         add_action( 'woocommerce_loaded', array($Vipps,'woocommerce_loaded'));
         add_filter( 'woocommerce_available_payment_gateways', array($Vipps, 'payment_gateway_filter'));
+        // Keep the shipping recovery total out of the order editor. CDX 2026-12-14
+        add_filter('woocommerce_hidden_order_itemmeta', static function ($keys) {
+            $keys[] = '_vipps_shipping_base_total';
+            return $keys;
+        });
         add_action( 'woocommerce_blocks_loaded',  [$Vipps, 'woocommerce_blocks_loaded']);
         // Express Checkout and Checkout supports the new pickup_location shipping method, but the admin interface for this may
         // not have loaded if the default checkout solution isn't the Checkout block. We'll load it anyway if the user has any local pickup locations
