@@ -14,14 +14,6 @@ The [shipping writer and recovery checks](../payment/lifecycle/README.md#how-shi
 
 Reconciliation determines the outcome at Vipps. Express determines whether the order is ready for WooCommerce payment completion. Define what Express reports when finalization succeeded, was already done, or is still incomplete. Inventory when the return and background paths write `_vipps_shipping_set` and `_vipps_attempt_finalized`, including what happens when the REST request times out or a shipping extension fails. Preserve shipping and VAT accuracy, customer details before confirmation, and the ability to recover without adding a duplicate shipping line.
 
-## Investigate using polled details for finalization
+## Related work
 
-Before choosing an approach, re-read the Vipps MobilePay documentation for the APIs in scope and compare it with recent sandbox responses. Check status and event semantics, field availability, when payment details become visible, and the documented limits and retry guidance. Consider waiting until hosted Checkout is retired so its API does not have to be included in the redesign.
-
-Focus on whether **successful Express finalization** can use payment details from a Vipps API poll. The return request can still poll immediately. The delayed callback worker could check whether the order is pending and, if needed, fetch the same details itself. The periodic failsafe could use that same reconciliation path. A shopper closing the browser must still be covered. Evaluate ordinary orders separately, since a verified authorization callback can be enough when the order already has its customer and shipping details.
-
-Continue receiving callbacks and storing their information on the order. Consider using a verified callback status directly for terminal failures if its meaning and retry behavior match what the gateway expects. Compare the actual poll and callback fields before deciding whether a poll always has enough information to finalize, especially for Express customer and shipping data. Check cases where the callback arrives before the poll exposes the same status, where the API is temporarily unavailable, and where events are replayed or arrive out of order.
-
-If this works, successful finalization may need fewer internal payload translations. Map existing actions and filters first. Preserve the historical field names, values, argument positions, and timing where integrations rely on them, even if internal code no longer uses those shapes. Start with the callback-received hook and the Express status hook, and capture examples from both sources before changing normalization. [Callback receipt hook](../payment/lifecycle/VippsPaymentLifecycle.class.php#L479) · [Express status hook](../payment/lifecycle/VippsPaymentLifecycle.class.php#L344)
-
-For direct sales (`SALE`), keep the financial metadata update before WooCommerce completion so hooks see the captured amount. When revisiting reconciliation, check whether the periodic failsafe can reuse its freshly polled details while the delayed worker still refreshes potentially stale callback data.
+The [webhook polling job](webhook-polling.md) will use this boundary to share payment reconciliation across return, callback and periodic recovery while preserving the separate session needed for Express shipping.

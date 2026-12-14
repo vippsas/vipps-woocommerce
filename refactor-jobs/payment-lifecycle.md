@@ -12,7 +12,7 @@ The gateway handled starts, retries, return polling and the delayed callback wor
 
 [VippsPaymentLifecycle](../payment/lifecycle/VippsPaymentLifecycle.class.php) owns attempt initiation and retry, locking, payment status interpretation, return polling, callback recording and processing, and periodic recovery. The existing gateway and façade methods delegate to it. HTTP verification, routes, the waiting page, shipping implementation and WooCommerce completion stay with their existing owners.
 
-The return poll handles status and Express shipping differently from the delayed callback worker and periodic failsafe. The [module README](../payment/lifecycle/README.md#return-polling-the-delayed-callback-worker-and-the-periodic-failsafe) compares them. Consider using a poll for successful Express finalization in the [follow-on investigation](express-finalization.md).
+The return poll handles status and Express shipping differently from the delayed callback worker and periodic failsafe. The [module README](../payment/lifecycle/README.md#return-polling-the-delayed-callback-worker-and-the-periodic-failsafe) compares them. See the separate jobs for [Express finalization](express-finalization.md) and [webhook-triggered polling](webhook-polling.md).
 
 ## Why callbacks are delayed
 

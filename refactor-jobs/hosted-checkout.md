@@ -24,4 +24,6 @@ Everyday manages the corresponding Recurring cutoff, including direct visits to 
 
 When removing hosted Checkout, check external callers of the public `WC_Gateway_Vipps::check_payment_status()` method. Remove it and its lifecycle implementation together with the [last internal caller](../payment/VippsCheckout.class.php#L715). Keep `VippsPaymentLifecycle::get_payment_status()` for reading stored status.
 
+In a simulated successful Finnish bank transfer, poll normalization produced `SALE` while the delayed worker supplied a top-level `AUTHORIZED` that took precedence over the nested `SALE`. No merchant issue has been reported. The gateway separately checks `_vipps_api = banktransfer` before making capture, cancellation or refund requests. Retain support for existing orders when reviewing status normalization after retirement.
+
 Review removal of the old Kustom/Klarna adapter as a separate compatibility change.

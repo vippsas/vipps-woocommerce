@@ -42,11 +42,13 @@ Use [get_payment_status](VippsPaymentLifecycle.class.php#L251) to interpret the 
 
 ### First failsafe when the shopper never returns
 
+The name “callback” dates from an API where each order had its own callback. For ePayment the plugin subscribes to webhook events and uses the payment reference to match an event to an attempt. The plugin requires this subscription for timely recovery, but delivery of an individual event is never guaranteed. Hosted Vipps Checkout still has its own callback.
+
 A shopper can authorize payment and close the window without coming back to the store. In that case the return poll never runs, so the callback worker can finish the order without the shopper.
 
 The callback can also arrive just as the shopper returns. Processing both immediately used to cause duplicate confirmation emails or duplicate Express shipping lines. Making the return poll wait for the callback handler could delay the shopper. The store therefore records the callback immediately and delays the worker by about a minute. Usually the return poll has already finished the order by then.
 
-The [HTTP controller](../Vipps.class.php#L2533) verifies and routes the request. Hosted Checkout has its own callback. For ePayment the controller selects ABORTED, EXPIRED, AUTHORIZED and TERMINATED for callback handling. Receipt checks merchant and reference, signals the waiting page, saves `_vipps_callback_received_at` and `_vipps_callback_data`, then fires `woo_vipps_callback_received` with order, payload and an empty transaction array. The receipt timestamp is distinct from `_vipps_callback_timestamp` written with transaction metadata.
+The [HTTP controller](../Vipps.class.php#L2533) verifies and routes the request. For ePayment the controller selects ABORTED, EXPIRED, AUTHORIZED and TERMINATED for callback handling. Receipt checks merchant and reference, signals the waiting page, saves `_vipps_callback_received_at` and `_vipps_callback_data`, then fires `woo_vipps_callback_received` with order, payload and an empty transaction array. The receipt timestamp is distinct from `_vipps_callback_timestamp` written with transaction metadata.
 
 Action Scheduler runs `woo_vipps_action_process_callback` in group `woo-vipps` about a minute later. Its arguments are order ID, Checkout flag, webhook flag and payment reference. The worker requires a matching reference on job, order and stored payload before processing **or clearing** anything. A matching job clears the payload if Woo has already moved on. For a pending order it builds payment details from the event and calls `set_order_status_by_payment_details()`. A failed shipping check leaves the payload available.
 
@@ -70,7 +72,15 @@ The order lock protects starts, return polling and the shipping writers describe
 
 [Retry eligibility](VippsPaymentLifecycle.class.php#L239) accepts ordinary ePayment or an order with shipping set.
 
-Keep compatibility fields such as `orderId`, `status`, `transactionSummary` and `transactionLogHistory` when changing normalization. Interpreted `authorized` includes CAPTURED and REFUNDED. The delayed callback worker and periodic failsafe share `set_order_status_by_payment_details()`, which checks literal AUTHORIZED and SALE when choosing completion. Check this method and the return poll before adding a state. The gateway's [payment_complete](../WC_Gateway_Vipps.class.php#L3071) handles autocapture and WooCommerce completion. Capture, refund and release remain gateway operations.
+## Why payment statuses are interpreted
+
+Older APIs exposed order statuses such as `CAPTURED` and `REFUNDED`. When the API supplied only a log of operations, the plugin derived an order status from that history. When ePayment brought back an explicit status, the field was called `state`. The plugin exposes both `state` and `status` so existing hooks and filters can keep using the older field. Preserve each hook's values and compatibility fields such as `orderId`, `transactionSummary` and `transactionLogHistory` when changing normalization.
+
+The [current ePayment state model](https://developer.vippsmobilepay.com/docs/APIs/epayment-api/api-guide/concepts/#payment-states) starts at `CREATED` and ends at `ABORTED`, `EXPIRED`, `AUTHORIZED` or `TERMINATED`. After authorization the state stays `AUTHORIZED` even after capture, refund or cancellation of the reservation. `CAPTURED`, `REFUNDED` and `CANCELLED` are [operation events](https://developer.vippsmobilepay.com/docs/APIs/webhooks-api/events/). Check the payment aggregate to determine how much remains available to capture or refund.
+
+The [interpreter](VippsPaymentLifecycle.class.php#L792) maps historical `CAPTURED` and `REFUNDED` values to `authorized` because both imply prior authorization. The plugin also retains `SALE` to represent immediate capture, including Finnish bank transfers. Hosted Vipps Checkout does not itself report `SALE`.
+
+The delayed callback worker and periodic failsafe share `set_order_status_by_payment_details()`, which checks literal `AUTHORIZED` and `SALE` when choosing completion. Check this method and the return poll before adding a state. The gateway's [payment_complete](../WC_Gateway_Vipps.class.php#L3071) handles autocapture and WooCommerce completion. Capture, refund and release remain gateway operations.
 
 ## How shipping survives an interrupted request
 
