@@ -274,7 +274,6 @@ final class VippsExpressShipping {
 
            $tax  = $rate->get_shipping_tax() ?: 0;
            $cost = $rate->get_cost() ?: 0;
-           $label = html_entity_decode($rate->get_label());
 
            if ($cost == 0 && ($methodid != 'local_pickup' && $methodid != 'pickup_location')) {
               $has_free_shipping = true;
@@ -339,30 +338,16 @@ final class VippsExpressShipping {
 
         list($storedmethods, $errormethods) = self::build_rate_table($ratemap, $has_free_shipping);
         foreach ($errormethods as $key) {
+            $label = html_entity_decode($ratemap[$key]->get_label());
             $vipps->log(sprintf(__("Cannot use shipping method %2\$s in %1\$s %3\$s: the shipping method isn't serializable.", 'woo-vipps'), $vipps->get_payment_method_name(), $label, Vipps::ExpressCheckoutName()), 'error');
             $vipps->log($ratemap[$key], 'error');
         }
 
-        // Remove any methods from the return that was not serializable
-        if (!empty($errormethods)) {
-            $fixedreturn = [];
+        if ($errormethods) {
             if ($hosted_formatter) {
-                foreach($errormethods as $problem) {
-                    foreach($return['shippingDetails'] as $method) {
-                        $id = preg_replace('!:\d+$!', "", $method['id']);
-                        if ($id != $problem) $fixedreturn[]  = $method;
-                    }
-                }
-                $return['shippingDetails'] = $fixedreturn;
+                $return['shippingDetails'] = self::remove_failed_rates($return['shippingDetails'], $errormethods, true);
             } else {
-                foreach($errormethods as $problem) {
-                    foreach($return as $method) {
-                        $option = $method['options'][0];
-                        $id = preg_replace('!:\d+$!', "", $option['id']);
-                        if ($id != $problem) $fixedreturn[]  = $method;
-                    }
-                }
-                $return = $fixedreturn;
+                $return = self::remove_failed_rates($return, $errormethods, false);
             }
         }
 
@@ -472,7 +457,7 @@ final class VippsExpressShipping {
             $option['id'] = $id;
             $option['amount'] = [ 'value' => round(100*$m['shippingCost']), 'currency' => $currency ];
             if ($delivery_time) $option['estimatedDelivery'] = $delivery_time;
-            if ($description) $entry['meta'] = $description;
+            if ($description) $option['meta'] = $description;
             $options[] = $option;
 
             if (isset($meta['brand'])) {
@@ -848,5 +833,29 @@ final class VippsExpressShipping {
         $shipping_rate = new WC_Shipping_Rate($rate,$label,$costExTax,array(array('total'=>$tax)), $method, $product);
         $shipping_rate = apply_filters('woo_vipps_express_checkout_shipping_rate',$shipping_rate,$costExTax,$tax,$method,$product);
         return $shipping_rate;
+    }
+
+    // Hosted offers are flat. An Express group can mix several rates, each with pickup suffixes. CDX 2026-12-14
+    private static function remove_failed_rates($methods, $failed_ids, $hosted) {
+        $failed = array_fill_keys($failed_ids, true);
+        $available = static function ($option) use ($failed) {
+            $id = preg_replace('!:\d+$!', '', $option['id']);
+            return !isset($failed[$id]);
+        };
+
+        $remaining = [];
+        $has_default = false;
+        foreach ($methods as $method) {
+            if ($hosted) {
+                if (!$available($method)) continue;
+            } else {
+                $method['options'] = array_values(array_filter($method['options'], $available));
+                if (!$method['options']) continue;
+            }
+            if (!empty($method['isDefault'])) $has_default = true;
+            $remaining[] = $method;
+        }
+        if ($remaining && !$has_default) $remaining[0]['isDefault'] = true;
+        return $remaining;
     }
 }

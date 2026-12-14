@@ -27,7 +27,5 @@ Cover a guest and a signed-in shopper, shippable and non-shippable products, app
 
 ## Shipping questions for later
 
-- Review the response filtering in `VippsExpressShipping::format_and_store_rates()`. With multiple serialization failures it appends survivors from the original list for each failed key, which can duplicate offers or reintroduce rejected ones. Express checks only the first option of each group. The error log also uses the last label from the calculation loop. Cover both response formats before changing this.
-- Check whether Express should display Woo rate descriptions. `express_format_shipping_methods()` writes the description to `$entry['meta']` but appends `$option`. Check pickup descriptions and merchant filters before changing the response.
 - Review usage of `woo_vipps_shipping_methods` and `woo_vipps_express_checkout_shipping_rate` before considering deprecation. Preserve both during extraction.
 - Keep the existing class allowlist. If a merchant encounters an unsupported carrier class, investigate with the shipping plugin author. Avoid inferring trusted classes from editable order data.

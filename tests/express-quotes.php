@@ -10,6 +10,7 @@ require ABSPATH . 'payment/Vipps.class.php';
 function expect($actual, $expected, $label) {
     if ($actual !== $expected) throw new RuntimeException($label . ' got ' . var_export($actual, true));
 }
+function __($text, $domain) { return $text; }
 function WC() { return $GLOBALS['wc']; }
 function wc_get_order($id) { return $GLOBALS['order']; }
 function wc_format_decimal($value, $precision) { return round($value, 2); }
@@ -25,7 +26,7 @@ function apply_filters($name, $value, ...$args) {
         $replacement->meta['carrier'] = 'saved';
         $value[0] = $replacement;
     }
-    if ($name === 'woo_vipps_express_should_group_shipping_methods') return true;
+    if ($name === 'woo_vipps_express_should_group_shipping_methods' && !isset($GLOBALS['filters'][$name])) return true;
     if (isset($GLOBALS['filters'][$name])) return $GLOBALS['filters'][$name]($value, ...$args);
     return $value;
 }
@@ -34,7 +35,12 @@ class QuoteVipps extends Vipps {
     public function gateway() { return $this; }
     public function get_option($key) { return $key === 'newshippingcallback' ? 'old' : 'yes'; }
     public function get_orderprefix() { return 'shop'; }
-    public function log($what, $type='info') { throw new RuntimeException($what); }
+    public $errors = [];
+    public function get_payment_method_name() { return 'Vipps'; }
+    public function log($what, $type='info') {
+        if ($type !== 'error') throw new RuntimeException($what);
+        $this->errors[] = $what;
+    }
 }
 class WC_Countries {
     public function get_base_country() { return 'NO'; }
@@ -57,10 +63,11 @@ class WC_Shipping_Rate {
     public function __construct(public $method_id, public $id, public $cost) {}
     public function get_id() { return $this->id; }
     public function get_method_id() { return $this->method_id; }
-    public function get_label() { return 'A &amp; B'; }
+    public function get_label() { return $this->meta['label'] ?? 'A &amp; B'; }
     public function get_cost() { return $this->cost; }
     public function get_shipping_tax() { return $this->cost / 4; }
-    public function get_description() { return ''; }
+    public function get_description() { return 'Door delivery'; }
+    public function add_meta_data($key, $value) { $this->meta[$key] = $value; }
     public function get_delivery_time() { return 'Tomorrow'; }
     public function get_meta_data() { return $this->meta; }
 }
@@ -131,6 +138,47 @@ expect(array_keys($hosted), ['shippingDetails'], 'hosted response');
 expect($hosted['shippingDetails'][1]['amount'], ['value' => 2000.0, 'currency' => 'DKK'], 'hosted currency');
 expect(in_array('woo_vipps_checkout_json_shipping_methods', $events), true, 'hosted filter');
 expect(in_array('woo_vipps_express_json_shipping_methods', $events), false, 'Express filter skipped');
+
+expect($vipps->errors, [], 'no errors on normal quotes');
+expect($option['meta'] ?? null, 'Door delivery', 'Woo description');
+
+// Two failed rates, one of them the default. Group one failed rate with a valid pickup rate. CDX 2026-12-14
+add_filter('woo_vipps_sort_shipping_methods', function ($rates) {
+    $rates['other:3'] = new WC_Shipping_Rate('other', 'other:3', 18);
+    $rates['other:4'] = new WC_Shipping_Rate('other', 'other:4', 20);
+    foreach ($rates as $id => $rate) {
+        $rate->meta['label'] = $id;
+        if (in_array($id, $GLOBALS['broken'], true)) $rate->meta['bad'] = function () {};
+    }
+    return $rates;
+});
+add_filter('woo_vipps_express_should_group_shipping_methods', function ($default, $first, $method, $candidate) {
+    return $first->id === 'local_pickup:1' && $candidate->id === 'other:3';
+});
+add_filter('woo_vipps_modify_express_checkout_rate', [$vipps, 'express_add_pickup_location_options']);
+add_filter('woo_vipps_shipping_method_pickup_points', function ($points, $rate) {
+    if ($rate->id !== 'other:3') return [];
+    $address = ['address' => 'Gate 1', 'postalCode' => '1430', 'city' => 'Ås', 'country' => 'NO'];
+    return [['name' => 'East', 'id' => 'east'] + $address, ['name' => 'West', 'id' => 'west'] + $address];
+});
+$broken = ['local_pickup:1', 'flat_rate:2'];
+$groups = $vipps->vipps_shipping_details_callback_handler($order, $address, 'shop42', false);
+expect(array_column($groups, 'isDefault'), [true, false], 'first surviving group becomes default');
+expect(array_column($groups[0]['options'], 'name'), ['East', 'West'], 'both pickup options survive');
+expect($groups[0]['options'][1]['meta'], 'West, Gate 1, 1430, Ås, NO', 'pickup overrides description');
+expect(count($vipps->errors), 4, 'message and rate per failure');
+foreach ($broken as $i => $id) expect(str_contains($vipps->errors[2*$i], $id), true, 'failed label');
+$hosted = $vipps->vipps_shipping_details_callback_handler($order, $address, 'shop42', true);
+expect(array_column($hosted['shippingDetails'], 'title'), ['other:3', 'other:4'], 'hosted survivors once each');
+expect(array_column($hosted['shippingDetails'], 'isDefault'), [true, false], 'hosted replacement default');
+
+$broken = ['other:3'];
+$groups = $vipps->vipps_shipping_details_callback_handler($order, $address, 'shop42', false);
+expect(array_column($groups[0]['options'], 'name'), ['local_pickup:1'], 'remove failed suffixed options');
+expect(array_column($groups, 'isDefault'), [false, true, false], 'keep surviving default');
+$broken = ['local_pickup:1', 'flat_rate:2', 'other:3', 'other:4'];
+expect($vipps->vipps_shipping_details_callback_handler($order, $address, 'shop42', false), [], 'no surviving groups');
+expect($vipps->vipps_shipping_details_callback_handler($order, $address, 'shop42', true), ['shippingDetails' => []], 'no hosted offers');
 
 $legacy = true;
 $legacyQuote = $vipps->vipps_shipping_details_callback_handler($order, $address, 'shop42', false);

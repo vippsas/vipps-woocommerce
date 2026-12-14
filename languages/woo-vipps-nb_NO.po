@@ -263,7 +263,7 @@ msgstr "%1$s: %2$s"
 msgid "%1$s: cart changed while session %2$d in progress - now cancelled"
 msgstr "%1$s: handlekurven endret seg mens %2$d pågikk - nå avbrutt"
 
-#: payment/express/VippsExpressShipping.class.php:815
+#: payment/express/VippsExpressShipping.class.php:800
 #, php-format
 msgid "%1$s: Could not deserialize the chosen shipping method %2$s for order %3$d"
 msgstr "%1$s : Kunne ikke de-serialisere den valgte fraktmetoden %2$s for ordre %3$d"
@@ -1926,7 +1926,7 @@ msgstr "Feil under import av usynkronisert QR-kode med id %1$s: %2$s"
 msgid "Error polling status - error message %1$s"
 msgstr "Feil under henting av status - feilmeldingen er %1$s"
 
-#: payment/express/VippsExpressShipping.class.php:424
+#: payment/express/VippsExpressShipping.class.php:409
 #, php-format
 msgid "Error regenerating cart from order %1$d:  %2$s"
 msgstr "Feil ved gjenoppretting av handlekurven fra ordre nr %1$d:  %2$s"
@@ -2589,7 +2589,7 @@ msgstr "Ingen addresseinfo for ordre %2$d, men det kan fortsatt være en aktiv %
 msgid "No badge"
 msgstr "Ikke noe merke"
 
-#: payment/express/VippsExpressShipping.class.php:380
+#: payment/express/VippsExpressShipping.class.php:365
 #, php-format
 msgid "No cart, so will try to calculate shipping based on order contents for order %1$d"
 msgstr "Ingen handlekurv, så vil prøve å beregne frakt basert på ordrens innhold for ordre nr %1$d"
@@ -2621,7 +2621,7 @@ msgid "No shipping details from %1$s for express checkout for order id:"
 msgstr "Ingen fraktinformasjon fra %1$s for hurtigkasse-kjøp med ordre-id:"
 
 #: payment/express/VippsExpressShipping.class.php:143
-#: payment/express/VippsExpressShipping.class.php:684
+#: payment/express/VippsExpressShipping.class.php:669
 msgid "No shipping required"
 msgstr "Ingen frakt nødvendig"
 
@@ -3409,7 +3409,7 @@ msgstr "Send kvittering til appen"
 msgid "Sends a receipt to the customer's %1$s app, specifying the order items, shipping etc."
 msgstr "Sender en kvittering til kundens %1$s-app med ordrelinjer, frakt og annen informasjon."
 
-#: payment/express/VippsExpressShipping.class.php:816
+#: payment/express/VippsExpressShipping.class.php:801
 #, php-format
 msgid "Serialized data was %1$s"
 msgstr "Serialisert data var %1$s"

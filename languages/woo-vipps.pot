@@ -2152,7 +2152,7 @@ msgid "Wrong %1$s Orderid on shipping details callback"
 msgstr ""
 
 #: payment/express/VippsExpressShipping.class.php:143
-#: payment/express/VippsExpressShipping.class.php:684
+#: payment/express/VippsExpressShipping.class.php:669
 msgid "No shipping required"
 msgstr ""
 
@@ -2168,11 +2168,11 @@ msgstr ""
 msgid "Cannot use shipping method %2$s in %1$s %3$s: the shipping method isn't serializable."
 msgstr ""
 
-#: payment/express/VippsExpressShipping.class.php:380
+#: payment/express/VippsExpressShipping.class.php:365
 msgid "No cart, so will try to calculate shipping based on order contents for order %1$d"
 msgstr ""
 
-#: payment/express/VippsExpressShipping.class.php:424
+#: payment/express/VippsExpressShipping.class.php:409
 msgid "Error regenerating cart from order %1$d:  %2$s"
 msgstr ""
 
@@ -4010,11 +4010,11 @@ msgstr ""
 msgid "Order does not exist at %1$s - cancelling"
 msgstr ""
 
-#: payment/express/VippsExpressShipping.class.php:815
+#: payment/express/VippsExpressShipping.class.php:800
 msgid "%1$s: Could not deserialize the chosen shipping method %2$s for order %3$d"
 msgstr ""
 
-#: payment/express/VippsExpressShipping.class.php:816
+#: payment/express/VippsExpressShipping.class.php:801
 msgid "Serialized data was %1$s"
 msgstr ""
 

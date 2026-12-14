@@ -222,7 +222,7 @@ msgstr "%1$s: %2$s"
 msgid "%1$s: cart changed while session %2$d in progress - now cancelled"
 msgstr "%1$s: ostoskoria muutettiin istunnon %2$d ollessa käynnissä - nyt peruutettu"
 
-#: payment/express/VippsExpressShipping.class.php:815
+#: payment/express/VippsExpressShipping.class.php:800
 #, php-format
 msgid "%1$s: Could not deserialize the chosen shipping method %2$s for order %3$d"
 msgstr "%1$s: Ei pystynyt purkaamaan valittua toimitustapaa %2$s tilaukselle %3$d"
@@ -1380,7 +1380,7 @@ msgstr "Virhe synkronoimattoman QR-koodin tuonnissa tunnuksella %1$s: %2$s"
 msgid "Error polling status - error message %1$s"
 msgstr "Virhe tilan hakemisessa - virheilmoitus %1$s"
 
-#: payment/express/VippsExpressShipping.class.php:424
+#: payment/express/VippsExpressShipping.class.php:409
 #, php-format
 msgid "Error regenerating cart from order %1$d:  %2$s"
 msgstr ""
@@ -1839,7 +1839,7 @@ msgstr "Tilaukselle %2$d ei ole osoitetietoja, mutta sitä varten saattaa olla v
 msgid "No badge"
 msgstr "Ei merkkiä"
 
-#: payment/express/VippsExpressShipping.class.php:380
+#: payment/express/VippsExpressShipping.class.php:365
 #, php-format
 msgid "No cart, so will try to calculate shipping based on order contents for order %1$d"
 msgstr ""
@@ -1871,7 +1871,7 @@ msgid "No shipping details from %1$s for express checkout for order id:"
 msgstr "Ei toimitustietoja %1$s:lta Express Checkout-palvelulle tilaustunnuksella:"
 
 #: payment/express/VippsExpressShipping.class.php:143
-#: payment/express/VippsExpressShipping.class.php:684
+#: payment/express/VippsExpressShipping.class.php:669
 msgid "No shipping required"
 msgstr "Toimitusta ei tarvita"
 
@@ -4282,7 +4282,7 @@ msgstr ""
 msgid "Order failed or rejected at %1$s."
 msgstr ""
 
-#: payment/express/VippsExpressShipping.class.php:816
+#: payment/express/VippsExpressShipping.class.php:801
 msgid "Serialized data was %1$s"
 msgstr ""
 
