@@ -2436,7 +2436,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // And it is possible to not require user details in Checkout at all (or if not using express)
         } else {
             $userDetails = array(
-                    
                     'firstName' => apply_filters('woo_vipps_anon_customer_first_name', __('Anonymous customer', 'woo-vipps'), $order),
                     'lastName' => apply_filters('woo_vipps_anon_customer_last_name', "", $order),
                     'email' => apply_filters('woo_vipps_anon_customer_email', '', $order),
@@ -2445,12 +2444,14 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                     );
         }
 
-        //Normalize the result
+        // An ePayment lookup during Checkout cancellation can return only an email address. CDX 2026-12-15
+        $userDetails['firstName'] = $userDetails['firstName'] ?? '';
+        $userDetails['lastName'] = $userDetails['lastName'] ?? '';
+        $userDetails['email'] = $userDetails['email'] ?? '';
         $phone = $userDetails['phoneNumber'] ?? ($userDetails['mobileNumber'] ?? "");
         $userDetails['phoneNumber'] = $phone;
         $userDetails['mobileNumber'] = $phone;
 
-     
         // No longer used, but try to provide it for backwards compatibility
         $userDetails['userId'] = $userDetails['phoneNumber'];
         // This is possible to get iff we have the 'sub', unfortunately it is not passed directly in several of the apis. IOK 2025-08-12

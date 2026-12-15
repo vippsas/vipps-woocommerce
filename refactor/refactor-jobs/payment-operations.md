@@ -10,6 +10,12 @@
 
 Preserve hook order, amount calculations, idempotency, and the manual-refund rule during the move. This gives the separate fulfilments branch one place to integrate order-line partial capture when it is ready for review.
 
+## Retrieve customer and shipping details only when needed
+
+During hosted Checkout cancellation, the [session cleanup](../../payment/vipps_checkout/VippsCheckout.class.php#L100) can remove the session ID while the Express flag remains. A subsequent [payment lookup](../../payment/gateways/WC_Gateway_Vipps.class.php#L2210) can then normalize an ePayment response containing only an email address and no shipping details. [The regression test](../../tests/express-population.php) covers this input.
+
+Review callers before separating financial lookups from customer and shipping data retrieval. Capture, refund, cancellation and release of remaining funds should request only the financial data they need. Where a provider includes customer data automatically, avoid unnecessary processing and extra lookups. Keep the full response available for populating partial orders, callers that display customer details and existing public methods and filters. Verify financial operations both before and after hosted session cleanup.
+
 ## Verify
 
 Exercise capture by status transition and by admin action, full and partial refunds, unpaid cancellation, and release of the remaining authorization. Check representative orders created before the change and verify the merchant account used after a test/live switch. For both capture and refund, retry after provider success and an interrupted local save. Compare the request ID, provider totals, and locally recorded balances before and after replay. Record current behavior before extraction. Line-level fulfilments remain a separate job.

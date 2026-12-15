@@ -44,6 +44,9 @@ class FinalizationVipps extends Vipps {
     public function __construct() {}
     public function gateway() { return $GLOBALS['gateway']; }
 }
+class WC_Countries {
+    public function get_base_country() { return 'NO'; }
+}
 class WC_Customer {
     public $locations = [];
     public function __construct(public $id) {}
@@ -78,6 +81,17 @@ $settings = ['checkout_phone_transformation' => 'strip_country_code', 'expresscr
 $hooks = 0;
 expect(VippsExpress::is_order_populated(new WC_Order()), false, 'partial order starts unpopulated');
 $order = new WC_Order();
+
+// Cancellation can expose an email-only ePayment response without shipping details. CDX 2026-12-15
+foreach ([['email' => 'buyer@example.test'], ['firstName' => 'A', 'lastName' => 'B']] as $contact) {
+    $details = $gateway->ensure_userDetails(['userDetails' => $contact], $order);
+    $details = $gateway->normalizeShippingDetails($details, $order);
+    foreach (['firstName', 'lastName', 'email'] as $key) {
+        expect($details['userDetails'][$key] ?? null, $contact[$key] ?? '', 'normalized user ' . $key);
+        expect($details['shippingDetails']['address'][$key] ?? null, $contact[$key] ?? '', 'shipping fallback ' . $key);
+    }
+}
+
 $billing = ['email' => 'buyer@example.test', 'firstName' => 'A', 'lastName' => 'B', 'phoneNumber' => '4746123456',
     'streetAddress' => 'Gate 1', 'postalCode' => '1430', 'city' => 'Ås', 'country' => 'NO'];
 $gateway->set_order_shipping_details($order, ['address' => ['streetAddress' => '']], $billing, $billing, ['customConsentProvided' => true], false);
