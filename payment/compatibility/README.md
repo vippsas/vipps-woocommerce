@@ -16,7 +16,7 @@ The [loader](VippsCompatibility.class.php) checks for `KCO`, `KCO_WC_VERSION` at
 | Wrong default method on the next checkout | The adapter sets `vipps_via_klarna` in the Woo session. `woocommerce_checkout_order_processed` and `woo_vipps_before_redirect_to_vipps` restore `kco` and clear the flag. |
 | Another gateway button missing | On `init`, `woo_vipps_remove_klarna_another_payment_button` filters the setting that removes the button from `kco_wc_after_order_review`. |
 
-When reviewing retirement, check the [default gateway decision](../Vipps.class.php#L2768), [payment method correction](../gateways/WC_Gateway_Vipps.class.php#L2074) and [admin notice](../admin/banners/VippsDismissibleAdminBanners.class.php#L117) separately. The correction also handles other gateways. Recurring owns its own integration.
+When reviewing retirement, check the [default gateway decision](../Vipps.class.php#L2787), [payment method correction](../gateways/WC_Gateway_Vipps.class.php#L2074) and [admin notice](../admin/banners/VippsDismissibleAdminBanners.class.php#L117) separately. The correction also handles other gateways. Recurring owns its own integration.
 
 ## Other integrations
 

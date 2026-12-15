@@ -10,7 +10,7 @@
 | Payment status or history | [epayment_get_payment() and epayment_get_payment_log()](VippsApi.class.php#L1248) read payment details and events. Follow the [gateway](../gateways/WC_Gateway_Vipps.class.php#L2119) for order updates and compatibility with older status formats. |
 | Cancel, capture or refund | [ePayment operations](VippsApi.class.php#L1153) use the stored reference and caller-supplied request IDs. Check the [gateway operations job](../../refactor/refactor-jobs/payment-operations.md) before changing amounts or retry behavior. |
 | Hosted session | [initiate_checkout()](VippsApi.class.php#L813) and [modify, expire and read](VippsApi.class.php#L1045) serve [hosted Vipps Checkout](../vipps_checkout/README.md). |
-| Webhook registration | [List, register and delete](VippsApi.class.php#L133) accept an MSN. The [gateway](../gateways/WC_Gateway_Vipps.class.php#L2719) manages local registrations. [Vipps](../Vipps.class.php#L2367) verifies incoming events. |
+| Webhook registration | [List, register and delete](VippsApi.class.php#L133) accept an MSN. The [gateway](../gateways/WC_Gateway_Vipps.class.php#L2719) manages local registrations. [Vipps](../Vipps.class.php#L2386) verifies incoming events. |
 | Receipt or image | [Image upload](VippsApi.class.php#L233), [receipt data](VippsApi.class.php#L297) and [receipt submission](VippsApi.class.php#L436) also affect order metadata. Check the [gateway caller](../gateways/WC_Gateway_Vipps.class.php#L2436). |
 | Merchant QR redirects | [Redirect operations and image download](VippsApi.class.php#L1329) serve the [QR admin module](../admin/qr-codes/README.md). Payment initiation has a separate QR flow. |
 

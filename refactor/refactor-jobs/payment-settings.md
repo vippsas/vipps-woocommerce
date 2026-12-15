@@ -13,7 +13,7 @@ The WooCommerce gateways provide option access, form fields, and save hooks. The
 
 ## Follow-up for the Express master toggle
 
-Move responsibility for synchronizing the master toggle fully into the settings UI, as LP suggested in [the PHP correction](../../payment/Vipps.class.php#L537). The [Express tab](../../payment/src/admin/settings/src/components/settings-menu/express-options-tab.tsx#L13) already sets all four placements when the master changes and enables the master whenever any placement is enabled. Verify the setup wizard and saved settings, including existing `off` values, before removing the correction from `Vipps::init()` so ordinary storefront requests no longer write this setting.
+Move responsibility for synchronizing the master toggle fully into the settings UI, as LP suggested in [the PHP correction](../../payment/Vipps.class.php#L540). The [Express tab](../../payment/src/admin/settings/src/components/settings-menu/express-options-tab.tsx#L13) already sets all four placements when the master changes and enables the master whenever any placement is enabled. Verify the setup wizard and saved settings, including existing `off` values, before removing the correction from `Vipps::init()` so ordinary storefront requests no longer write this setting.
 
 ## Verify
 

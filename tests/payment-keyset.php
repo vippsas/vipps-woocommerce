@@ -6,6 +6,7 @@ define('ABSPATH', dirname(__DIR__) . '/');
 define('DAY_IN_SECONDS', 86400);
 define('VIPPS_TEST_MODE', false);
 class WC_Payment_Gateway {}
+require ABSPATH . 'payment/Vipps.class.php';
 require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
 
 function expect($actual, $expected, $label) {
@@ -92,12 +93,15 @@ class HostedResume extends VippsCheckout {
     public function get_vipps_checkout_status($order) { return ['sessionState'=>'SessionCreated']; }
     public function resume() { return $this->vipps_checkout_current_pending_session(); }
 }
-$pending = new class {
+class WC_Order {
+    public $method = 'vipps';
+    public function get_payment_method() { return $this->method; }
     public $meta = ['_vipps_msn'=>'101', '_vipps_checkout_session'=>['token'=>'live-session']];
     public function get_id() { return 42; }
     public function get_status() { return 'pending'; }
     public function get_meta($key) { return $this->meta[$key] ?? ''; }
-};
+}
+$pending = new WC_Order();
 $gateway->api = new VippsApi($gateway);
 $hosted = new HostedResume();
 $result = $hosted->resume();
@@ -106,3 +110,33 @@ expect($result['session'], false, 'withhold live iframe token');
 $gateway->settings['testmode'] = 'no';
 expect($hosted->resume()['session']['token'], 'live-session', 'same-environment hosted resume');
 echo "Hosted Checkout resume checks passed.\n";
+
+// The label follows the payment even after a mode switch. CDX 2026-12-15
+function esc_html__($text, $domain) { return htmlspecialchars($text); }
+class AdminOrderVipps extends Vipps {
+    public function __construct() {}
+    public function gateway() { return $GLOBALS['gateway']; }
+}
+$admin = new AdminOrderVipps();
+$pending->meta['_vipps_msn'] = '202';
+ob_start();
+$admin->admin_test_order_badge($pending);
+$badge = ob_get_clean();
+expect(trim(strip_tags($badge)), 'Vipps test order', 'test order in live mode');
+foreach ([$pending, 42] as $row) {
+    ob_start();
+    $admin->admin_test_order_column('order_number', $row);
+    expect(ob_get_clean(), $badge, 'order list matches details');
+}
+ob_start();
+$admin->admin_test_order_column('order_total', $pending);
+$pending->method = 'cod';
+$admin->admin_test_order_badge($pending);
+$pending->method = 'vipps';
+$gateway->settings['testmode'] = 'yes';
+foreach (['101', '999', ''] as $msn) {
+    $pending->meta['_vipps_msn'] = $msn;
+    $admin->admin_test_order_badge($pending);
+}
+expect(ob_get_clean(), '', 'no duplicate, unrelated, live or inferred test badges');
+echo "Test payment admin labels passed.\n";

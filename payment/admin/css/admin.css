@@ -238,3 +238,17 @@ li#toplevel_page_vipps_admin_menu .wp-menu-image.dashicons-before img {
 .vipps-login-plugin-container .button:hover {
     background: var(--vipps-color-primary-hover);
 }
+
+.vipps-test-order {
+    display: inline-block;
+    margin: 2px 0;
+    padding: 2px 7px;
+    border: 1px solid #dba617;
+    border-radius: 3px;
+    background: #fcf0c3;
+    color: #614200;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    vertical-align: middle;
+}

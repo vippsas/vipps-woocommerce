@@ -13,11 +13,13 @@ A change to a wallet method can affect card through inheritance. Start with the 
 
 Webhook maintenance covers both merchants. A failed lookup leaves that merchant's subscriptions alone. Duplicate cleanup applies only to the MSN that returned the webhook ID. The local signing secrets in `_woo_vipps_webhooks` are separate from the credential cache in `_vipps_keyset`. Run [the keyset checks](../../tests/payment-keyset.php) to exercise both environments with a simulated API.
 
+The [admin order badge](../Vipps.class.php#L1130) identifies Vipps test payments beside the order number in both order lists and in the individual order details. It reads the recorded MSN from the order and checks its keyset entry. The current store mode is irrelevant. An older order without an MSN or an order whose merchant is no longer configured has no badge.
+
 ## Loading and registration
 
-[Vipps::gateway()](../Vipps.class.php#L266) checks that WooCommerce is loaded and returns the wallet singleton. [WooCommerce registration](../Vipps.class.php#L2618) passes the wallet instance when available, falling back to its class name. It passes the card class name. Both classes expose `instance()`, but WooCommerce can construct a card object itself.
+[Vipps::gateway()](../Vipps.class.php#L266) checks that WooCommerce is loaded and returns the wallet singleton. [WooCommerce registration](../Vipps.class.php#L2637) passes the wallet instance when available, falling back to its class name. It passes the card class name. Both classes expose `instance()`, but WooCommerce can construct a card object itself.
 
-[Checkout Block registration](../Vipps.class.php#L2190) loads card first. The card file requires its wallet parent. [Single-product Express](../express/VippsExpress.class.php#L848) loads the wallet directly. Keep both load orders working.
+[Checkout Block registration](../Vipps.class.php#L2209) loads card first. The card file requires its wallet parent. [Single-product Express](../express/VippsExpress.class.php#L848) loads the wallet directly. Keep both load orders working.
 
 The [wallet constructor](WC_Gateway_Vipps.class.php#L190) sets up settings migration, refund checks and order-status hooks. The [card constructor](WC_Gateway_VippsCard.class.php#L57) initializes its own settings and save hook without calling the wallet constructor. Both create a [VippsApi](../api/README.md) client using the current gateway object.
 
