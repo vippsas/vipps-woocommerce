@@ -1136,4 +1136,31 @@ final class VippsExpressShipping {
         if (is_a(WC()->session, 'WC_Session_Handler')) WC()->session->save_data();
         exit();
     }
+
+    // If local pickup has been added to express/checkout by filters, add this to emails/confirmation pages. IOK 2025-08-15
+    public static function display_pickup_location($shipping, $order, $tax_display) {
+        if (!is_a($order, 'WC_Order')) return $shipping;
+        if (! Vipps::is_vipps_order($order)) return $shipping;
+        $shipping_method = current( $order->get_shipping_methods() );
+
+        if (empty($shipping_method))  return $shipping;
+
+        // Handled by Woo Central IOK 2025-08-15
+        if ('pickup_location' == $shipping_method->get_method_id()) {
+            return $shipping;
+        }
+
+        $details         = trim($shipping_method->get_meta( 'pickup_details' ));
+        $location        = trim($shipping_method->get_meta( 'pickup_location' ));
+        $address         = trim($shipping_method->get_meta( 'pickup_address' ));
+
+        if (!empty($location) || !empty($address)) {
+           $shipping .= "<br><strong>" .  __( 'Pickup location', 'woocommerce' ) . ":</strong>";
+        }
+        if (!empty($location))  $shipping .= esc_html($location);
+        if (!empty($address)) $shipping .= "<br>" . esc_html($address);
+        if (!empty($details)) $shipping .= "<br><small>" . esc_html($details) . "</small>";
+
+        return $shipping;
+    }
 }

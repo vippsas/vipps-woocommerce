@@ -1429,4 +1429,12 @@ final class VippsExpress {
             }
         }
     }
+
+    // Suppress cancellation mail only until Express or hosted Checkout has populated the order.
+    // A billing email alone does not establish that population succeeded. CDX 2026-12-15
+    public static function cancelled_order_email_enabled($enabled, $order) {
+        if (!$order instanceof WC_Order || !Vipps::is_vipps_order($order)) return $enabled;
+        if (!$order->get_meta('_vipps_express_checkout')) return $enabled;
+        return self::is_order_populated($order) ? $enabled : false;
+    }
 }

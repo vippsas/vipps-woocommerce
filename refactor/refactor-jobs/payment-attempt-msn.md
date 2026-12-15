@@ -8,7 +8,7 @@ The gateway selects a merchant serial number (MSN) when it creates an ePayment. 
 
 Treat this as a payment correctness fix with its own release and verification. Record the MSN actually used for each new payment attempt alongside its provider reference. Use that association for reuse checks, status, capture, cancellation, refund, and event-log reads. Account for delayed callbacks and queued work that refer to an earlier attempt on the same WooCommerce order. The verified webhook already supplies an MSN on one lookup path.
 
-Resolve the credentials and API environment for the recorded MSN. The current keyset includes the test merchant only when test mode is enabled. Define how to report unavailable credentials and how to handle older payments whose merchant cannot be established. A current setting alone is insufficient evidence for backfilling an older order. The broader merchant settings design has its own [follow-up](api.md#merchant-configuration-follow-up). [Keyset construction](../../payment/gateways/WC_Gateway_Vipps.class.php#L462)
+Resolve the credentials and API environment for the recorded MSN. The current keyset includes the test merchant only when test mode is enabled. Define how to report unavailable credentials and how to handle older payments whose merchant cannot be established. A current setting alone is insufficient evidence for backfilling an older order. The broader merchant settings design has its own [follow-up](api.md#merchant-configuration-follow-up). [Keyset construction](../../payment/gateways/WC_Gateway_Vipps.class.php#L448)
 
 ## Verify
 

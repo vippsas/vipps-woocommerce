@@ -45,7 +45,8 @@ class RulesVipps extends Vipps {
     public function useHPOS() { return true; }
     public function log($what, $type='info') {}
 }
-class RulesOrder {
+class WC_Order {}
+class RulesOrder extends WC_Order {
     public $email = '', $deleted = false, $meta = ['_vipps_express_checkout'=>1], $stored = [];
     public function get_payment_method() { return 'vipps'; }
     public function get_status() { return 'processing'; }
@@ -90,9 +91,23 @@ $result = $vipps->express_order_needs_confirmation([], null, $hash);
 expect($result['msg'], 'possible_duplicate,terms,extra', 'confirmation order');
 expect($result['ok'], 2, 'confirmation response');
 
+$cancelled = new RulesOrder();
+$cancelled->email = 'buyer@example.test';
+foreach (['Express', 'hosted Checkout'] as $flow) {
+    if ($flow === 'hosted Checkout') $cancelled->meta['_vipps_checkout_session'] = 'session';
+    unset($cancelled->meta['_vipps_shipping_set']);
+    expect(VippsExpress::cancelled_order_email_enabled(true, $cancelled), false, "$flow partial with email");
+    $cancelled->meta['_vipps_shipping_set'] = true;
+    expect(VippsExpress::cancelled_order_email_enabled(true, $cancelled), true, "$flow populated");
+    expect(VippsExpress::cancelled_order_email_enabled(false, $cancelled), false, "$flow disabled by Woo");
+}
+expect(VippsExpress::cancelled_order_email_enabled(true, null), true, 'no order');
+expect(VippsExpress::cancelled_order_email_enabled(true, $orders[1]), false, 'anonymous partial order');
+
 expect($gateway->maybe_delete_order(1), false, 'cleanup disabled');
 $gateway->options['deletefailedexpressorders'] = 'yes';
 unset($orders[3]->meta['_vipps_express_checkout']);
+expect(VippsExpress::cancelled_order_email_enabled(true, $orders[3]), true, 'ordinary cancellation');
 expect($gateway->maybe_delete_order(3), false, 'ordinary order');
 expect($gateway->maybe_delete_order(1), true, 'mark abandoned order');
 expect($gateway->maybe_delete_order(2), true, 'mark before customer data arrives');
@@ -101,4 +116,4 @@ $vipps->delete_old_cancelled_orders();
 expect($orders[1]->deleted, true, 'delete marked anonymous order');
 expect($orders[2]->deleted, false, 'protect order with email');
 expect(isset($orders[2]->stored['_vipps_delendum']), false, 'persist removal of obsolete marker');
-echo "Express eligibility, confirmation and abandoned-order cleanup passed.\n";
+echo "Express eligibility, confirmation, cancellation emails and abandoned-order cleanup passed.\n";

@@ -2,7 +2,7 @@
 
 ## Before
 
-`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds before capture. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../../payment/gateways/WC_Gateway_Vipps.class.php#L916) · [Capture](../../payment/gateways/WC_Gateway_Vipps.class.php#L1830) · [ePayment calls](../../payment/api/VippsApi.class.php#L1116)
+`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds before capture. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../../payment/gateways/WC_Gateway_Vipps.class.php#L902) · [Capture](../../payment/gateways/WC_Gateway_Vipps.class.php#L1816) · [ePayment calls](../../payment/api/VippsApi.class.php#L1116)
 
 ## After
 
@@ -12,7 +12,7 @@ Preserve hook order, amount calculations, idempotency, and the manual-refund rul
 
 ## Retrieve customer and shipping details only when needed
 
-During hosted Checkout cancellation, the [session cleanup](../../payment/vipps_checkout/VippsCheckout.class.php#L100) can remove the session ID while the Express flag remains. A subsequent [payment lookup](../../payment/gateways/WC_Gateway_Vipps.class.php#L2135) can then normalize an ePayment response containing only an email address and no shipping details. [The regression test](../../tests/express-population.php) covers this input.
+During hosted Checkout cancellation, the [session cleanup](../../payment/vipps_checkout/VippsCheckout.class.php#L100) can remove the session ID while the Express flag remains. A subsequent [payment lookup](../../payment/gateways/WC_Gateway_Vipps.class.php#L2121) can then normalize an ePayment response containing only an email address and no shipping details. [The regression test](../../tests/express-population.php) covers this input.
 
 Review callers before separating financial lookups from customer and shipping data retrieval. Capture, refund, cancellation and release of remaining funds should request only the financial data they need. Where a provider includes customer data automatically, avoid unnecessary processing and extra lookups. Keep the full response available for populating partial orders, callers that display customer details and existing public methods and filters. Verify financial operations both before and after hosted session cleanup.
 

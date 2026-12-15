@@ -428,4 +428,73 @@ final class VippsExpressFrontend {
 
         return $content;
     }
+
+    public function register_product_grid_hook() {
+        // Ended buy-now product block support for allproducts block. LP 29.11.2024
+
+        /* This is for the other product blocks - here we only have a single HTML filter unfortunately */
+        add_filter('woocommerce_blocks_product_grid_item_html', [$this, 'product_grid_item_html'], 10, 3);
+    }
+
+    public function product_grid_item_html($html, $data, $product) {
+        if (!$this->loop_single_product_is_express_checkout_purchasable($product)) return $html;
+        $stripped = preg_replace("!</li>$!", "", $html);
+        $pid = $product->get_id();
+        $button = '<div class="wp-block-button wc-block-components-product-button wc-block-button-vipps">';
+        $button .= $this->get_buy_now_button($pid,false, null, false, '', 'catalog');
+        $button .= '</div>';
+        return $stripped . $button . "</li>";
+    }
+
+    public function redirect_legacy_buy_product() {
+        // Handle legacy vipps-buy-now urls that auto-start express checkout for  certain product - in QR codes etc IOK 2026-09-11
+        // We redirect these to the new location.
+        $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        if (( ($_GET['VippsSpecialPage'] ?? '') == 'vipps-buy-product') || ($path && preg_match("!/vipps-buy-product/?$!", $path)) ) {
+            $url = $this->vipps::get_special_page_url();
+            $_GET['action'] = 'buy_product';
+            $q = build_query($_GET);
+            wp_redirect($url . "?" . $q, 302);
+            exit();
+        }
+    }
+
+    // Rest route: returns wc products, but only those purchasable by VMP express checkout. LP 2026-01-22
+    // Called by the buy-now express block. LP 2026-01-22
+    public function rest_express_checkout_products($request) {
+        // Redirect product fetch to WC rest api. LP 2026-01-23
+        $wc_request = new WP_REST_Request('GET', '/wc/store/v1/products');
+        $wc_request->set_query_params($request->get_query_params());
+        $response = rest_do_request($wc_request);
+        if ($response->is_error()) {
+                return $response;
+        }
+        $products = $response->get_data();
+
+        // Extract variant products out from the parent product, so we can support these. LP 2026-01-22
+        foreach($products as &$product) {
+            if (!(isset($product['variations']) && is_array($product['variations']) && $product['variations'])) continue;
+
+            foreach($product['variations'] as $variation) {
+                $v = wc_get_product($variation->id);
+                if (!is_a($v, 'WC_Product')) continue;
+                $products[] = [
+                'is_variation' => true,
+                'parent' => $product['id'],
+                'id' => $v->get_id(),
+                'sku' => $v->get_sku(),
+                'type' => $v->get_type(),
+                'slug' => $v->get_slug(),
+                'name' => $v->get_name()
+                ];
+            }
+        }
+
+        // Filter only Express-purchaseable products, variant parents should also be removed here. LP 2026-01-22
+        $filtered_products = array_filter($products, fn($p) => $this->loop_single_product_is_express_checkout_purchasable(wc_get_product($p['id'])));
+        // Reindex array to fix output. LP 2026-01-22
+        $filtered_products = array_values($filtered_products);
+        $response->set_data($filtered_products);
+        return $response;
+    }
 }

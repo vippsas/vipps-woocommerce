@@ -28,6 +28,10 @@ class FrontendVipps extends Vipps {
     public function gateway() { return $this; }
     public function show_express_checkout() { return $this->enabled; }
     public function cart_supports_express_checkout() { return $this->enabled; }
+    public function express_checkout_available() { return $this->enabled; }
+    public function product_supports_express_checkout($product) { return true; }
+    public function get_option($key) { return $key === 'singleproductexpressarchives' ? 'yes' : 'all'; }
+    public function get_html_button_attrs_for_context($context = 'global') { return ['variant'=>$context]; }
     public function express_checkout_url() { return '/special?action=do_express_checkout'; }
     public function get_payment_method_name() { return 'Vipps'; }
     public function get_html_button_for_context($context = 'global') { return "button-$context"; }
@@ -90,4 +94,33 @@ expect($version, filemtime($dir . 'express-checkout.js'), 'SDK version');
 expect($scripts['vipps-express-checkout'], [$dir . 'express-checkout.js', ['jquery','wp-hooks','wp-api-fetch','vipps-checkout-runtime'], $version, true], 'Express script');
 $vipps->pre_special_page_actions('buy_product');
 expect($enqueued['vipps-purchase'], [$dir . 'vipps-purchase.js', ['vipps-express-checkout'], filemtime($dir . 'vipps-purchase.js'), ['in_footer'=>true]], 'landing page script');
+$vipps->woocommerce_loaded();
+$grid = $hooks['woocommerce_blocks_product_grid_item_html'][0];
+class WC_Product {
+    public function is_purchasable() { return true; }
+    public function is_in_stock() { return true; }
+    public function supports($feature) { return $feature === 'ajax_add_to_cart'; }
+    public function get_price() { return 100; }
+    public function get_id() { return 42; }
+}
+function wc_get_product($id) { return $id === 42 ? new WC_Product() : false; }
+$product = wc_get_product(42);
+expect($grid('<li>Item</li>', [], $product), '<li>Item</li>', 'disabled product grid');
+$vipps->enabled = true;
+$html = $grid('<li>Item</li>', [], $product);
+expect(strpos($html, 'button-catalog</a></div></li>') !== false, true, 'grid catalog button');
+
+class WC_Order {
+    public $method = 'carrier';
+    public function get_payment_method() { return 'vipps'; }
+    public function get_shipping_methods() { return [$this]; }
+    public function get_method_id() { return $this->method; }
+    public function get_meta($key) { return $key === 'pickup_location' ? 'A & B' : ''; }
+}
+function esc_html($value) { return htmlspecialchars($value); }
+$display = $hooks['woocommerce_order_shipping_to_display'][0];
+$order = new WC_Order();
+expect($display('Shipping', $order, ''), 'Shipping<br><strong>Pickup location:</strong>A &amp; B', 'carrier pickup');
+$order->method = 'pickup_location';
+expect($display('Shipping', $order, ''), 'Shipping', 'Woo renders its own pickup details');
 echo "Express frontend checks passed\n";
