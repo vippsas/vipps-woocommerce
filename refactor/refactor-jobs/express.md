@@ -1,6 +1,8 @@
 # Extract Express checkout
 
-## Current extraction
+**Completed 15 December 2026.** The tested revision is `4edd0259`, tagged `refactor-express-tested-2026-12-15`. All 11 standalone PHP test suites passed. Iver confirmed that WooCommerce sent the cancellation email for a populated order, suppressed it for a partial order and passed the remaining functional checks.
+
+## Extraction history
 
 [Session management](../../payment/express/README.md) moved first. The public gateway and `Vipps` methods delegate to `VippsExpress`. The special Woo session handler loads only during restoration.
 
@@ -10,7 +12,7 @@
 4. [Initiation](../../payment/express/README.md#starting-express-checkout) now lives in `VippsExpress` for cart and single-product REST requests. [The initiation test](../../tests/express-initiation.php) exercises the public callbacks. Verify a fresh guest session and a variation purchase with a pre-existing cart in WooCommerce.
 5. [Eligibility and confirmation](../../payment/express/README.md#eligibility-and-confirmation), both shipping controllers, return helpers and [abandoned-order cleanup](../../payment/express/README.md#abandoned-partial-orders) now live in Express. The public methods and hook registrations remain in place. Cleanup now persists removal of the deletion marker when a billing email arrives.
 6. Iver confirmed that the warnings were gone and Express worked before the frontend move. [VippsExpressFrontend](../../payment/express/README.md#storefront-buttons-and-landing-pages) now owns the storefront hooks, shortcodes, Buy Now and cart landing pages, and both Express scripts. General button rendering and product administration remain in `Vipps`. The [frontend checks](../../tests/express-frontend.php) cover the public methods and new hook owner. Iver confirmed the buttons and links worked in WooCommerce.
-7. The final review moved product grid buttons, Buy Now product search and legacy product redirects into the frontend, and pickup display into shipping. [Cancellation emails](../../payment/express/README.md#abandoned-partial-orders) now respect WooCommerce settings once Express or hosted Checkout has populated the order. Check these last changes in WooCommerce before tagging.
+7. The final review moved product grid buttons, Buy Now product search and legacy product redirects into the frontend, and pickup display into shipping. [Cancellation emails](../../payment/express/README.md#abandoned-partial-orders) now respect WooCommerce settings once Express or hosted Checkout has populated the order.
 
 ## After
 

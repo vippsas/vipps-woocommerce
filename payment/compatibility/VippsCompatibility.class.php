@@ -56,11 +56,6 @@ class VippsCompatibility {
             VippsMonsterInsights::register_hooks();
         }
 
-        if (class_exists('WC_SC_Purchase_Credit')) {
-            require_once __DIR__ . '/VippsSmartCoupons.class.php';
-            VippsSmartCoupons::register_hooks();
-        }
-
         if (class_exists('MailerLite\Includes\Classes\Settings\MailerLiteSettings')
             && get_option('ml_account_authenticated') && Vipps::instance()->gateway()->get_option('vipps_checkout_enabled') == 'yes') {
             require_once __DIR__ . '/VippsMailerLite.class.php';
@@ -82,10 +77,9 @@ class VippsCompatibility {
     public static function initialize_late() {
         // Support Yith WooCommerce Name your price. We need to load the front-end filters when doing express checkout - otherwise price will be zero.
         // Unfortunately, we can't do this before priority 10 for plugins loaded to support their 'premium' stuff. IOK 2021-09-29
-        if (function_exists('YITH_Name_Your_Price_Frontend') && is_admin() && defined('DOING_AJAX') && DOING_AJAX
-            && isset($_REQUEST['action']) && $_REQUEST['action'] == 'do_express_checkout') {
+        if (function_exists('YITH_Name_Your_Price_Frontend')) {
             require_once __DIR__ . '/VippsYITHNameYourPrice.class.php';
-            VippsYITHNameYourPrice::initialize();
+            add_action('woo_vipps_before_start_cart_express_checkout', [VippsYITHNameYourPrice::class, 'initialize'], 10, 0);
         }
 
         if (class_exists('Tutor\WooCommerce')) {

@@ -31,22 +31,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class VippsSnapPixel {
     public static function register_hooks() {
-        add_action('woocommerce_add_to_cart', [self::class, 'remove_pixel_script'], 1, 2);
+        add_action('woo_vipps_before_start_single_product_express_checkout', [self::class, 'remove_pixel_script'], 10, 0);
     }
 
     // Snap Pixel for WooCommerce adds javascript to ajax functions if the do add-to-cart. We do that for single product express checkout,
     // so better remove that action. IOK 2022-05-13
-    public static function remove_pixel_script($args) {
-        $doing_express_checkout = (did_action('wp_ajax_nopriv_do_single_product_express_checkout') || did_action('wp_ajax_do_single_product_express_checkout'));
-        if (!$doing_express_checkout) return;
+    // Keep script output out of the REST response when Buy Now builds its temporary cart. CDX 2026-12-15
+    public static function remove_pixel_script() {
         global $wp_filter;
-        $carthooks = @$wp_filter['woocommerce_add_to_cart'];
-        if ($carthooks && $carthooks[10]) {
-            foreach($carthooks[10] as $callback) {
-                $f = $callback['function'];
-                if (is_array($f) && $f[1] == 'snap_pixel_code_add_to_cart')  {
-                    remove_action('woocommerce_add_to_cart', array($f[0], $f[1]), 10);
-                }
+        foreach ($wp_filter['woocommerce_add_to_cart'][10] ?? [] as $callback) {
+            $function = $callback['function'];
+            if (is_array($function) && $function[1] === 'snap_pixel_code_add_to_cart') {
+                remove_action('woocommerce_add_to_cart', $function, 10);
             }
         }
     }

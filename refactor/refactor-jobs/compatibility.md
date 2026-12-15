@@ -12,7 +12,9 @@ The native Kustom payment window is the transition point for reviewing removal o
 
 ## Conditional loading
 
-Payment loads `VippsCompatibility.class.php` at startup. The loader checks extensions explicitly at the original `after_setup_theme` priorities, 10 and 20. Each adapter lives in its own file. Kustom retains `init()` and Smart Coupons retains its three global callback names.
+Payment loads `VippsCompatibility.class.php` at startup. The loader checks extensions explicitly at the original `after_setup_theme` priorities, 10 and 20. Each adapter lives in its own file. Kustom retains `init()`.
+
+Express now starts through REST. YITH Name Your Price and Snap Pixel use the cart and single-product startup actions respectively. The Smart Coupons workaround and its three global callbacks were retired because Express no longer needs to override `wp_doing_ajax` during order item creation.
 
 The wallet availability filter registers immediately and checks for WooCommerce Subscriptions when the filter runs. Review [subscription availability](subscription-availability.md) separately after extraction.
 

@@ -32,7 +32,15 @@ function wc_get_product($id) {
 function apply_filters($hook, $value, ...$args) {
     return $hook === 'woo_vipps_express_cookie_allowlist' ? ['exact', 'track_*'] : $value;
 }
-function do_action($hook, ...$args) { $GLOBALS['events'][] = $hook; }
+function add_action($hook, $callback, $priority = 10, $accepted = 1) {
+    $GLOBALS['actions'][$hook][] = [$callback, $accepted];
+}
+function do_action($hook, ...$args) {
+    $GLOBALS['events'][] = $hook;
+    foreach ($GLOBALS['actions'][$hook] ?? [] as [$callback, $accepted]) {
+        $callback(...array_slice($args, 0, $accepted));
+    }
+}
 class WP_REST_Response {
     public $status;
     public function __construct(public $data) {}
@@ -94,7 +102,9 @@ expect($_COOKIE, ['exact'=>'header', 'track_id'=>'123'], 'existing cookie wins')
 $request->args += ['product_id'=>7, 'variation_id'=>8, 'quantity'=>2];
 $request->args['post']['attribute_size'] = 'L';
 expect($vipps->rest_do_single_product_express_checkout($request)->data['ok'], 2, 'product confirmation');
-expect($events, [], 'confirmation precedes order creation');
+$cartHook = 'woo_vipps_before_start_cart_express_checkout';
+$productHook = 'woo_vipps_before_start_single_product_express_checkout';
+expect($events, [$cartHook, $productHook], 'prepare each route before confirmation');
 expect($wc->cart->items, $original, 'confirmation preserves cart');
 
 $request->args['post']['confirmed'] = 1;
@@ -105,13 +115,13 @@ $vipps->fail = false;
 $events = [];
 $sequence = ['create','woo_vipps_ajax_do_express_checkout','shipping','payment'];
 expect($vipps->rest_do_express_checkout($request)['url'], 'payment-url', 'cart redirect');
-expect($events, $sequence, 'cart hook order');
+expect($events, array_merge([$cartHook], $sequence), 'cart hook order');
 expect($wc->cart->items, $original, 'cart purchase uses original cart');
 expect(explode(':', $wc->session->get('woo_vipps_last_express'))[0], $vipps->create_order_hash(), 'cart hash');
 $events = [];
 $response = $vipps->rest_do_single_product_express_checkout($request);
 expect([$response->status, $response->data['url']], [200, 'payment-url'], 'product redirect');
-expect($events, array_merge($sequence, ['woo_vipps_cart_saved']), 'product hook order');
+expect($events, array_merge([$productHook], $sequence, ['woo_vipps_cart_saved']), 'product hook order');
 expect($wc->cart->items, [[7, 2, 8, ['attribute_size'=>'L']]], 'variation in temporary cart');
 expect($order->meta['_vipps_single_product_express'], true, 'product marker');
 expect($wc->session->get('_vipps_carts')[42], base64_encode(serialize($original)), 'original cart snapshot');
@@ -131,7 +141,13 @@ class WC_Session_Handler extends WC_Session {
     }
 }
 class WC_Cart {
-    public function get_cart_from_session() { expect($_COOKIE['guest_session'], 'new', 'cookie before cart load'); }
+    public function get_cart_from_session() {
+        expect($_COOKIE['guest_session'], 'new', 'cookie before cart load');
+        $GLOBALS['events'][] = 'restore cart';
+    }
+    public function get_cart() { return []; }
+    public function check_cart_item_validity() { return true; }
+    public function check_cart_item_stock() { return true; }
 }
 function add_filter($hook, $callback, $priority, $args) {
     expect($hook, 'woocommerce_set_cookie_options', 'temporary cookie hook');
@@ -145,7 +161,33 @@ $wc = new class {
     public $session = null, $cart = null, $customer = true;
     public function frontend_includes() {}
 };
+require_once ABSPATH . 'payment/compatibility/VippsCompatibility.class.php';
+class snap_pixel_functions {
+    public function snap_pixel_code_add_to_cart() {}
+}
+function remove_action($hook, $callback, $priority) {
+    foreach ($GLOBALS['wp_filter'][$hook][$priority] as $key=>$entry) {
+        if ($entry['function'] === $callback) unset($GLOBALS['wp_filter'][$hook][$priority][$key]);
+    }
+}
+$pixel = ['function'=>[new snap_pixel_functions(), 'snap_pixel_code_add_to_cart']];
+$other = ['function'=>[$vipps, 'gateway']];
+$wp_filter['woocommerce_add_to_cart'] = new ArrayObject([10=>[$other, $pixel], 20=>[$pixel]]);
+function YITH_Name_Your_Price_Frontend() { $GLOBALS['events'][] = 'YITH pricing'; }
+$events = [];
+VippsCompatibility::initialize_late();
+expect(isset($actions['woocommerce_add_to_cart']), false, 'no global add-to-cart listener');
+expect($wp_filter['woocommerce_add_to_cart'][10], [$other, $pixel], 'ordinary requests keep tracking');
 unset($request->args['post']['confirmed']);
 expect($vipps->rest_do_single_product_express_checkout($request)->data['ok'], 2, 'fresh session confirmation');
 expect(isset($GLOBALS['cookie_filter']), false, 'cookie filter removed');
+expect($events, [$productHook, 'restore cart'], 'Buy Now skips cart pricing initialization');
+expect($wp_filter['woocommerce_add_to_cart'][10], [$other], 'Buy Now removes only Snap Pixel');
+expect($wp_filter['woocommerce_add_to_cart'][20], [$pixel], 'other priorities untouched');
+$wp_filter['woocommerce_add_to_cart'][10] = [$other, $pixel];
+$events = [];
+$wc->cart = null;
+expect($vipps->rest_do_express_checkout($request)['ok'], 2, 'cart confirmation after restoration');
+expect($events, [$cartHook, 'YITH pricing', 'restore cart'], 'YITH filters before cart restoration');
+expect($wp_filter['woocommerce_add_to_cart'][10], [$other, $pixel], 'cart Express keeps tracking');
 echo "Express cart and single-product initiation passed.\n";

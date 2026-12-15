@@ -673,6 +673,9 @@ final class VippsExpress {
             return new WP_Error('no_data', sprintf(__('No data passed to %s', 'woo-vipps'), Vipps::ExpressCheckoutName()), ['status' => 400]);
         }
 
+        // Pricing extensions may need their frontend filters before Woo restores cart items. CDX 2026-12-15
+        do_action('woo_vipps_before_start_cart_express_checkout', $request);
+
         // Since this is the REST api, we need to load the cart manually here. IOK 2026-08-27
         if ( is_null( WC()->cart ) ) {
             WC()->frontend_includes();
@@ -748,6 +751,9 @@ final class VippsExpress {
         if (!$args) {
             return new WP_Error('no_data', sprintf(__('No data passed to %s', 'woo-vipps'), Vipps::ExpressCheckoutName()), ['status' => 400]);
         }
+
+        do_action('woo_vipps_before_start_single_product_express_checkout', $request);
+
         $result = ['ok' => 0, 'msg'=>'', 'orderid'=>0, 'url'=>''];
 
         // We receive the varid, prodid, sku and quantity directly. One of these. The sku is the dominant one. IOK 2026-08-27
