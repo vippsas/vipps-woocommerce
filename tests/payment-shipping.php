@@ -26,6 +26,9 @@ function clean_post_cache($id) {}
 function wc_get_order($id) { return clone $GLOBALS['saved']; }
 function WC() { return $GLOBALS['wc']; }
 function apply_filters($name, $value, ...$args) {
+    if (in_array($name, ['woo_vipps_unknown_shipping_rate_dummy', 'woo_vipps_express_checkout_final_shipping_rate'])) {
+        $GLOBALS['rate_filters'][] = $name;
+    }
     if ($name === 'woo_vipps_shipping_method_pickup_points') return $GLOBALS['points'];
     return $value;
 }
@@ -35,6 +38,7 @@ function interrupt_at($point) {
 function do_action($name, ...$args) {
     if ($name === 'woo_vipps_checkout_special_shipping_method') $GLOBALS['special']++;
     if ($name === 'woo_vipps_set_order_shipping_details') {
+        $GLOBALS['final_shipping'] = $args[1];
         expect($args[0]->get_meta('_vipps_shipping_set'), '', 'completion not yet signalled');
         expect(wc_get_order(42)->get_meta('_vipps_shipping_set'), '', 'no persisted completion in hook');
         expect($GLOBALS['gateway']->set_order_shipping_details($args[0], [], []), false, 'recursive shipping hook');
@@ -47,7 +51,8 @@ function do_action($name, ...$args) {
 
 class WC_Order {
     public $meta = ['_vipps_express_checkout' => true, '_vipps_needs_shipping' => true];
-    public $total = 100;
+    public $total = 100, $notes = [];
+    public function add_order_note($message) { $this->notes[] = $message; }
     public function get_id() { return 42; }
     public function get_status() { return 'pending'; }
     public function get_meta($key) { return $this->meta[$key] ?? ''; }
@@ -65,20 +70,31 @@ class WC_Order {
         if (!preg_match('/^set_(billing|shipping)_/', $name)) throw new RuntimeException($name);
     }
 }
+class WC_Tax {
+    public static function round($amount) { return round($amount, 2); }
+}
+class VippsCheckout_Shipping_Method {
+    public $dynamic_cost = true;
+}
 class WC_Shipping_Rate {
+    public function __construct($id = '', $label = '', public $cost = 16, public $taxes = [4], public $method = 'pickup', $instance = 0) {}
+    public function get_instance_id() { return 1; }
+    public function set_cost($amount) { $this->cost = $amount; }
+    public function set_taxes($taxes) { $this->taxes = $taxes; }
     private $meta = ['type' => 'pickup'];
     public function get_meta_data() { return $this->meta; }
     public function add_meta_data($key, $value) { $this->meta[$key] = $value; }
-    public function get_method_id() { return 'pickup'; }
+    public function get_method_id() { return $this->method; }
 }
 class WC_Order_Item_Shipping {
     private $meta = [];
     public function add_meta_data($key, $value, $unique) { $this->meta[$key] = $value; }
     public function get_meta($key) { return $this->meta[$key] ?? ''; }
-    public function set_shipping_rate($rate) {}
+    public $rate;
+    public function set_shipping_rate($rate) { $this->rate = $rate; }
     public function set_order_id($id) {}
-    public function get_total() { return 16; }
-    public function get_total_tax() { return 4; }
+    public function get_total() { return $this->rate->cost; }
+    public function get_total_tax() { return array_sum($this->rate->taxes); }
     public function save() {
         $GLOBALS['items'][] = $this;
         interrupt_at('item saved');
@@ -88,7 +104,11 @@ class WC_Order_Item_Shipping {
 class ShippingGateway extends WC_Gateway_Vipps {
     public static $locked = false;
     public function __construct() {}
-    public function log($what, $type = 'info') {}
+    public $warnings = [];
+    public function get_payment_method_name() { return 'Vipps'; }
+    public function log($what, $type = 'info') {
+        if ($type === 'warning') $this->warnings[] = $what;
+    }
     public static function lockOrder($order, $seconds=30, $wait_for_milliseconds=0) {
         if (self::$locked) return false;
         return self::$locked = true;
@@ -104,7 +124,7 @@ class ShippingGateway extends WC_Gateway_Vipps {
 $gateway = new ShippingGateway();
 $vipps = new Vipps();
 $wc = (object) ['customer' => null, 'shipping' => new class {
-    public function get_shipping_method_class_names() { return []; }
+    public function get_shipping_method_class_names() { return ['dynamic' => VippsCheckout_Shipping_Method::class]; }
 }];
 $request = new class {
     public function get_param($name) {
@@ -172,6 +192,7 @@ $gateway::$locked = true;
 $gateway->set_order_shipping_details($order, ['shippingMethodId' => '$pickup:2'], []);
 $gateway::$locked = false;
 expect($saved->get_meta('vipps_checkout_pickupPoint'), $pickup, 'selected pickup point on order');
+expect($final_shipping['pickupPoint'], $pickup, 'selected point reaches final hook');
 expect($items[0]->get_meta('pickup_location'), 'Ås', 'selected location on line');
 expect($items[0]->get_meta('carrier'), "data\xff", 'carrier metadata survives storage');
 expect($items[0]->get_meta('_vipps_pickupPoints'), '', 'other locations removed');
@@ -181,4 +202,32 @@ $saved->meta[$tableKey] = ['$broken' => serialize(new stdClass())];
 $shipping = ['shippingMethodId' => '$broken'];
 expect(VippsExpressShipping::resolve_rate($gateway, $saved, $shipping), null, 'non-rate rejected');
 expect($saved->get_meta($tableKey), ['$broken' => serialize(new stdClass())], 'retain failed lookup for diagnosis');
-echo "Shipping interruption, retry, overlap, address-only and pickup checks passed.\n";
+
+$gateway::$locked = true;
+foreach ([[], ['shippingMethodId' => '$missing']] as $shipping) {
+    $items = $rate_filters = $gateway->warnings = [];
+    $saved = new WC_Order();
+    $order = wc_get_order(42);
+    $gateway->set_order_shipping_details($order, $shipping, [], false, ['paymentDetails' => ['amount' => ['value' => 12350]]]);
+    expect($rate_filters, ['woo_vipps_unknown_shipping_rate_dummy', 'woo_vipps_express_checkout_final_shipping_rate'], 'fallback filter order');
+    expect($items[0]->rate->get_method_id(), 'UNKNOWN', 'missing rate');
+    expect($items[0]->get_total(), 23.5, 'authorized difference');
+    expect($saved->total, 123.5, 'fallback matches authorization');
+    expect(count($saved->notes), 1, 'merchant note');
+    expect($gateway->warnings, $saved->notes, 'same message logged');
+}
+
+$items = [];
+$saved = new WC_Order();
+$saved->meta[$tableKey] = ['$dynamic' => serialize(new WC_Shipping_Rate('dynamic', '', 0, [], 'dynamic'))];
+$saved->meta['_vipps_amount'] = 13750;
+$saved->meta['_vipps_shipping_tax_rates'] = 25;
+$slot = ['id' => 'morning', 'date' => '2026-12-16', 'start' => '08', 'end' => '10'];
+$gateway->set_order_shipping_details(wc_get_order(42), ['shippingMethodId' => '$dynamic', 'timeslot' => $slot], []);
+$gateway::$locked = false;
+expect($items[0]->get_total(), 30.0, 'hosted dynamic net amount');
+expect($items[0]->get_total_tax(), 7.5, 'hosted dynamic tax');
+expect($saved->total, 137.5, 'hosted order total');
+expect($saved->get_meta('vipps_checkout_timeslot'), $slot, 'time slot on order');
+expect($items[0]->get_meta('vipps_delivery_timeslot_id'), 'morning', 'time slot on line');
+echo "Shipping recovery, overlap, address-only, pickup, fallback and dynamic pricing passed.\n";

@@ -61,7 +61,7 @@ msgstr "%1$s-callback med feil merchantSerialNumber - kan være forfalsket"
 msgid "%1$s configuration is not yet complete - you must get your keys from the %1$s portal and enter them on the <a href='%2$s'>settings page</a>"
 msgstr "%1$s-oppsettet er ennå ikke ferdig - du må hente nøklene dine fra %1$s portalen og legge dem inn på<a href='%2$s'>innstillinger-siden</a>"
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3323
+#: payment/express/VippsExpressShipping.class.php:1003
 #, php-format
 msgid "%1$s Could not retrieve any shipping rate for this order, with method %2$s"
 msgstr "%1$s Fant ingen fraktrate for denne ordren, metoden var %2$s"
@@ -1603,7 +1603,7 @@ msgstr "Mørk"
 msgid "Dark (WCAG AAA)"
 msgstr "Mørk (WCAG AAA)"
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3301
+#: payment/express/VippsExpressShipping.class.php:982
 #, php-format
 msgid "Date: %s"
 msgstr "Dato: %s"
@@ -1821,7 +1821,7 @@ msgstr "Slå på/av"
 msgid "Enabling this will route all API requests to the Vipps MobilePay test API."
 msgstr "Å slå på dette vil rute alle API-forespørsler til test-API-et for Vipps MobilePay."
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3303
+#: payment/express/VippsExpressShipping.class.php:984
 #, php-format
 msgid "End: %s"
 msgstr "Slutt: %s"
@@ -3534,7 +3534,7 @@ msgstr "Noe gikk galt"
 msgid "Speed up %s by precalculating shipping options in advance. Should only be used if your shipping options do not depend on the customer's address."
 msgstr "Gjør %s raskere ved å beregne fraktalternativene på forhånd. Dette bør bare brukes hvis fraktalternativene ikke avhenger av kundens adresse."
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3302
+#: payment/express/VippsExpressShipping.class.php:983
 #, php-format
 msgid "Start: %s"
 msgstr "Start: %s"
@@ -4106,7 +4106,7 @@ msgstr "Ukjent betalingsstatus"
 msgid "Unknown product, cannot create order"
 msgstr "Ukjent produkt - kan ikke opprette ordre"
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3314
+#: payment/express/VippsExpressShipping.class.php:994
 #, php-format
 msgid "Unknown shipping: please check the shipping details at %1$s"
 msgstr "Ukjent frakt: Vennligst sjekk fraktdetaljene hos %1$s"
@@ -5305,7 +5305,7 @@ msgstr "Belastning av betaling er garantert frem til: %s"
 msgid "Cannot use shipping method %2$s in %1$s %3$s: the shipping method isn't serializable."
 msgstr "Kan ikke bruke fraktmetode %2$s i %1$s %3$s: Fraktmetoden er ikke serialiserbar"
 
-#: payment/Vipps.class.php:4107
+#: payment/express/VippsExpress.class.php:521
 msgid "Error creating customer in %s: "
 msgstr "Feil ved oppretting av bruker i %s: "
 
@@ -5337,7 +5337,7 @@ msgstr "Siden versjon 1.4 så bruker denne utvidelsen en ny metode for å sende 
 msgid "Unexpected %s response"
 msgstr "Uventet svar fra %s"
 
-#: payment/Vipps.class.php:4109
+#: payment/express/VippsExpress.class.php:523
 msgid "Unknown error customer in %s."
 msgstr "Ukjent feil for kunden i %s."
 

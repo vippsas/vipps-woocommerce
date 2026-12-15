@@ -2201,11 +2201,11 @@ msgstr ""
 msgid "Could not get user email from order before thankyou-page"
 msgstr ""
 
-#: payment/Vipps.class.php:4107
+#: payment/express/VippsExpress.class.php:521
 msgid "Error creating customer in %s: "
 msgstr ""
 
-#: payment/Vipps.class.php:4109
+#: payment/express/VippsExpress.class.php:523
 msgid "Unknown error customer in %s."
 msgstr ""
 
@@ -4018,23 +4018,23 @@ msgstr ""
 msgid "Serialized data was %1$s"
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3301
+#: payment/express/VippsExpressShipping.class.php:982
 msgid "Date: %s"
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3302
+#: payment/express/VippsExpressShipping.class.php:983
 msgid "Start: %s"
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3303
+#: payment/express/VippsExpressShipping.class.php:984
 msgid "End: %s"
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3314
+#: payment/express/VippsExpressShipping.class.php:994
 msgid "Unknown shipping: please check the shipping details at %1$s"
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3323
+#: payment/express/VippsExpressShipping.class.php:1003
 msgid "%1$s Could not retrieve any shipping rate for this order, with method %2$s"
 msgstr ""
 

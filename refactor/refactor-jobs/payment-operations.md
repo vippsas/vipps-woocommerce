@@ -13,3 +13,9 @@ Preserve hook order, amount calculations, idempotency, and the manual-refund rul
 ## Verify
 
 Exercise capture by status transition and by admin action, full and partial refunds, unpaid cancellation, and release of the remaining authorization. Check representative orders created before the change and verify the merchant account used after a test/live switch. For both capture and refund, retry after provider success and an interrupted local save. Compare the request ID, provider totals, and locally recorded balances before and after replay. Record current behavior before extraction. Line-level fulfilments remain a separate job.
+
+## Shipping rounding regression
+
+Iver verified this case on 2026-12-15. With a 1.00 NOK item including VAT and 47.50 NOK shipping before 25% VAT, Vipps reserved 60.38 NOK. WooCommerce captured 60.37 NOK and the plugin cancelled the remaining 0.01 NOK on completion. The shipping quote takes the larger of rounding the combined amount and adding separately rounded cost and VAT.
+
+Repeat under the same Woo tax settings. Check the reservation, captured total and release independently. For partial fulfilments, distinguish a rounding remainder from funds still required for undelivered items. Also test release after items are removed.
