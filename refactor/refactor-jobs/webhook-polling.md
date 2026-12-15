@@ -1,6 +1,6 @@
 # Use ePayment webhooks to trigger polling
 
-Future lifecycle job after [hosted Vipps Checkout retirement](hosted-checkout.md). Coordinate with [Express finalization](express-finalization.md). This is a simplification of the current design.
+Future lifecycle job after [hosted Vipps Checkout retirement](hosted-checkout.md). Coordinate with [Populating partial orders](express-population.md). This is a simplification of the current design.
 
 ## Before
 

@@ -2569,7 +2569,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     }
 
     public function set_order_shipping_details($order,$shipping, $user, $billing=false, $alldata=null, $assigncustomer=true) {
-        return VippsExpress::set_order_shipping_details($this, $order, $shipping, $user, $billing, $alldata, $assigncustomer);
+        return VippsExpress::populate_partial_order($this, $order, $shipping, $user, $billing, $alldata, $assigncustomer);
     }
 
     public function order_set_transaction_metadata($order, $transaction) {
@@ -2612,8 +2612,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         }
 
         $is_express_or_checkout = $order->get_meta('_vipps_express_checkout');
-        $shipping_set = $order->get_meta('_vipps_shipping_set');
-        if (!$is_express_or_checkout || $shipping_set) {
+        $order_populated = VippsExpress::is_order_populated($order);
+        if (!$is_express_or_checkout || $order_populated) {
             return new WP_Error('order_is_finalized', __('Order does not need to set shipping', 'woo-vipps'), ['status' => 409]);
         }
 

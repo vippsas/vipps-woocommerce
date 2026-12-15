@@ -71,7 +71,7 @@ final class VippsPaymentLifecycle {
             }
 
             // Only unfinished Express orders need the shipping session. Hosted Checkout saves it at session start. CDX 2026-12-14
-            if ($order->get_meta('_vipps_express_checkout') && !$order->get_meta('_vipps_shipping_set')) {
+            if ($order->get_meta('_vipps_express_checkout') && !VippsExpress::is_order_populated($order)) {
                 $gateway->save_session_in_order($order);
             }
             $returnurl= $Vipps->payment_return_url();
@@ -241,10 +241,10 @@ final class VippsPaymentLifecycle {
         if (!$order) return false;
         $api = $order->get_meta('_vipps_api');
         $nonexpress_epayment = 'epayment' === $api && !$order->get_meta('_vipps_express_checkout');
-        $shipping_set = $order->get_meta('_vipps_shipping_set');
+        $order_populated = VippsExpress::is_order_populated($order);
 
-        // Express or unfinalized Checkout orders do not have shipping available, so we cant retry these in particular. LP 2026-03-18
-        return $nonexpress_epayment || $shipping_set;
+        // Express and hosted Checkout orders must be populated before retry. LP 2026-03-18
+        return $nonexpress_epayment || $order_populated;
     }
 
     // Read the order only. The legacy check below can also poll and change the order. CDX 2026-12-14
@@ -342,15 +342,15 @@ final class VippsPaymentLifecycle {
             if (($vippsstatus == 'authorized' || $vippsstatus=='complete') && $order->get_meta('_vipps_express_checkout')) {
 
                 do_action('woo_vipps_express_checkout_get_order_status', $paymentdetails);
-                $address_set = $order->get_meta('_vipps_shipping_set');
+                $order_populated = VippsExpress::is_order_populated($order);
 
-                if ($address_set) {
+                if ($order_populated) {
                     // Callback has handled the situation, do nothing
                 } elseif ($paymentdetails['shippingDetails'] ?? "") {
                     // We need to set shipping details here
                     $billing = isset($paymentdetails['billingDetails']) ? $paymentdetails['billingDetails'] : false;
                     $gateway->set_order_shipping_details($order,$paymentdetails['shippingDetails'], $paymentdetails['userDetails'], $billing, $paymentdetails);
-                    if (!$order->get_meta('_vipps_shipping_set')) {
+                    if (!VippsExpress::is_order_populated($order)) {
                         clean_post_cache($orderid);
                         return $oldstatus;
                     }
@@ -644,7 +644,7 @@ final class VippsPaymentLifecycle {
     }
 
     // Called either by periodic job or by action_process_callback with the callback data *or* with payment details fetched with poll.
-    // sets order status if neccessary, and will finalize the order for Express via HTTP call if necessary. IOK 2026-05-06
+    // sets order status if neccessary, and will populate the partial order for Express via HTTP call if necessary. IOK 2026-05-06
     public static function set_order_status_by_payment_details(WC_Gateway_Vipps $gateway, $order, $data, $allow_retry=true) {
         $data = self::normalizePaymentDetails($gateway, $data);
         $details = $data['paymentDetails'];
@@ -681,9 +681,9 @@ final class VippsPaymentLifecycle {
 
         // Handle session and shipping through http, because we dont want to mess with session here in wp cron (action scheduler). LP 2026-03-30
         // NB: This is and must be a *synchronous call*. When done, the order will have shipping, addresses etc. IOK 2026-05-06.
-        $shipping_set = $order->get_meta('_vipps_shipping_set');
+        $order_populated = VippsExpress::is_order_populated($order);
 
-        if ($ready && $is_express_or_checkout && !$shipping_set) {
+        if ($ready && $is_express_or_checkout && !$order_populated) {
             $order->save(); // Keep the transaction meta set above, the order is reloaded after the request
             $token = $order->get_meta('_vipps_authtoken');
             $args = [
@@ -715,8 +715,8 @@ final class VippsPaymentLifecycle {
         // Test is done here instead of checking error on the call above; that may time out with the order still in a valid state. IOK 2026-11-24
         if ($ready && $is_express_or_checkout) {
             // Check to see if we succeded in setting shipping by the rest call above. If not, this failed, and we should re-schedule.
-            $shipping_set = $order->get_meta('_vipps_shipping_set');
-            if (!$shipping_set) {
+            $order_populated = VippsExpress::is_order_populated($order);
+            if (!$order_populated) {
                 return false;
             }
         }
@@ -727,7 +727,7 @@ final class VippsPaymentLifecycle {
         // have the correct vipps-status, but this value should still be empty.
         $order->update_meta_data('_vipps_attempt_finalized', time());
 
-        // This must happen *after* finalization for Express, as above. IOK 2026-05-06
+        // This must happen *after* populating the partial order, as above. IOK 2026-05-06
         // the only status we now care about is AUTHORIZED. Previously we had AUTHORISED and RESERVED and RESERVE as well. And SALE.
         if ($vippsstatus == 'AUTHORIZED') {
             $gateway->payment_complete($order);

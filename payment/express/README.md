@@ -1,6 +1,6 @@
 # Express checkout
 
-[VippsExpress](VippsExpress.class.php) creates partial orders, manages the WooCommerce session used for shipping and finalizes customer and shipping details. Hosted Vipps Checkout uses the same machinery. Express works when the hosted controller is absent.
+[VippsExpress](VippsExpress.class.php) creates partial orders, manages the WooCommerce session used for shipping and populates the order with customer and shipping details. Hosted Vipps Checkout uses the same machinery. Express works when the hosted controller is absent.
 
 ## Creating a partial order
 
@@ -18,10 +18,10 @@ A shipping callback arrives without the shopper's browser cookies. WooCommerce a
 
 | When | Where to look |
 | --- | --- |
-| Start Express | [Payment initiation](../lifecycle/VippsPaymentLifecycle.class.php#L73) checks `_vipps_express_checkout` and skips orders with `_vipps_shipping_set`. [Hosted Checkout](../vipps_checkout/VippsCheckout.class.php#L529) saves its session separately. Both use the gateway's public `save_session_in_order()`. |
-| Save the session | [VippsExpress::save_session_in_order()](VippsExpress.class.php#L9) writes `express_customer_id` to the Woo session, saves it and stores the cookie as JSON in `_vipps_sessiondata` when available. Include virtual purchases because finalization can still need the customer. |
+| Start Express | [Payment initiation](../lifecycle/VippsPaymentLifecycle.class.php#L73) checks `_vipps_express_checkout` and skips populated partial orders. [Hosted Checkout](../vipps_checkout/VippsCheckout.class.php#L529) saves its session separately. Both use the gateway's public `save_session_in_order()`. |
+| Save the session | [VippsExpress::save_session_in_order()](VippsExpress.class.php#L9) writes `express_customer_id` to the Woo session, saves it and stores the cookie as JSON in `_vipps_sessiondata` when available. Include virtual purchases because populating a partial order can still require the customer. |
 | Quote shipping | The [shipping callback](../Vipps.class.php#L2875) restores the order's session before calculating rates. |
-| Finish without a shopper return | The delayed callback worker and periodic failsafe use a synchronous [REST request](../gateways/WC_Gateway_Vipps.class.php#L2593). The endpoint takes the order lock and rechecks whether finalization is needed before restoring the session. The worker reloads the order afterwards. See [shipping recovery](../lifecycle/README.md#how-shipping-survives-an-interrupted-request). |
+| Finish without a shopper return | The delayed callback worker and periodic failsafe use a synchronous [REST request](../gateways/WC_Gateway_Vipps.class.php#L2593). The endpoint takes the order lock and rechecks whether the order is already populated before restoring the session. The worker reloads the order afterwards. See [shipping recovery](../lifecycle/README.md#how-shipping-survives-an-interrupted-request). |
 | Shopper returns | The poll uses the browser's current Woo session. The [limited return token](../lifecycle/README.md#shipping-session-and-browser-return) allows order access across browsers independently of the saved cookie. |
 
 ## Restoring the customer and cart
@@ -30,7 +30,7 @@ A shipping callback arrives without the shopper's browser cookies. WooCommerce a
 
 The handler reads the saved cookie without logging in the shopper or sending a browser cookie. Express reconstructs the customer and sets base addresses pending the supplied address. It rebuilds cart items, including variations, through `woocommerce_get_cart_item_from_session`, restores coupons, fires `woocommerce_cart_loaded_from_session` and recalculates totals. Keep the chosen shipping methods across that recalculation because pickup methods may be unavailable in this request.
 
-Plan for one reliable restoration per request. Keep the separate REST request for finalization. [callback_destroy_session()](VippsExpress.class.php#L38) removes the filter and reinitializes Woo's normal handler. It does not delete the saved cookie.
+Plan for one reliable restoration per request. Keep the separate REST request for populating the partial order. [callback_destroy_session()](VippsExpress.class.php#L38) removes the filter and reinitializes Woo's normal handler. It does not delete the saved cookie.
 
 ## Calculating shipping offers
 
@@ -51,9 +51,11 @@ The [HTTP callback](../Vipps.class.php#L2794) handles the request and session re
 - **Hosted Checkout.** A coupon change can alter free shipping. Hosted Checkout checks `had_free_shipping()` and keeps the old table as an opaque snapshot. If the provider rejects the new offers, it restores that snapshot with `save_rate_table()`.
 - **Completion.** `resolve_rate()` restricts deserialization with `woo_vipps_express_checkout_allowed_shipping_classes` because order metadata can be edited. The defaults are `WC_Shipping_Rate` and `stdClass`. IDs without a leading `$` still use the legacy rate constructor and filter. Successful lookup clears the table on the order in memory. The shipping line stage saves that change with the order.
 
-## Finalizing the order
+## Populating a partial order
 
-The public [gateway method](../gateways/WC_Gateway_Vipps.class.php#L2571) delegates to [VippsExpress::set_order_shipping_details()](VippsExpress.class.php#L213). The caller holds the order lock. The in-request guard rejects recursive calls for the same order and clears even if a hook throws. Orders already marked complete skip this work.
+The public [`WC_Gateway_Vipps::set_order_shipping_details()`](../gateways/WC_Gateway_Vipps.class.php#L2571) delegates to [VippsExpress::populate_partial_order()](VippsExpress.class.php#L213). The caller holds the order lock. The in-request guard rejects recursive calls for the same order and clears even if a hook throws. Populated partial orders skip this work.
+
+Use `VippsExpress::is_order_populated($order)` to check the historical `_vipps_shipping_set` marker. It stays set across payment attempts. Ordinary WooCommerce checkout orders bypass this step and need no marker. The [payment lifecycle](../lifecycle/README.md#what-a-finalized-attempt-means) separately tracks whether WooCommerce handled the current payment attempt.
 
 1. Store custom consent when provided. [apply_addresses()](VippsExpress.class.php#L279) handles hosted billing fallback, calls the gateway's public [address normalizer](VippsExpress.class.php#L344), saves the order and sets the session customer's locations for VAT.
 2. [Apply shipping](#applying-the-shipping-line) before assigning a customer. The selected pickup point travels back in the shipping data for the final hook.
@@ -73,6 +75,6 @@ See [interrupted requests](../lifecycle/README.md#how-shipping-survives-an-inter
 
 ## Checks
 
-Run `php tests/express-finalization.php` for address handling and account assignment, `php tests/express-quotes.php` for Express, static, hosted and legacy offers, `php tests/express-partial-order.php` for both creation paths and their hooks, `php tests/express-session.php` for guest and signed-in recovery, `php tests/payment-initiation.php` for the storage conditions and `php tests/payment-shipping.php` for rate storage, pickup selection, missing rates, dynamic pricing, interruption and retry. In WooCommerce, verify a guest and a signed-in purchase with a coupon and pickup rate. Complete one by returning and one by closing the payment window. Check the chosen rate, VAT, customer and a single shipping line. Repeat with hosted Checkout where available.
+Run `php tests/express-population.php` for address handling and account assignment, `php tests/express-quotes.php` for Express, static, hosted and legacy offers, `php tests/express-partial-order.php` for both creation paths and their hooks, `php tests/express-session.php` for guest and signed-in recovery, `php tests/payment-initiation.php` for the storage conditions and `php tests/payment-shipping.php` for rate storage, pickup selection, missing rates, dynamic pricing, interruption and retry. In WooCommerce, verify a guest and a signed-in purchase with a coupon and pickup rate. Complete one by returning and one by closing the payment window. Check the chosen rate, VAT, customer and a single shipping line. Repeat with hosted Checkout where available.
 
 For the remaining shipping and orchestration work, see the [Express extraction plan](../../refactor/refactor-jobs/express.md).

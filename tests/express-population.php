@@ -76,6 +76,7 @@ $gateway = new FinalizationGateway();
 $vipps = new FinalizationVipps();
 $settings = ['checkout_phone_transformation' => 'strip_country_code', 'expresscreateuser' => 'yes'];
 $hooks = 0;
+expect(VippsExpress::is_order_populated(new WC_Order()), false, 'partial order starts unpopulated');
 $order = new WC_Order();
 $billing = ['email' => 'buyer@example.test', 'firstName' => 'A', 'lastName' => 'B', 'phoneNumber' => '4746123456',
     'streetAddress' => 'Gate 1', 'postalCode' => '1430', 'city' => 'Ås', 'country' => 'NO'];
@@ -87,6 +88,10 @@ expect($order->get_meta('_vipps_custom_consent_provided'), 1, 'consent');
 expect($order->get_user_id(), 0, 'assignment skipped');
 expect($gateway->set_order_shipping_details($order, [], []), true, 'already finalized');
 expect($hooks, 1, 'final hook once');
+expect(VippsExpress::is_order_populated($order), true, 'address-only order populated');
+$retry = clone $order;
+$retry->delete_meta_data('_vipps_express_checkout');
+expect(VippsExpress::is_order_populated($retry), true, 'populated order stays populated on retry');
 
 // Compare line two with the first line after normalizing each API's address keys. CDX 2026-12-15
 foreach (['addressLine1', 'streetAddress', 'street_address'] as $key) {

@@ -513,7 +513,7 @@ class VippsApi {
 
         // Make sure to clean up old metas, since we now support restarting order payment with Vipps retry sesssions,
         // so these may be set and cause conflicts. LP 2026-03-11
-        if ($order->get_meta('_vipps_shipping_set')) {
+        if (VippsExpress::is_order_populated($order)) {
             $order->delete_meta_data('_vipps_checkout_session');
             $order->delete_meta_data('_vipps_express_checkout'); // note: This is also set for Checkout. LP 2026-03-12
             $order->delete_meta_data('_vipps_init_timestamp');

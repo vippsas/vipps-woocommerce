@@ -210,8 +210,8 @@ final class VippsExpress {
         return $orderid;
     }
 
-    public static function set_order_shipping_details($gateway, $order,$shipping, $user, $billing=false, $alldata=null, $assigncustomer=true) {
-        if ($order->get_meta('_vipps_shipping_set')) return true;
+    public static function populate_partial_order($gateway, $order, $shipping, $user, $billing=false, $alldata=null, $assigncustomer=true) {
+        if (self::is_order_populated($order)) return true;
 
         // The old early marker also prevented shipping hooks from re-entering this method. CDX 2026-12-14
         static $in_progress = [];
@@ -219,13 +219,13 @@ final class VippsExpress {
         if (isset($in_progress[$id])) return false;
         $in_progress[$id] = true;
         try {
-            return self::apply_order_shipping_details($gateway, $order, $shipping, $user, $billing, $alldata, $assigncustomer);
+            return self::apply_order_details($gateway, $order, $shipping, $user, $billing, $alldata, $assigncustomer);
         } finally {
             unset($in_progress[$id]);
         }
     }
 
-    private static function apply_order_shipping_details($gateway, $order, $shipping, $user, $billing, $alldata, $assigncustomer) {
+    private static function apply_order_details($gateway, $order, $shipping, $user, $billing, $alldata, $assigncustomer) {
         // Callers hold the order lock. Keep the original object for callers if customer assignment reloads it. CDX 2026-12-14
         $original_order = $order;
 
@@ -523,5 +523,11 @@ final class VippsExpress {
             $vipps->log(sprintf(__("Unknown error customer in %s.", 'woo-vipps'), Vipps::ExpressCheckoutName()));
         }
         return null;
+    }
+
+    // A populated partial order keeps this marker across payment attempts, even after a retry
+    // clears the Express flag. Ordinary checkout orders never need this step. CDX 2026-12-15
+    public static function is_order_populated($order) {
+        return (bool) $order->get_meta('_vipps_shipping_set');
     }
 }
