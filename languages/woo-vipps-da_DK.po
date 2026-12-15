@@ -3652,6 +3652,10 @@ msgstr "Testmiljø"
 msgid "Test merchant Serial Number"
 msgstr "Merchant Serial Number (test)"
 
+#: payment/Vipps.class.php:1134
+msgid "Vipps test order"
+msgstr "Testordre med Vipps"
+
 #: payment/admin/settings/VippsAdminSettings.class.php:338
 #: payment/lib/recurring-translations.php:70
 #: payment/gateways/WC_Gateway_Vipps.class.php:1735

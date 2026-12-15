@@ -2507,6 +2507,10 @@ msgstr "Lopetettu"
 msgid "Test API settings"
 msgstr ""
 
+#: payment/Vipps.class.php:1134
+msgid "Vipps test order"
+msgstr "Vipps-testitilaus"
+
 #: payment/admin/settings/VippsAdminSettings.class.php:338
 #: payment/lib/recurring-translations.php:70
 #: payment/gateways/WC_Gateway_Vipps.class.php:1735
