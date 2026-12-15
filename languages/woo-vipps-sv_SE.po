@@ -577,7 +577,7 @@ msgstr "API-nycklar"
 msgid "API settings"
 msgstr "API-inställningar"
 
-#: payment/Vipps.class.php:4221
+#: payment/express/VippsExpress.class.php:1153
 #: payment/admin/qr-codes/VippsQRCodeController.class.php:241
 msgid "Are you sure?"
 msgstr "Är du säker?"
@@ -778,7 +778,7 @@ msgstr "Återanrop-åtgärd misslyckades, kunde inte hitta beställning %1$s"
 msgid "Callback process action running for order %1$s."
 msgstr "Återanrop-åtgärd körs för beställning %1$s."
 
-#: payment/Vipps.class.php:2921
+#: payment/express/VippsExpressShipping.class.php:1071
 msgid "Callback was:"
 msgstr "Callback var:"
 
@@ -1329,7 +1329,7 @@ msgstr "Kunde inte ta bort webhook för denna webbplats med url ”%2$s' : %1$s"
 msgid "Could not do all payment-complete actions on %1$s order %2$d: %3$s "
 msgstr "Kunde inte utföra alla payment-complete actions på %1$s order %2$d: %3$s "
 
-#: payment/Vipps.class.php:2921
+#: payment/express/VippsExpressShipping.class.php:1071
 #, php-format
 msgid "Could not find %1$s order with id:"
 msgstr "Kunde inte hitta %1$s order med id:"
@@ -1339,7 +1339,7 @@ msgstr "Kunde inte hitta %1$s order med id:"
 msgid "Could not find any applicable shipping methods for %1$s - order %2$d will fail"
 msgstr "Kunde inte hitta några tillåtna fraktmetoder för %1$s - order %2$d kommer att misslyckas"
 
-#: payment/Vipps.class.php:2934
+#: payment/express/VippsExpressShipping.class.php:1084
 msgid "Could not find Woo order with id:"
 msgstr "Kunde inte hitta Woo-order med id:"
 
@@ -1386,7 +1386,7 @@ msgstr "Kunde inte hämta order-id av referens %2$s från %1$s: "
 
 #: payment/gateways/WC_Gateway_Vipps.class.php:2704
 #: payment/gateways/WC_Gateway_Vipps.class.php:2958
-#: payment/gateways/WC_Gateway_Vipps.class.php:3750
+#: payment/express/VippsExpress.class.php:1354
 #, php-format
 msgid "Could not get payment results for order %1$s"
 msgstr "Kunde inte hämta betalningsresultat för order %1$s"
@@ -1401,7 +1401,7 @@ msgstr "Kunde inte hämta betalningsresultat för order %1$s - du kan ha fel MSN
 msgid "Could not get receipt data for order %1$s from Vipps: "
 msgstr "Kunde inte hämta mottagsdata för order %1$s från Vipps: "
 
-#: payment/Vipps.class.php:3970
+#: payment/express/VippsExpress.class.php:1261
 msgid "Could not get user email from order before thankyou-page"
 msgstr "Kunde inte hämta användarens e-postadress från order innan tack-sidan"
 
@@ -1879,7 +1879,7 @@ msgstr "Fel under orderbekräftelse"
 msgid "Error finding product - cannot create order"
 msgstr "Fel vid sökning av produkt - kan inte skapa beställning"
 
-#: payment/Vipps.class.php:2897
+#: payment/express/VippsExpressShipping.class.php:1047
 #, php-format
 msgid "Error getting customer data in the %1$s shipping details callback: %2$s"
 msgstr "Fel vid hämtning av kunddata i %1$s fraktuppgifter callback: %2$s"
@@ -2319,7 +2319,7 @@ msgstr "Ogiltigt värde i kryssrutan."
 msgid "Invalid coupon code"
 msgstr "Ogiltig kupongkod"
 
-#: payment/Vipps.class.php:2940
+#: payment/express/VippsExpressShipping.class.php:1090
 msgid "Invalid order for shipping callback:"
 msgstr "Ogiltig beställning för frakt callback:"
 
@@ -2339,7 +2339,7 @@ msgstr "Ogiltiga inställningsdata."
 msgid "Is there anything you wish to inform the store about? Include it here"
 msgstr "Är det något du vill informera butiken om? Inkludera det här"
 
-#: payment/Vipps.class.php:4224
+#: payment/express/VippsExpress.class.php:1156
 msgid "It seems a customer is trying to re-order product(s) recently bought in the same session, asking user for confirmation"
 msgstr "Det verkar som att en kund försöker beställa produkt(er) som nyligen köpts i samma session, ber användaren om bekräftelse"
 
@@ -2798,7 +2798,7 @@ msgstr "Beställning bekräftad"
 msgid "Order does not exist at %1$s - cancelling"
 msgstr "Beställning finns inte på %1$s - avbryter"
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3725
+#: payment/express/VippsExpress.class.php:1330
 msgid "Order does not need to set shipping"
 msgstr "Beställningen kräver inte frakt"
 
@@ -2825,7 +2825,7 @@ msgid "Order ID prefix"
 msgstr "Prefix för order-ID"
 
 #: payment/gateways/WC_Gateway_Vipps.class.php:306
-#: payment/gateways/WC_Gateway_Vipps.class.php:3719
+#: payment/express/VippsExpress.class.php:1324
 msgid "Order not found"
 msgstr "Beställning hittades inte"
 
@@ -3220,7 +3220,7 @@ msgstr "QR-id"
 msgid "Random"
 msgstr "Slumpmässig"
 
-#: payment/Vipps.class.php:2898
+#: payment/express/VippsExpressShipping.class.php:1048
 msgid "Raw input was "
 msgstr "Rå input var "
 
@@ -3237,7 +3237,7 @@ msgstr "Kvitto för order %1$d skickat till Vipps "
 msgid "Received a test callback, exiting"
 msgstr "Mottog ett test-callback, avslutar"
 
-#: payment/Vipps.class.php:2926
+#: payment/express/VippsExpressShipping.class.php:1076
 msgid "Received shipping callback for order %d"
 msgstr "Mottog leveransåterkoppling för order %d"
 
@@ -4457,7 +4457,7 @@ msgstr "WP Hosting, Everyday AS"
 msgid "Wrong %1$s Orderid - possibly an attempt to fake a callback "
 msgstr "Fel %1$s Orderid - möjligtvis ett försök att förfalska en callback "
 
-#: payment/Vipps.class.php:2953
+#: payment/express/VippsExpressShipping.class.php:1103
 #, php-format
 msgid "Wrong %1$s Orderid on shipping details callback"
 msgstr "Fel %1$s Orderid på fraktinformationens callback"
@@ -4550,7 +4550,7 @@ msgstr "Du behöver ange ditt telefonnummer för att betala med %1$s"
 msgid "You need to provide a Merchant Serial Number before you can enable Checkout."
 msgstr "Du måste ange ditt Merchant Serial Number innan du kan aktivera Checkout."
 
-#: payment/Vipps.class.php:4222
+#: payment/express/VippsExpress.class.php:1154
 msgid "You recently completed an order with exactly the same products as you are buying now. There should be an email in your inbox from the previous purchase. Are you sure you want to order again?"
 msgstr "Du har nyligen slutfört en beställning med exakt samma produkter som du köper nu. Det bör finnas ett e-postmeddelande i din inkorg från det tidigare köpet. Är du säker på att du vill beställa igen?"
 

@@ -1027,4 +1027,113 @@ final class VippsExpressShipping {
             $shipping_rate->set_taxes( [ 1 => $difftax] );
         }
     }
+
+    // Getting shipping methods/costs for a given order to Vipps for express checkout
+    public static function vipps_shipping_details_callback($vipps) {
+        Vipps::nocache();
+
+        $raw_post = @file_get_contents( 'php://input' );
+        $result = @json_decode($raw_post,true);
+
+        if (!$result) {
+           if (empty(trim($raw_post))) {
+               status_header(400, "Empty address info");
+               print "No address";
+           } else {
+               status_header(400, "Invalid JSON");
+               print "Invalid JSON";
+           }
+           $error = json_last_error_msg();
+           $vipps->log(sprintf(__("Error getting customer data in the %1\$s shipping details callback: %2\$s",'woo-vipps'), $vipps->get_payment_method_name(), $error));
+           $vipps->log(__("Raw input was ", 'woo-vipps'));
+           $vipps->log($raw_post);
+           exit();
+        }
+
+        // IOK 2025-08-15 Express Checkout (now) passes the reference/order-id in the data, but Checkout passes it in the URL, which we
+        // capture in a callback= parameter added at the end. Format is
+        //  '/v3/checkout/woodigitalt4780/shippingDetails'
+        $vippsorderid = "";
+        $callback = sanitize_text_field($_REQUEST['callback'] ?? "");
+        do_action('woo_vipps_shipping_details_callback', $result,$raw_post,$callback); // This is for debugging. IOK 2025-08-15
+
+        if ($callback) {
+            $data = array_reverse(explode("/",$callback));
+            $vippsorderid = !empty($data) ? ($data[1] ?? "") : ""; // Second element - callback is  /v3/checkout/woodigitalt4780/shippingDetails
+        } elseif (isset($result['reference'])) {
+            $vippsorderid = $result['reference'];
+        }
+
+        $orderid = intval($_REQUEST['id'] ?? 0);
+        if (!$orderid) {
+            status_header(404, "Unknown order");
+            print "Unknown order";
+            $vipps->log(sprintf(__('Could not find %1$s order with id:', 'woo-vipps'), $vipps->get_payment_method_name()) . " " . $vippsorderid . "\n" . __('Callback was:', 'woo-vipps') . " " . $callback, 'error');
+            exit();
+        }
+
+        // This is for debugging sites where shipping handling fails because of blocks etc IOK 2026-01-15
+        $vipps->log(sprintf(__("Received shipping callback for order %d", 'woo-vipps'), $orderid));
+
+        do_action('woo_vipps_shipping_details_callback_order', $orderid, $vippsorderid);
+
+        $order = wc_get_order($orderid);
+        if (!$order) {
+            status_header(404, "Unknown order");
+            print "Unknown order";
+            $vipps->log(__('Could not find Woo order with id:', 'woo-vipps') . " " . $orderid, 'error');
+            exit();
+        }
+        if (!Vipps::is_vipps_order($order)) {
+            status_header(400, "Invalid order");
+            print "Invalid order";
+            $vipps->log(__('Invalid order for shipping callback:', 'woo-vipps') . " " . $orderid, 'error');
+            exit();
+        }
+        // a small bit of security
+        if (!$order->get_meta('_vipps_authtoken') || (!wp_check_password($_REQUEST['tk'], $order->get_meta('_vipps_authtoken')))) {
+            status_header(403, "Wrong auth");
+            print "Wrong auth";
+            $vipps->log("Wrong authtoken on shipping details callback", 'error');
+            exit();
+        }
+        if ($vippsorderid != $order->get_meta('_vipps_orderid')) {
+            status_header(400, "Invalid order id");
+            print "Invalid order id";
+            $vipps->log(sprintf(__("Wrong %1\$s Orderid on shipping details callback", 'woo-vipps'), $vipps->get_payment_method_name()), 'warning');
+            exit();
+        }
+
+        // If we are doing this for Checkout after version 3, communicate to any shipping methods with
+        // special support for Checkout that this is in fact happening. IOK 2023-01-19
+        // This needs to be done before "calculate totals".
+        // Moved from "vipps_shipping_details_callback_handler" because we need it before restoring sessions. IOK 2025-05-06
+        $ischeckout = $order->get_meta('_vipps_checkout');
+
+        $vipps->callback_restore_session($orderid);
+
+        // If we need to add more shipping methods *before* the shipping callback starts, it must be done before we load the session. IOK 2025-05-06
+        // here we will add support for PickupLocations. Also called for static shipping.
+        // IOK 2025-08-14 now also supported for Express Checkout
+        $vipps->load_extra_shipping_methods($order, $result, $ischeckout);
+
+        $return = $vipps->vipps_shipping_details_callback_handler($order, $result,$vippsorderid, $ischeckout);
+
+        // Express checkout wants the data wrapped in a object with a 'groups' attribute, Checkout wants thing unwrapped.
+        // Dispatch on the known type. IOK 2025-08-15
+        if ($ischeckout) {
+           $return = $return['shippingDetails'];
+        } else {
+            // Note that this is of course different from both Checkout and static shipping.
+           $return = [ "groups" => $return ];
+        }
+
+        $json = json_encode($return);
+
+        header("Content-type: application/json; charset=UTF-8");
+        print $json;
+        // Just to be sure, save any changes made to the session by plugins/hooks IOK 2019-10-22
+        if (is_a(WC()->session, 'WC_Session_Handler')) WC()->session->save_data();
+        exit();
+    }
 }

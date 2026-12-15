@@ -1014,4 +1014,419 @@ final class VippsExpress {
         }
         return $cookies;
     }
+
+    // True if the express checkout feature should be available
+    public static function express_checkout_available($gateway) {
+       if (! $gateway->is_available()) return false;
+       $ok = 'yes' === $gateway->get_option('express_enabled');
+       $ok = apply_filters('woo_vipps_express_checkout_available', $ok, $gateway);
+       return $ok;
+    }
+
+    // Checkout and Express Checkout are very similarily restricted because they both replace the standard
+    // Woo Checkout page, but express checkout is even more restricted, so we need to separate out the commonalities. IOK 2024-01-11
+    public static function product_supports_checkout($gateway, $product) {
+        $type = $product->get_type();
+        $ok = in_array($type, $gateway->express_checkout_supported_product_types);
+        $ok = apply_filters('woo_vipps_product_supports_checkout',$ok,$product);
+        return $ok;
+    }
+
+    // Check to see if the product in question can be bought with express checkout IOK 2018-12-04
+    public static function product_supports_express_checkout($gateway, $product) {
+        // IOK 2023-12-12 Can only support express checkout for Vipps - not MobilePay (yet!)
+        // IOK 2025-09-01 Now supports mobilepay
+        // IOK 2026-11-17 These are now merged
+        return apply_filters('woo_vipps_product_supports_express_checkout', $gateway->product_supports_checkout($product), $product);
+    }
+
+    // Almost the same as express checkout - unfortunately not *entirely* the same. IOK 2024-01-11
+    public static function cart_supports_checkout($gateway, $cart=null) {
+        if (!$cart) $cart = WC()->cart;
+        if (!$cart) return false;
+        # Not supported by Vipps
+        if ($cart->cart_contents_total <= 0) return false;
+
+        $supports  = true;
+        foreach($cart->get_cart() as $key=>$val) {
+            $prod = $val['data'];
+            if (!is_a($prod, 'WC_Product')) continue;
+            $product_supported = $gateway->product_supports_checkout($prod);
+            if (!$product_supported) {
+                $supports = false;
+                break;
+            }
+        }
+        $supports = apply_filters('woo_vipps_cart_supports_checkout', $supports, $cart);
+        return $supports;
+    }
+
+    // Check to see if the cart passed (or the global one) can be bought with express checkout IOK 2018-12-04
+    public static function cart_supports_express_checkout($gateway, $cart=null) {
+        if (!$cart) $cart = WC()->cart;
+        $supports  = true;
+        if (!$cart) return $supports;
+        # Not supported by Vipps
+        if ($cart->cart_contents_total <= 0) return false;
+
+        foreach($cart->get_cart() as $key=>$val) {
+            $prod = $val['data'];
+            if (!is_a($prod, 'WC_Product')) continue;
+            $product_supported = $gateway->product_supports_express_checkout($prod);
+            if (!$product_supported) {
+                $supports = false;
+                break;
+            }
+        }
+        $supports = apply_filters('woo_vipps_cart_supports_express_checkout', $supports, $cart);
+        return $supports;
+    }
+
+    // True if "Express checkout" should be displayed IOK 2018-06-18
+    public static function show_express_checkout($gateway) {
+        if (!$gateway->express_checkout_available()) return false;
+        $show = 'yes' == $gateway->enabled && $gateway->cart_supports_express_checkout();
+
+        if (is_checkout()) {
+            $show = $show && $gateway->get_option('express_show_in_checkout') == 'yes';
+        } else { // for cart, and all other contexts, since this is how the method functioned before we checked checkout explicitly. LP 2026-07-02
+            $show = $show && $gateway->get_option('cartexpress') == 'yes';
+        }
+        // Earlier, we disabled this if Checkout was active; but we will now respect the setting in all
+        // cases. Also, there is a filter. IOK 2026-02-19
+        // Now there is also a separate setting for just checkout, 'express_show_in_checkout'. See above branch. LP 2026-07-01
+
+        return apply_filters('woo_vipps_show_express_checkout', $show);
+    }
+
+    // This creates a simple hash for the 'current order' which we will store in the session if we proceed to checkout. We use this to
+    // avoid/warn the user of duplicate purchases. IOK 2026-09-09
+    public static function create_order_hash($args=null) {
+        // If we have no arguments, we'll hash the cart.
+        if (empty($args)) {
+            $cartitems = WC()->cart->get_cart();
+            $orderspec = array();
+            foreach($cartitems as $item => $values) {
+                $orderspec[] = array('sku'=> ($values['sku'] ?? ""), 'product_id'=>($values['product_id'] ?? 0), 'variation_id'=>($values['variation_id'] ?? 0), 'quantity'=>($values['quantity'] ?? 1));
+            }
+            $args = $orderspec;
+        }
+        return md5(serialize($args));
+    }
+
+    // Reuse the terms template without starting a purchase. Recurring can supply its own setting.
+    public static function get_express_checkout_terms_html($vipps, ?bool $enabled = null): ?string {
+        $gw = $vipps->gateway();
+        $askForTerms = function_exists('wc_terms_and_conditions_checkbox_enabled') ? wc_terms_and_conditions_checkbox_enabled() : true;
+        $askForTerms = $askForTerms && ($enabled ?? ($gw->get_option('expresscheckout_termscheckbox') == 'yes'));
+        $askForTerms = apply_filters('woo_vipps_express_checkout_terms_and_conditions_checkbox_enabled', $askForTerms);
+        if (!$askForTerms) return null;
+
+        ob_start();
+        try {
+            wc_get_template('checkout/terms.php');
+            $termsHTML = ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+        return apply_filters('woo_vipps_express_checkout_terms_and_conditions_html', $termsHTML);
+    }
+
+    // This method may provide HTML form elements to ask a user questions after starting
+    // express checkout. It is used to detect duplicate orders, possibly for terms and conditions, and user-definiable customizations. IOK 2026-09-09
+    // NULL productinfo means use the cart; the "current hash" is used to detect duplicates, and is calculated by the caller.
+    public static function express_order_needs_confirmation($vipps, $args, $productinfo,  $current_hash) {
+        $elements = [];
+        $html = "";
+
+        // First, let's check if we need to confirm the purchase.
+        $last_express_purchase_hash = WC()->session->get('woo_vipps_last_express');
+        if ($last_express_purchase_hash) {
+            list($hash, $orderid,  $stamp) = explode(":", $last_express_purchase_hash);
+            $cutoff = $stamp + apply_filters('woo_vipps_recent_order_cutoff', (3*60));
+            if ($hash == $current_hash && (time() <= $cutoff )) {
+                $order = wc_get_order($orderid);
+                $status = $order ? $order->get_status() : false;
+                // IOK TODO/FIXME actually, if the order is pending/failed/cancelled and *identical* to our current productinfo, we could plausibly do a restart here. Would probably require careful checking though, and
+                // a different flow. IOK 2026-09-17
+                if (in_array($status, ['on-hold', 'processing', 'completed'])) {
+                    $header = __("Are you sure?",'woo-vipps');
+                    $body = __("You recently completed an order with exactly the same products as you are buying now. There should be an email in your inbox from the previous purchase. Are you sure you want to order again?",'woo-vipps');
+                    $elements['possible_duplicate'] = "<h1>$header</h1><p>$body</p>";
+                    $vipps->log(__("It seems a customer is trying to re-order product(s) recently bought in the same session, asking user for confirmation", 'woo-vipps'), 'info');
+                }
+            }
+        }
+
+        $termsHTML = $vipps->get_express_checkout_terms_html();
+        if (null !== $termsHTML) {
+            $elements['terms'] = $termsHTML;
+        }
+
+        // Custom fields
+        ob_start();
+        do_action('woo_vipps_express_checkout_orderspec_form', $productinfo, $args);
+        $extra_fields = ob_get_clean();
+        if (!empty($extra_fields)) {
+           $elements['extra'] = $extra_fields;
+        }
+
+        if (!empty($elements)) {
+            $html = join("\n", array_values($elements));
+            $msg = join(",", array_keys($elements));
+            return ['ok'=>2, 'msg'=>$msg, 'html'=>$html, 'url'=>''];
+        }
+
+        return false;
+
+    }
+
+    // In some situations we have to empty the cart when the user goes to Vipps, so
+    // we store it in the session and restore it if the users cancels. IOK 2018-05-07
+    // Try to avoid this now 2018-12-10 - only do it for single-product checkouts. IOK 2018-10-12
+    // Changed to use a serialized cart, which should be more compatible with subclassed carts and cart metadata.
+    // Serialization errors are not yet handled - they can't be fixed but they could be signalled. IOK 2020-04-07
+    public static function save_cart($order,$cart_to_save) {
+        $carts = WC()->session->get('_vipps_carts');
+        if (!$carts) $carts = array();
+        $serialized = base64_encode(@serialize($cart_to_save->get_cart_contents()));
+        $carts[$order->get_id()] = $serialized;
+        WC()->session->set('_vipps_carts',$carts);
+        do_action('woo_vipps_cart_saved');
+    }
+
+    public static function restore_cart($order) {
+        global $woocommerce;
+        $carts = $woocommerce->session->get('_vipps_carts');
+        if (empty($carts)) return;
+        $cart = null;
+        $cartdata = @$carts[$order->get_id()];
+        if ($cartdata) {
+            $cart = @unserialize(@base64_decode($cartdata));
+        }
+        do_action('woo_vipps_restoring_cart',$order,$cart);
+        unset($carts[$order->get_id()]);
+        $woocommerce->session->set('_vipps_carts',$carts);
+        // It will absolutely not work to just use set_cart_contents, because this will not
+        // correctly initialize this 'new' cart. So we *have* to use add_to_cart at least once.  IOK 2020-04-07
+        if (!empty($cart)) {
+            foreach ($cart  as $cart_item_key => $values) {
+                $id =$values['product_id'];
+                $quant=$values['quantity'];
+                $varid = @$values['variation_id'];
+                $variation = @$values['variation'];
+                // .. and there may be any number of other attributes, which we need to pass on.
+                $cart_item_data = array();
+                foreach($values as $key=>$value) {
+                    if (in_array($key,array('product_id','quantity','variation_id','variation'))) continue;
+                    $cart_item_data[$key] = $value;
+                }
+                $woocommerce->cart->add_to_cart($id,$quant,$varid,$variation,$cart_item_data);
+            }
+        }
+        do_action('woo_vipps_cart_restored');
+    }
+
+    // This restores the cart on order complete, but only if the current order was a single product buy with an active cart.
+    public static function maybe_restore_cart($vipps, $orderid,$failed=false) {
+        if (!$orderid) return;
+        $o = null;
+        try {
+            $o = wc_get_order($orderid);
+        } catch (Exception $e) {
+            // Well, we tried.
+        }
+        if (!$o) return;
+        if (!$o->get_meta('_vipps_single_product_express')) return;
+        if ($failed && !apply_filters('woo_vipps_restore_cart_on_express_checkout_failure', true, $o)) return;
+        // Restoring cart! But clear it first so we dont add this single product to the restored cart. LP 2026-09-22
+        WC()->cart->empty_cart();
+        $vipps->restore_cart($o);
+    }
+
+    // Should only be run when this is an order in our own session,
+    // used in the ajax_check_order_status and vipps_payment methods, where we are
+    // expecting a customer return that may be from Express Checkout. If it is, we may
+    // have no customer email in the current session, which in 7.8.2 will stop the user from
+    // viewing his or her orders. IOK 2023-07-17
+    public static function maybe_set_session_customer_email($vipps, $order) {
+        if ($order->get_meta('_vipps_express_checkout')) {
+            $email = $order->get_billing_email();
+            if ($email && WC()->customer) {
+                WC()->customer->set_email($email);
+                WC()->customer->set_billing_email($email);
+                WC()->customer->save();
+                WC()->session->set('tstamp', time()); // Just to ensure it is 'dirty'
+            }  else {
+                $vipps->log(__("Could not get user email from order before thankyou-page", 'woo-vipps'));
+            }
+        }
+    }
+
+    // Maybe log in user
+    // It is done on the thank-you page of the order, and only for express checkout.
+    public static function maybe_log_in_user($vipps, $order) {
+
+        if (is_user_logged_in()) return;
+        if (!$order || ! Vipps::is_vipps_order($order)) return;
+
+        // We *do* want to log in express checkout customers, but not those that
+        // use the Checkout solution - those can change their emails in the
+        // checkout screen. IOK 2021-09-03
+        $do_login =  $order->get_meta('_vipps_express_checkout');
+
+        // We will not log in Checkout users unless the option for that is true
+        if ($order->get_meta('_vipps_checkout') && 'yes' != $vipps->gateway()->get_option('checkoutcreateuser')) {
+            $do_login = false;
+        }
+
+
+        // Make this filterable because you may want to only log on some users
+        $do_login = apply_filters('woo_vipps_login_user_on_express_checkout', $do_login, $order);
+        if (!$do_login) return;
+
+        $customer = $vipps->express_checkout_get_vipps_customer ($order);
+        if( $customer) {
+            $usermeta=get_userdata($customer->get_id());
+            $iscustomer = (in_array('customer', $usermeta->roles) || in_array('subscriber', $usermeta->roles));
+            // Ensure we don't have any admins with an additonal customer role logged in like this
+            if($iscustomer && !user_can($customer->get_id(), 'manage_woocommerce') && !user_can($customer->get_id(),'manage_options'))  {
+                do_action('express_checkout_before_customer_login', $customer, $order);
+
+                $user = new WP_User( $customer->get_id());
+                wp_set_current_user($customer->get_id(), $user->user_login);
+
+                wp_set_auth_cookie($customer->get_id());
+                do_action('wp_login', $user->user_login, $user);
+            }
+        }
+    }
+
+    // Populate a partial order in an isolated request for the callback worker or failsafe. CDX 2026-12-15
+    public static function rest_order_set_shipping($gateway, $request) {
+        $order_id = $request->get_param('order_id');
+        // Serialize with return polling before restoring the order's Woo session. CDX 2026-12-14
+        $lock = $gateway::lockOrder($order_id);
+        if (!$lock) {
+            return new WP_Error('order_locked', __('Unable to start payment right now. Please try again shortly.', 'woo-vipps'), ['status' => 409]);
+        }
+        try {
+            return self::restore_session_and_set_shipping($gateway, $request, $order_id);
+        } finally {
+            $gateway::unlockOrder($lock);
+        }
+    }
+
+    private static function restore_session_and_set_shipping($gateway, $request, $order_id) {
+        $data = $request->get_param('vipps_order_data');
+        $order = VippsPaymentLifecycle::reload_order($order_id);
+        if (!is_a($order, 'WC_Order')) {
+            return new WP_Error('order_not_found', __('Order not found', 'woo-vipps'), ['status' => 404]);
+        }
+
+        $is_express_or_checkout = $order->get_meta('_vipps_express_checkout');
+        $order_populated = self::is_order_populated($order);
+        if (!$is_express_or_checkout || $order_populated) {
+            return new WP_Error('order_is_finalized', __('Order does not need to set shipping', 'woo-vipps'), ['status' => 409]);
+        }
+
+        // Ensure we use the same session as for the original order from here on. IOK 2019-10-21
+        // IOK 2023-07-18 but because of the race condition issue, we cannot guarantee that any changes
+        // made to the session here will be saved. Sorry.
+        Vipps::instance()->callback_restore_session($order_id);
+
+        // For Checkout version 3 there are no more userDetails, so we will add it, including defaults for anonymous purchases IOK 2023-01-10
+        // This will also normalize userDetails, adding 'sub' where possible and fields for backwards compatibility. 2025-08-12
+        $data = $gateway->ensure_userDetails($data, $order);
+
+        // Some Express Checkout orders aren't really express checkout orders, but normal orders to which we have
+        // added scope name, email, phoneNumber. The reason is that we don't care about the address. But then
+        // we also get no user data in the callback, so we must replace the callback with a user info call. IOK 2023-03-10
+        // IOK 2025-09-29: This is probably *no longer true* - we now almost certainly *always* get a userDetails field if
+        // we have added a scope of any kind. This is therefore probably dead code.
+        // This being dead code, we'll not try to handle errors gracefully here. IOK 2026-03-18
+        if (!isset($data['userDetails'])) {
+            // This also calls ensure_userDetails and normalizeShippingDetails - but NB: it could fail, so call only when neccessary.
+            try {
+               $details = $gateway->get_payment_details($order);
+               $data = $details;
+            } catch (Exception $e) {
+              $gateway->log(sprintf(__("Could not get payment results for order %1\$s", 'woo-vipps'), $order->get_id()));
+              $gateway->log($e->getMessage());
+            }
+        }
+
+        // Epayment Express Checkout is of course also significantly different from both the old Express and from Checkout in the formatting here. IOK 2025-08-12
+        $data = $gateway->normalizeShippingDetails($data, $order);
+
+        // We should now always have shipping details.
+        if (isset($data['shippingDetails'])) {
+            $billing = isset($data['billingDetails']) ? $data['billingDetails'] : false;
+            $gateway->set_order_shipping_details($order,$data['shippingDetails'], $data['userDetails'], $billing, $data);
+        }
+    }
+
+    // Delete express checkout orders with no customer information - these were abandoned before the app started. IOK 2019-08-26
+    // Mark only here. Scheduled cleanup rechecks the billing email before deleting. CDX 2026-12-15
+    public static function maybe_delete_order($gateway, $orderid) {
+        $order = wc_get_order($orderid);
+        if (!$order) return;
+        if (! Vipps::is_vipps_order($order)) return false;
+        $express = $order->get_meta('_vipps_express_checkout');
+        if (!$express) return false;
+        $email = $order->get_billing_email();
+        if ($email) return false;
+
+        // Only delete if we have to
+        if ($gateway->get_option('deletefailedexpressorders')  != 'yes') return false;
+        // Mark this order that an order that wasn't completed with any user info - it can be deleted. IOK 2019-11-13
+        $order->update_meta_data('_vipps_delendum',1);
+        $order->save();
+        return true;
+    }
+
+    // This function will delete old orders that were cancelled before the Vipps action was completed. We keep them for
+    // 10 minutes so we can work with them in hooks and callbacks after they are cancelled. IOK 2019-10-22
+    public static function delete_old_cancelled_orders($vipps) {
+        $limit = 30;
+        $cutoff = time() - 600; // Ten minutes old orders: Delete them
+        $oldorders = time() - (60*60*24*7); // Very old orders: Ignore them to make this work on sites with enormous order databases
+        $delenda = [];
+
+        if  ($vipps->useHPOS()) {
+            $args = array(
+                'status' => 'cancelled',
+                'limit' => $limit,
+                'date_modified' => "$oldorders...$cutoff",
+                'meta_query' =>  [[ 'key'  => '_vipps_delendum', 'value' => 1 ]]
+            );
+            $delenda = wc_get_orders($args);
+        } else {
+            // Old-style orders, we'll just use SQL
+            global $wpdb;
+            $sql = $wpdb->prepare("SELECT p.ID FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} pm on (pm.post_id = p.ID AND pm.meta_key = '_vipps_delendum') WHERE p.post_type = 'shop_order' AND p.post_status = 'wc-cancelled' AND p.post_modified_gmt >= %s AND p.post_modified_gmt <= %s AND pm.meta_value = 1 LIMIT %d",
+                gmdate( 'Y-m-d H:i:s', $oldorders ),
+                gmdate( 'Y-m-d H:i:s', $cutoff ),
+                $limit
+            );
+            $order_ids = $wpdb->get_col($sql);
+            foreach($order_ids as $did) {
+                $d = wc_get_order($did);
+                if ($d && !is_wp_error($d)) {
+                    $delenda[] = $d;
+                }
+            }
+        }
+
+        foreach ($delenda as $del) {
+            // Delete only if there is no customer info for the order IOK 2022-10-12
+            if (!$del->get_billing_email()) {
+                $del->delete(true);
+            }  else {
+                // If we've gotten a billing email, don't delete this. IOK 2022-10-12
+                $del->delete_meta_data('_vipps_delendum');
+                $del->save_meta_data(); // Keep protected orders out of subsequent cleanup batches. CDX 2026-12-15
+            }
+        }
+    }
 }

@@ -557,23 +557,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     }
 
 
-    // Delete express checkout orders with no customer information - these were abandonend before the app started.
-    // IOK 2019-08-26
     public function maybe_delete_order ($orderid) {
-        $order = wc_get_order($orderid);
-        if (!$order) return;
-        if (! Vipps::is_vipps_order($order)) return false;
-        $express = $order->get_meta('_vipps_express_checkout');
-        if (!$express) return false;
-        $email = $order->get_billing_email();
-        if ($email) return false;
-
-        // Only delete if we have to
-        if ($this->get_option('deletefailedexpressorders')  != 'yes') return false;
-        // Mark this order that an order that wasn't completed with any user info - it can be deleted. IOK 2019-11-13
-        $order->update_meta_data('_vipps_delendum',1);
-        $order->save();
-        return true;
+        return VippsExpress::maybe_delete_order($this, $orderid);
     }
 
 
@@ -662,80 +647,24 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         return $this->page_templates;
      }
 
-    // Check to see if the product in question can be bought with express checkout IOK 2018-12-04
     public function product_supports_express_checkout($product) {
-        // IOK 2023-12-12 Can only support express checkout for Vipps - not MobilePay (yet!)
-        // IOK 2025-09-01 Now supports mobilepay
-        // IOK 2026-11-17 These are now merged
-        return apply_filters('woo_vipps_product_supports_express_checkout', $this->product_supports_checkout($product), $product);
+        return VippsExpress::product_supports_express_checkout($this, $product);
     }
 
-    // Checkout and Express Checkout are very similarily restricted because they both replace the standard
-    // Woo Checkout page, but express checkout is even more restricted, so we need to separate out the commonalities. IOK 2024-01-11
     public function product_supports_checkout($product) {
-        $type = $product->get_type();
-        $ok = in_array($type, $this->express_checkout_supported_product_types);
-        $ok = apply_filters('woo_vipps_product_supports_checkout',$ok,$product);
-        return $ok;
+        return VippsExpress::product_supports_checkout($this, $product);
     }
 
-    // Almost the same as express checkout - unfortunately not *entirely* the same. IOK 2024-01-11
     public function cart_supports_checkout($cart=null) {
-        if (!$cart) $cart = WC()->cart;
-        if (!$cart) return false;
-        # Not supported by Vipps
-        if ($cart->cart_contents_total <= 0) return false;
-
-        $supports  = true;
-        foreach($cart->get_cart() as $key=>$val) {
-            $prod = $val['data'];
-            if (!is_a($prod, 'WC_Product')) continue;
-            $product_supported = $this->product_supports_checkout($prod);
-            if (!$product_supported) {
-                $supports = false;
-                break;
-            }
-        }
-        $supports = apply_filters('woo_vipps_cart_supports_checkout', $supports, $cart);
-        return $supports;
+        return VippsExpress::cart_supports_checkout($this, $cart);
     }
 
-    // Check to see if the cart passed (or the global one) can be bought with express checkout IOK 2018-12-04
     public function cart_supports_express_checkout($cart=null) {
-        if (!$cart) $cart = WC()->cart;
-        $supports  = true;
-        if (!$cart) return $supports;
-        # Not supported by Vipps 
-        if ($cart->cart_contents_total <= 0) return false;
-
-        foreach($cart->get_cart() as $key=>$val) {
-            $prod = $val['data'];
-            if (!is_a($prod, 'WC_Product')) continue;
-            $product_supported = $this->product_supports_express_checkout($prod);
-            if (!$product_supported) {
-                $supports = false;
-                break;
-            }
-        }
-        $supports = apply_filters('woo_vipps_cart_supports_express_checkout', $supports, $cart);
-        return $supports;
+        return VippsExpress::cart_supports_express_checkout($this, $cart);
     }
 
-    // True if "Express checkout" should be displayed IOK 2018-06-18
     public function show_express_checkout() {
-        if (!$this->express_checkout_available()) return false;
-        $show = 'yes' == $this->enabled && $this->cart_supports_express_checkout();
-
-        if (is_checkout()) {
-            $show = $show && $this->get_option('express_show_in_checkout') == 'yes';
-        } else { // for cart, and all other contexts, since this is how the method functioned before we checked checkout explicitly. LP 2026-07-02
-            $show = $show && $this->get_option('cartexpress') == 'yes';
-        }
-        // Earlier, we disabled this if Checkout was active; but we will now respect the setting in all
-        // cases. Also, there is a filter. IOK 2026-02-19
-        // Now there is also a separate setting for just checkout, 'express_show_in_checkout'. See above branch. LP 2026-07-01
-
-        return apply_filters('woo_vipps_show_express_checkout', $show);
+        return VippsExpress::show_express_checkout($this);
     }
 
     public function show_login_with_vipps() {
@@ -1825,12 +1754,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         return true;
     }
 
-    // True if the express checkout feature should be available 
     public function express_checkout_available() {
-       if (! $this->is_available()) return false;
-       $ok = 'yes' === $this->get_option('express_enabled');
-       $ok = apply_filters('woo_vipps_express_checkout_available', $ok, $this);
-       return $ok;
+        return VippsExpress::express_checkout_available($this);
     }
 
     public function process_payment ($order_id) {
@@ -2462,69 +2387,10 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         return VippsPaymentLifecycle::set_order_status_by_payment_details($this, $order, $data, $allow_retry);
     }
 
-    /* finalize shipping for express/checkout order. LP 2026-03-30 */
     public function rest_order_set_shipping($request) {
-        $order_id = $request->get_param('order_id');
-        // Serialize with return polling before restoring the order's Woo session. CDX 2026-12-14
-        $lock = static::lockOrder($order_id);
-        if (!$lock) {
-            return new WP_Error('order_locked', __('Unable to start payment right now. Please try again shortly.', 'woo-vipps'), ['status' => 409]);
-        }
-        try {
-            return $this->restore_session_and_set_shipping($request, $order_id);
-        } finally {
-            static::unlockOrder($lock);
-        }
+        return VippsExpress::rest_order_set_shipping($this, $request);
     }
 
-    private function restore_session_and_set_shipping($request, $order_id) {
-        $data = $request->get_param('vipps_order_data');
-        $order = VippsPaymentLifecycle::reload_order($order_id);
-        if (!is_a($order, 'WC_Order')) {
-            return new WP_Error('order_not_found', __('Order not found', 'woo-vipps'), ['status' => 404]);
-        }
-
-        $is_express_or_checkout = $order->get_meta('_vipps_express_checkout');
-        $order_populated = VippsExpress::is_order_populated($order);
-        if (!$is_express_or_checkout || $order_populated) {
-            return new WP_Error('order_is_finalized', __('Order does not need to set shipping', 'woo-vipps'), ['status' => 409]);
-        }
-
-        // Ensure we use the same session as for the original order from here on. IOK 2019-10-21
-        // IOK 2023-07-18 but because of the race condition issue, we cannot guarantee that any changes
-        // made to the session here will be saved. Sorry. 
-        Vipps::instance()->callback_restore_session($order_id);
-
-        // For Checkout version 3 there are no more userDetails, so we will add it, including defaults for anonymous purchases IOK 2023-01-10
-        // This will also normalize userDetails, adding 'sub' where possible and fields for backwards compatibility. 2025-08-12
-        $data = $this->ensure_userDetails($data, $order);
-
-        // Some Express Checkout orders aren't really express checkout orders, but normal orders to which we have 
-        // added scope name, email, phoneNumber. The reason is that we don't care about the address. But then
-        // we also get no user data in the callback, so we must replace the callback with a user info call. IOK 2023-03-10
-        // IOK 2025-09-29: This is probably *no longer true* - we now almost certainly *always* get a userDetails field if
-        // we have added a scope of any kind. This is therefore probably dead code.
-        // This being dead code, we'll not try to handle errors gracefully here. IOK 2026-03-18
-        if (!isset($data['userDetails'])) {
-            // This also calls ensure_userDetails and normalizeShippingDetails - but NB: it could fail, so call only when neccessary.
-            try {
-               $details = $this->get_payment_details($order);
-               $data = $details;
-            } catch (Exception $e) {
-              $this->log(sprintf(__("Could not get payment results for order %1\$s", 'woo-vipps'), $order->get_id()));
-              $this->log($e->getMessage());
-            }
-        } 
-
-        // Epayment Express Checkout is of course also significantly different from both the old Express and from Checkout in the formatting here. IOK 2025-08-12
-        $data = $this->normalizeShippingDetails($data, $order);
-
-        // We should now always have shipping details.
-        if (isset($data['shippingDetails'])) {
-            $billing = isset($data['billingDetails']) ? $data['billingDetails'] : false;
-            $this->set_order_shipping_details($order,$data['shippingDetails'], $data['userDetails'], $billing, $data);
-        }
-    }
 
     // Do the 'payment_complete' logic for non-SALE orders IOK 2020-09-22
     public function payment_complete($order,$transactionid='') {

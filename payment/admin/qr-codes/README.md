@@ -11,7 +11,7 @@
 
 ## Admin and synchronization
 
-- The QR Codes submenu requires `manage_woocommerce`. The [product shareable links panel](../../Vipps.class.php#L1564) links to the same list. The controller owns the editor, download controls and import dialog markup. [qr-codes.js](qr-codes.js) switches destination fields, handles SVG and PNG downloads and opens the import dialog. [qr-codes.css](qr-codes.css) styles both screens.
+- The QR Codes submenu requires `manage_woocommerce`. The [product shareable links panel](../../Vipps.class.php#L1523) links to the same list. The controller owns the editor, download controls and import dialog markup. [qr-codes.js](qr-codes.js) switches destination fields, handles SVG and PNG downloads and opens the import dialog. [qr-codes.css](qr-codes.css) styles both screens.
 - [admin_enqueue_scripts()](VippsQRCodeController.class.php#L103) loads these assets only on the editor (`vipps_qr_code`, WooCommerce enhanced select) and list (`edit-vipps_qr_code`, jQuery UI dialog). The editor passes the sanitized filename and the size filtered by `woo_vipps_qr_png_size` through `data-filename` and `data-png-size` on `#qrimage`.
 - [Unsynchronized codes](VippsQRCodeController.class.php#L122) are remote IDs absent from local metadata. The remote list and the difference are cached for a day in `_woo_vipps_qr_codes` and `_woo_vipps_unsynched_qr_codes`. Saving a destination invalidates both.
 - [handle_unsynched()](VippsQRCodeController.class.php#L169) handles `admin_post_vipps_qr_handle_unsynched`. Import creates local posts and writes the URL through the same synchronization path. Delete removes selected redirects at Vipps.

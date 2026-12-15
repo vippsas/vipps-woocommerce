@@ -2119,35 +2119,35 @@ msgstr ""
 msgid "Could not restore cart from session of order %1$d"
 msgstr ""
 
-#: payment/Vipps.class.php:2897
+#: payment/express/VippsExpressShipping.class.php:1047
 msgid "Error getting customer data in the %1$s shipping details callback: %2$s"
 msgstr ""
 
-#: payment/Vipps.class.php:2898
+#: payment/express/VippsExpressShipping.class.php:1048
 msgid "Raw input was "
 msgstr ""
 
-#: payment/Vipps.class.php:2921
+#: payment/express/VippsExpressShipping.class.php:1071
 msgid "Could not find %1$s order with id:"
 msgstr ""
 
-#: payment/Vipps.class.php:2921
+#: payment/express/VippsExpressShipping.class.php:1071
 msgid "Callback was:"
 msgstr ""
 
-#: payment/Vipps.class.php:2926
+#: payment/express/VippsExpressShipping.class.php:1076
 msgid "Received shipping callback for order %d"
 msgstr ""
 
-#: payment/Vipps.class.php:2934
+#: payment/express/VippsExpressShipping.class.php:1084
 msgid "Could not find Woo order with id:"
 msgstr ""
 
-#: payment/Vipps.class.php:2940
+#: payment/express/VippsExpressShipping.class.php:1090
 msgid "Invalid order for shipping callback:"
 msgstr ""
 
-#: payment/Vipps.class.php:2953
+#: payment/express/VippsExpressShipping.class.php:1103
 msgid "Wrong %1$s Orderid on shipping details callback"
 msgstr ""
 
@@ -2197,7 +2197,7 @@ msgstr ""
 msgid "Error getting order status at %1$s for order %2$d"
 msgstr ""
 
-#: payment/Vipps.class.php:3970
+#: payment/express/VippsExpress.class.php:1261
 msgid "Could not get user email from order before thankyou-page"
 msgstr ""
 
@@ -2219,16 +2219,16 @@ msgstr ""
 msgid "Error calculating static shipping"
 msgstr ""
 
-#: payment/Vipps.class.php:4221
+#: payment/express/VippsExpress.class.php:1153
 #: payment/admin/qr-codes/VippsQRCodeController.class.php:241
 msgid "Are you sure?"
 msgstr ""
 
-#: payment/Vipps.class.php:4222
+#: payment/express/VippsExpress.class.php:1154
 msgid "You recently completed an order with exactly the same products as you are buying now. There should be an email in your inbox from the previous purchase. Are you sure you want to order again?"
 msgstr ""
 
-#: payment/Vipps.class.php:4224
+#: payment/express/VippsExpress.class.php:1156
 msgid "It seems a customer is trying to re-order product(s) recently bought in the same session, asking user for confirmation"
 msgstr ""
 
@@ -3134,7 +3134,7 @@ msgid "Offer Vipps or MobilePay as a payment method"
 msgstr ""
 
 #: payment/gateways/WC_Gateway_Vipps.class.php:306
-#: payment/gateways/WC_Gateway_Vipps.class.php:3719
+#: payment/express/VippsExpress.class.php:1324
 msgid "Order not found"
 msgstr ""
 
@@ -3971,7 +3971,7 @@ msgstr ""
 
 #: payment/gateways/WC_Gateway_Vipps.class.php:2704
 #: payment/gateways/WC_Gateway_Vipps.class.php:2958
-#: payment/gateways/WC_Gateway_Vipps.class.php:3750
+#: payment/express/VippsExpress.class.php:1354
 msgid "Could not get payment results for order %1$s"
 msgstr ""
 
@@ -4100,7 +4100,7 @@ msgstr ""
 msgid "Callback: Payment cancelled at %1$s."
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3725
+#: payment/express/VippsExpress.class.php:1330
 msgid "Order does not need to set shipping"
 msgstr ""
 

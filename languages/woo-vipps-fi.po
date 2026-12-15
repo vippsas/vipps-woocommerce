@@ -431,7 +431,7 @@ msgstr "API"
 msgid "API settings"
 msgstr ""
 
-#: payment/Vipps.class.php:4221
+#: payment/express/VippsExpress.class.php:1153
 #: payment/admin/qr-codes/VippsQRCodeController.class.php:241
 msgid "Are you sure?"
 msgstr "Oletko varma?"
@@ -527,7 +527,7 @@ msgstr "Laske kustannukset Checkout-ikkunassa"
 msgid "Callback from %1$s delayed or never happened; order status checked by periodic job"
 msgstr "Callback kohteesta %1$s viivästyi tai sitä ei koskaan tapahtunut; tilauksen tila tarkistetaan jaksottaisesti"
 
-#: payment/Vipps.class.php:2921
+#: payment/express/VippsExpressShipping.class.php:1071
 msgid "Callback was:"
 msgstr "Callback oli:"
 
@@ -909,7 +909,7 @@ msgstr ""
 msgid "Could not do all payment-complete actions on %1$s order %2$d: %3$s "
 msgstr "Kaikkia maksun loppuunsaattamistoimia ei voitu suorittaa %1$s-tilaukselle %2$d: %3$s "
 
-#: payment/Vipps.class.php:2921
+#: payment/express/VippsExpressShipping.class.php:1071
 #, php-format
 msgid "Could not find %1$s order with id:"
 msgstr "Tunnisteella ei löytynyt %1$s-tilausta:"
@@ -919,7 +919,7 @@ msgstr "Tunnisteella ei löytynyt %1$s-tilausta:"
 msgid "Could not find any applicable shipping methods for %1$s - order %2$d will fail"
 msgstr "%1$s ei löytänyt sopivia toimitustapoja - tilaus epäonnistuu %2$d"
 
-#: payment/Vipps.class.php:2934
+#: payment/express/VippsExpressShipping.class.php:1084
 msgid "Could not find Woo order with id:"
 msgstr "Tunnisteella ei löydy Woo-tilausta:"
 
@@ -966,7 +966,7 @@ msgstr "Viitteen %2$s tilaustunnusta ei saatu %1$s:stä: "
 
 #: payment/gateways/WC_Gateway_Vipps.class.php:2704
 #: payment/gateways/WC_Gateway_Vipps.class.php:2958
-#: payment/gateways/WC_Gateway_Vipps.class.php:3750
+#: payment/express/VippsExpress.class.php:1354
 #, php-format
 msgid "Could not get payment results for order %1$s"
 msgstr "Tilauksen %1$s maksutuloksia ei saatu"
@@ -981,7 +981,7 @@ msgstr "Tilauksen %1$s maksutuloksia ei saatu - sinulla on ehkä väärä MSN ti
 msgid "Could not get receipt data for order %1$s from Vipps: "
 msgstr "Tilauksen %1$s kuittitietoja ei saatu Vippsistä: "
 
-#: payment/Vipps.class.php:3970
+#: payment/express/VippsExpress.class.php:1261
 msgid "Could not get user email from order before thankyou-page"
 msgstr "Käyttäjän sähköpostia ei saatu tilauksesta ennen kiitos-sivua"
 
@@ -1333,7 +1333,7 @@ msgstr "Virhe tilauksen vahvistuksen aikana"
 msgid "Error finding product - cannot create order"
 msgstr "Virhe tuotteen löytämisessä - tilausta ei voi luoda"
 
-#: payment/Vipps.class.php:2897
+#: payment/express/VippsExpressShipping.class.php:1047
 #, php-format
 msgid "Error getting customer data in the %1$s shipping details callback: %2$s"
 msgstr "Virhe asiakastietojen saamisessa %1$s-toimitustietojen callback:issa: %2$s"
@@ -1645,7 +1645,7 @@ msgstr ""
 msgid "Insert into item"
 msgstr "Lisää kohteeseen"
 
-#: payment/Vipps.class.php:2940
+#: payment/express/VippsExpressShipping.class.php:1090
 msgid "Invalid order for shipping callback:"
 msgstr "Väärä tilaus toimituksen callback:ia varten:"
 
@@ -1653,7 +1653,7 @@ msgstr "Väärä tilaus toimituksen callback:ia varten:"
 msgid "Invalid request"
 msgstr "Virheellinen pyyntö"
 
-#: payment/Vipps.class.php:4224
+#: payment/express/VippsExpress.class.php:1156
 msgid "It seems a customer is trying to re-order product(s) recently bought in the same session, asking user for confirmation"
 msgstr "Näyttää siltä, että asiakas yrittää tilata uudelleen äskettäin ostamansa tuotteen/tuotteet saman istunnon aikana. Pyydämme asiakkaalta vahvistusta"
 
@@ -2273,7 +2273,7 @@ msgstr "QR-tunnus"
 msgid "Random"
 msgstr "Satunnainen"
 
-#: payment/Vipps.class.php:2898
+#: payment/express/VippsExpressShipping.class.php:1048
 msgid "Raw input was "
 msgstr "Lähetetyt tiedot olivat "
 
@@ -3126,7 +3126,7 @@ msgstr ""
 msgid "Wrong %1$s Orderid - possibly an attempt to fake a callback "
 msgstr "Väärä %1$s Orderid - mahdollisesti yritys väärentää callback:ia "
 
-#: payment/Vipps.class.php:2953
+#: payment/express/VippsExpressShipping.class.php:1103
 #, php-format
 msgid "Wrong %1$s Orderid on shipping details callback"
 msgstr "Väärä %1$s Tilausnumero toimitustietojen callback:issa"
@@ -3196,7 +3196,7 @@ msgstr "Sinun on annettava puhelinnumerosi maksaaksesi %1$s:llä"
 msgid "You need to provide a Merchant Serial Number before you can enable Checkout."
 msgstr ""
 
-#: payment/Vipps.class.php:4222
+#: payment/express/VippsExpress.class.php:1154
 msgid "You recently completed an order with exactly the same products as you are buying now. There should be an email in your inbox from the previous purchase. Are you sure you want to order again?"
 msgstr "Teit hiljattain tilauksen, jossa oli täsmälleen samat tuotteet kuin mitä olet ostamassa nyt. Sähköpostisi saapuneissa viesteissä pitäisi olla sähköpostiviesti edellisestä ostoksestasi. Oletko varma, että haluat tilata uudelleen?"
 
@@ -3731,7 +3731,7 @@ msgstr ""
 msgid "Received webhook callback for order %1$s but this is no longer pending."
 msgstr ""
 
-#: payment/Vipps.class.php:2926
+#: payment/express/VippsExpressShipping.class.php:1076
 msgid "Received shipping callback for order %d"
 msgstr ""
 
@@ -3908,7 +3908,7 @@ msgid "Vipps MobilePay has entered into an agreement to sell Checkout to Kustom.
 msgstr ""
 
 #: payment/gateways/WC_Gateway_Vipps.class.php:306
-#: payment/gateways/WC_Gateway_Vipps.class.php:3719
+#: payment/express/VippsExpress.class.php:1324
 msgid "Order not found"
 msgstr ""
 
@@ -4351,7 +4351,7 @@ msgstr ""
 msgid "Callback: Payment cancelled at %1$s."
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:3725
+#: payment/express/VippsExpress.class.php:1330
 msgid "Order does not need to set shipping"
 msgstr ""
 

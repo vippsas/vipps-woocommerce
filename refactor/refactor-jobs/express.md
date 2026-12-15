@@ -8,7 +8,8 @@
 2. [Rate storage and selection](../../payment/express/README.md#quoted-rates-and-pickup-selection) now live in `VippsExpressShipping`, including pickup options and legacy decoding. Hosted Checkout uses the same accessors for recalculation and rollback. [Calculation and Express formatting](../../payment/express/README.md#calculating-shipping-offers) have moved too, including static offers and temporary cart recovery. The [quote test](../../tests/express-quotes.php) passed before and after this step. Iver confirmed that WooCommerce testing passed for the combined quote and storage changes. [Shipping line application](../../payment/express/README.md#applying-the-shipping-line) and the missing-rate fallback have since moved. The [shipping test](../../tests/payment-shipping.php) covers both sides of this move. Iver confirmed the shipping totals and [one-øre release](payment-operations.md#shipping-rounding-regression).
 3. [Populating a partial order](../../payment/express/README.md#populating-a-partial-order) now lives in `VippsExpress`. [Customer and shipping normalization](../../payment/express/README.md#normalizing-customer-and-shipping-details) also lives there. The gateway and `Vipps` retain their public entry points. Verify guest and signed-in purchases, account creation settings, pickup, VAT and one shipping line on return and delayed callback.
 4. [Initiation](../../payment/express/README.md#starting-express-checkout) now lives in `VippsExpress` for cart and single-product REST requests. [The initiation test](../../tests/express-initiation.php) exercises the public callbacks. Verify a fresh guest session and a variation purchase with a pre-existing cart in WooCommerce.
-5. Move eligibility, confirmation and frontend assets in subsequent steps. Review shareable links, Buy Now entry points and cart restoration separately.
+5. [Eligibility and confirmation](../../payment/express/README.md#eligibility-and-confirmation), both shipping controllers, return helpers and [abandoned-order cleanup](../../payment/express/README.md#abandoned-partial-orders) now live in Express. The public methods and hook registrations remain in place. Cleanup now persists removal of the deletion marker when a billing email arrives.
+6. Separate Express presentation, button placement and frontend assets. Preserve general button rendering for other contexts. Review shareable links and Buy Now entry points separately.
 
 ## After
 
@@ -19,6 +20,9 @@ Express calls the one-time payment entry point to initiate payment. Hosted Check
 Preserve the dedicated synchronous REST request for populating partial orders without a shopper return and the single reliable recovery of the order's saved session. The [partial order population and payment reconciliation job](express-population.md) is a follow-on after this extraction.
 
 ## Discuss later
+
+The current partial order reserves an order ID before the shopper supplies an address. If considering Woo checkout drafts instead, first compare stock reservation and release, order visibility, expiry, promotion and late callbacks. Keep the existing pending-order model during extraction.
+
 
 The builder calls `woo_vipps_create_express_checkout_cart_contents`, but the returned array is never passed to WooCommerce. The line builders receive the current cart. Check the original intent and whether extensions depend on side effects before changing that behavior. The extraction keeps the filter and its timing.
 

@@ -1,0 +1,104 @@
+<?php
+
+// Check the public Express decisions and scheduled cleanup with in-memory orders. CDX 2026-12-15
+if (PHP_SAPI !== 'cli') exit;
+define('ABSPATH', dirname(__DIR__) . '/');
+class WC_Payment_Gateway {}
+require ABSPATH . 'shared/shared.php';
+require ABSPATH . 'payment/Vipps.class.php';
+require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
+
+function expect($actual, $expected, $label) {
+    if ($actual !== $expected) throw new RuntimeException($label . ' got ' . var_export($actual, true));
+}
+function WC() { return $GLOBALS['wc']; }
+function is_checkout() { return $GLOBALS['checkout']; }
+function __($value, $domain) { return $value; }
+function apply_filters($hook, $value, ...$args) {
+    if ($hook === 'woo_vipps_product_supports_express_checkout' && $GLOBALS['exclude']) return false;
+    return $value;
+}
+function do_action($hook, ...$args) {
+    if ($hook === 'woo_vipps_express_checkout_orderspec_form' && $GLOBALS['extra']) echo 'extra';
+}
+function wc_get_template($file) { echo 'terms'; }
+function wc_get_order($id) { return $GLOBALS['orders'][$id]; }
+function wc_get_orders($args) {
+    expect($args['status'], 'cancelled', 'cancelled orders only');
+    expect($args['limit'], 30, 'cleanup limit');
+    expect($args['meta_query'][0]['key'], '_vipps_delendum', 'cleanup flag');
+    return array_filter($GLOBALS['orders'], fn($o) => $o->get_meta('_vipps_delendum'));
+}
+class WC_Product {
+    public function get_type() { return 'simple'; }
+}
+class RulesGateway extends WC_Gateway_Vipps {
+    public $enabled = 'yes';
+    public $options = ['express_enabled'=>'yes', 'cartexpress'=>'yes'];
+    public function __construct() { $this->express_checkout_supported_product_types = ['simple']; }
+    public function is_available() { return true; }
+    public function get_option($key) { return $this->options[$key] ?? 'no'; }
+}
+class RulesVipps extends Vipps {
+    public function __construct() {}
+    public function gateway() { return $GLOBALS['gateway']; }
+    public function useHPOS() { return true; }
+    public function log($what, $type='info') {}
+}
+class RulesOrder {
+    public $email = '', $deleted = false, $meta = ['_vipps_express_checkout'=>1], $stored = [];
+    public function get_payment_method() { return 'vipps'; }
+    public function get_status() { return 'processing'; }
+    public function get_billing_email() { return $this->email; }
+    public function get_meta($key) { return $this->meta[$key] ?? ''; }
+    public function update_meta_data($key, $value) { $this->meta[$key] = $value; }
+    public function delete_meta_data($key) { unset($this->meta[$key]); }
+    public function save_meta_data() { $this->stored = $this->meta; }
+    public function save() { $this->save_meta_data(); }
+    public function delete($force) { $this->deleted = $force; }
+}
+
+$vipps = new RulesVipps();
+$gateway = new RulesGateway();
+$orders = [1=>new RulesOrder(), 2=>new RulesOrder(), 3=>new RulesOrder()];
+$checkout = $exclude = $extra = false;
+$wc = (object) ['cart'=>null, 'session'=>new class {
+    public $last;
+    public function get($key) { return $this->last; }
+}];
+expect($gateway->cart_supports_checkout(), false, 'hosted without cart');
+expect($gateway->cart_supports_express_checkout(), true, 'Express without cart');
+$wc->cart = new class {
+    public $cart_contents_total = 10;
+    public function get_cart() { return [['product_id'=>9, 'data'=>new WC_Product()]]; }
+};
+expect($gateway->show_express_checkout(), true, 'cart setting');
+$checkout = true;
+expect($gateway->show_express_checkout(), false, 'separate checkout setting');
+$exclude = true;
+expect($gateway->cart_supports_checkout(), true, 'shared product filter');
+expect($gateway->cart_supports_express_checkout(), false, 'Express-specific product filter');
+$wc->cart->cart_contents_total = 0;
+expect($gateway->cart_supports_checkout(), false, 'zero total');
+$hash = $vipps->create_order_hash();
+expect($vipps->express_order_needs_confirmation([], null, $hash), false, 'no confirmation');
+expect($vipps->get_express_checkout_terms_html(true), 'terms', 'explicit terms override');
+$wc->session->last = "$hash:1:" . time();
+$gateway->options['expresscheckout_termscheckbox'] = 'yes';
+$extra = true;
+$result = $vipps->express_order_needs_confirmation([], null, $hash);
+expect($result['msg'], 'possible_duplicate,terms,extra', 'confirmation order');
+expect($result['ok'], 2, 'confirmation response');
+
+expect($gateway->maybe_delete_order(1), false, 'cleanup disabled');
+$gateway->options['deletefailedexpressorders'] = 'yes';
+unset($orders[3]->meta['_vipps_express_checkout']);
+expect($gateway->maybe_delete_order(3), false, 'ordinary order');
+expect($gateway->maybe_delete_order(1), true, 'mark abandoned order');
+expect($gateway->maybe_delete_order(2), true, 'mark before customer data arrives');
+$orders[2]->email = 'buyer@example.test';
+$vipps->delete_old_cancelled_orders();
+expect($orders[1]->deleted, true, 'delete marked anonymous order');
+expect($orders[2]->deleted, false, 'protect order with email');
+expect(isset($orders[2]->stored['_vipps_delendum']), false, 'persist removal of obsolete marker');
+echo "Express eligibility, confirmation and abandoned-order cleanup passed.\n";

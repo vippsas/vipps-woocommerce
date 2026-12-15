@@ -61,6 +61,7 @@ $vipps = new ExpressStart();
 $order = new class {
     public $meta = [];
     public function get_id() { return 42; }
+    public function get_meta($key) { return $this->meta[$key] ?? ""; }
     public function update_meta_data($key, $value) { $this->meta[$key] = $value; }
     public function save() {}
 };
@@ -76,7 +77,7 @@ $wc = (object) [
         public function save_data() {}
     },
     'cart' => new class {
-        public $items = [['product_id'=>1,'quantity'=>1]];
+        public $items = [['product_id'=>1,'quantity'=>1,'variation_id'=>0,'variation'=>[], 'custom'=>'saved']];
         public function get_cart() { return $this->items; }
         public function get_cart_contents() { return $this->items; }
         public function check_cart_item_validity() { return true; }
@@ -114,6 +115,12 @@ expect($events, array_merge($sequence, ['woo_vipps_cart_saved']), 'product hook 
 expect($wc->cart->items, [[7, 2, 8, ['attribute_size'=>'L']]], 'variation in temporary cart');
 expect($order->meta['_vipps_single_product_express'], true, 'product marker');
 expect($wc->session->get('_vipps_carts')[42], base64_encode(serialize($original)), 'original cart snapshot');
+$woocommerce = $wc;
+$vipps->maybe_restore_cart(42);
+expect($wc->cart->items, [[1, 1, 0, [], ['custom'=>'saved']]], 'original cart restored with metadata');
+expect($wc->session->get('_vipps_carts'), [], 'consume saved cart');
+expect(array_slice($events, -2), ['woo_vipps_restoring_cart', 'woo_vipps_cart_restored'], 'restore hooks');
+
 // Buy Now can be a guest's first request with a Woo session. CDX 2026-12-15
 class WC_Session {}
 class WC_Session_Handler extends WC_Session {
