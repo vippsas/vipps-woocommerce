@@ -420,8 +420,6 @@ class Vipps {
 
 
         // Stuff for the Order screen
-        add_action('manage_woocommerce_page_wc-orders_custom_column', [$this, 'admin_test_order_column'], 20, 2);
-        add_action('manage_shop_order_posts_custom_column', [$this, 'admin_test_order_column'], 20, 2);
         add_action('woocommerce_admin_order_data_after_order_details', [$this, 'admin_test_order_badge']);
         add_action('woocommerce_order_item_add_action_buttons', array($this, 'order_item_add_action_buttons'), 10, 1);
 
@@ -1125,13 +1123,6 @@ class Vipps {
             wp_safe_redirect(admin_url('/admin.php?page=vipps_admin_menu'), 302);
             exit();
         }
-    }
-
-    public function admin_test_order_column($column, $order) {
-        if ($column !== 'order_number') return;
-        // HPOS passes the order, the legacy list passes its post ID. CDX 2026-12-15
-        if (is_numeric($order)) $order = wc_get_order($order);
-        $this->admin_test_order_badge($order);
     }
 
     public function admin_test_order_badge($order) {

@@ -15,6 +15,12 @@ The [payment keyset](../../payment/gateways/README.md#merchant-selection-and-web
 
 The [initiation tests](../../tests/payment-initiation.php) cover both environment switches, same-environment merchant changes, interrupted starts, missing credentials, hosted sessions and existing-payment requests. The [callback tests](../../tests/payment-callback-attempt.php) cover stale jobs and merchant mismatches. The broader merchant settings design remains a [separate job](api.md#merchant-configuration-follow-up).
 
+## Orders overview after 7.0.0
+
+Keep the [test order badge](../../payment/gateways/README.md#merchant-selection-and-webhooks) on individual order details only for 7.0.0. Add it to the HPOS and legacy orders lists well after release, once merchants have had time to upgrade and most orders in everyday use have a recorded MSN. Older test orders can remain unmarked, so the absence of a badge cannot establish that a payment was live.
+
+Reuse the details screen's MSN check. Verify both lists after switching modes and with an older order or a merchant that is no longer configured.
+
 ## Verify in WooCommerce
 
 - Create a payment, switch the merchant or test/live setting, and check the MSN and endpoint used for each existing-payment operation. Cover both switch directions and a missing keyset.

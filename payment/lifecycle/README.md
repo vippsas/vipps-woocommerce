@@ -40,11 +40,11 @@ Ordinary wallet and card starts skip that save. A retry on a populated partial o
 
 ### Normal path when the shopper returns
 
-The [return controller](../Vipps.class.php#L3119) verifies the session and normally polls once for a pending order. The poll takes the order lock without waiting and reloads the order. A busy lock or lookup error leaves the previous Woo status in place.
+The [return controller](../Vipps.class.php#L3110) verifies the session and normally polls once for a pending order. The poll takes the order lock without waiting and reloads the order. A busy lock or lookup error leaves the previous Woo status in place.
 
 Repeated polls usually see an unchanged initiated payment and skip order writes. An unchanged `AUTHORIZED` or `SALE` can still need work if the previous request saved the provider status before populating the partial order. Resume that attempt unless `_vipps_attempt_finalized` is set. Check the provider value here because the legacy interpreter also groups `REFUNDED` under `authorized`.
 
-If Woo still reports `pending`, show the waiting page. Each [AJAX check](../Vipps.class.php#L2876) can poll once. The return controller's local `$do_poll` switch only controls polling at return.
+If Woo still reports `pending`, show the waiting page. Each [AJAX check](../Vipps.class.php#L2867) can poll once. The return controller's local `$do_poll` switch only controls polling at return.
 
 Use [get_payment_status](VippsPaymentLifecycle.class.php#L261) to interpret the status already stored on the order. The return controller and waiting page use it after checking Woo status. Cancellation and refund handlers use it after their own payment details refresh. The public gateway method [check_payment_status](VippsPaymentLifecycle.class.php#L265) can also poll and finalize the payment attempt on a pending order when the stored status has advanced. The [hosted Checkout session poll](../vipps_checkout/VippsCheckout.class.php#L717) still uses that behavior.
 
@@ -56,7 +56,7 @@ A shopper can authorize payment and close the window without coming back to the 
 
 The callback can also arrive just as the shopper returns. Processing both immediately used to cause duplicate confirmation emails or duplicate Express shipping lines. Making the return poll wait for the callback handler could delay the shopper. The store therefore records the callback immediately and delays the worker by about a minute. Usually the return poll has already finished the order by then.
 
-The [HTTP controller](../Vipps.class.php#L2332) verifies and routes the request. For ePayment the controller selects ABORTED, EXPIRED, AUTHORIZED and TERMINATED for callback handling. Receipt checks merchant and reference, signals the waiting page, saves `_vipps_callback_received_at` and `_vipps_callback_data`, then fires `woo_vipps_callback_received` with order, payload and an empty transaction array. The receipt timestamp is distinct from `_vipps_callback_timestamp` written with transaction metadata.
+The [HTTP controller](../Vipps.class.php#L2323) verifies and routes the request. For ePayment the controller selects ABORTED, EXPIRED, AUTHORIZED and TERMINATED for callback handling. Receipt checks merchant and reference, signals the waiting page, saves `_vipps_callback_received_at` and `_vipps_callback_data`, then fires `woo_vipps_callback_received` with order, payload and an empty transaction array. The receipt timestamp is distinct from `_vipps_callback_timestamp` written with transaction metadata.
 
 Action Scheduler runs `woo_vipps_action_process_callback` in group `woo-vipps` about a minute later. Its arguments are order ID, Checkout flag, webhook flag, payment reference and MSN. The worker checks the queued MSN against the stored payload and the payload against the order's recorded MSN. Jobs queued before MSN support can omit the fifth argument. The worker requires a matching reference on job, order and stored payload before processing **or clearing** anything. A matching job clears the payload if Woo has already moved on. For a pending order it builds payment details from the event and calls `set_order_status_by_payment_details()`. A failed shipping check leaves the payload available.
 

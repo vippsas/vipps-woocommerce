@@ -123,13 +123,7 @@ ob_start();
 $admin->admin_test_order_badge($pending);
 $badge = ob_get_clean();
 expect(trim(strip_tags($badge)), 'Vipps test order', 'test order in live mode');
-foreach ([$pending, 42] as $row) {
-    ob_start();
-    $admin->admin_test_order_column('order_number', $row);
-    expect(ob_get_clean(), $badge, 'order list matches details');
-}
 ob_start();
-$admin->admin_test_order_column('order_total', $pending);
 $pending->method = 'cod';
 $admin->admin_test_order_badge($pending);
 $pending->method = 'vipps';
@@ -138,5 +132,5 @@ foreach (['101', '999', ''] as $msn) {
     $pending->meta['_vipps_msn'] = $msn;
     $admin->admin_test_order_badge($pending);
 }
-expect(ob_get_clean(), '', 'no duplicate, unrelated, live or inferred test badges');
+expect(ob_get_clean(), '', 'no unrelated, live or inferred test badges');
 echo "Test payment admin labels passed.\n";
