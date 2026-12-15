@@ -56,6 +56,42 @@ class VippsApi {
     public function get_key($msn="") {
         return $this->gateway->get_key($msn); 
     }
+
+    private function require_payment_merchant($msn, $order) {
+        $keys = $this->gateway->get_keyset();
+        if (!$msn || !isset($keys[$msn]['testmode'])) {
+            throw new VippsAPIConfigurationException(sprintf(
+                __('No credentials configured for MSN %1$s on order %2$d.', 'woo-vipps'), $msn, $order->get_id()
+            ));
+        }
+        return $keys[$msn];
+    }
+
+    // Only older orders lack an MSN. Never write a guessed MSN back to the order. CDX 2026-12-15
+    public function get_payment_msn($order, $fallback = '') {
+        $msn = (string) $order->get_meta('_vipps_msn');
+        if ($msn === '') return $fallback ?: $this->get_merchant_serial();
+        $this->require_payment_merchant($msn, $order);
+        return $msn;
+    }
+
+    // A new attempt can change merchants, but must stay in the original environment. CDX 2026-12-15
+    public function get_start_msn($order) {
+        $selected = $this->get_merchant_serial();
+        $previous = (string) $order->get_meta('_vipps_msn');
+        if ($previous === '') return $selected;
+
+        $from = $this->require_payment_merchant($previous, $order);
+        $to = $this->require_payment_merchant($selected, $order);
+        if ((bool) $from['testmode'] !== (bool) $to['testmode']) {
+            throw new VippsAPIConfigurationException(sprintf(
+                __('Cannot restart payment for order %1$d across test and live environments (MSN %2$s to %3$s).', 'woo-vipps'),
+                $order->get_id(), $previous, $selected
+            ));
+        }
+        return $selected;
+    }
+
     // Orderprefix is the same for all MSN (currently)
     public function get_orderprefix() {
         return $this->gateway->get_orderprefix();
@@ -195,6 +231,10 @@ class VippsApi {
     # Order Management API functions
     // 200, 400, 401, 404, 409, 409 invalid params also
     public function add_image ($image, $is_bytes=false){
+        return $this->add_image_for_merchant($this->get_merchant_serial(), $image, $is_bytes);
+    }
+
+    public function add_image_for_merchant($msn, $image, $is_bytes=false) {
         $command = 'order-management/v1/images/';
         $bytes = $image;
 
@@ -216,7 +256,6 @@ class VippsApi {
             }
         }
 
-        $msn = $this->get_merchant_serial(); 
         $headers = $this->get_headers($msn);
 
         // imageid =  ^[0-9A-Za-z-_\.] - 128 chars
@@ -407,7 +446,7 @@ class VippsApi {
         // please note that 'ecom' applies to both ecom and epayment. IOK 2023-12-13
         $paymenttype = apply_filters('woo_vipps_receipt_type', 'ecom', $order);
         $command = 'order-management/v2/' . $paymenttype . '/receipts/' . $vippsid;
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $headers = $this->get_headers($msn);
 
         $receiptdata = $this->get_receipt_data($order);
@@ -437,11 +476,7 @@ class VippsApi {
            return false;
         }
 
-        $date = gmdate('c');
-        $ip = $_SERVER['SERVER_ADDR'] ?? $_SERVER['LOCAL_ADDR'] ?? '127.0.0.1' ;
-        $at = $this->get_access_token();
-        $subkey = $this->get_key();
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $headers = $this->get_headers($msn);
 
         // Currently ecom or recurring - we are only doing ecom for now IOK 2022-06-20
@@ -469,7 +504,7 @@ class VippsApi {
            $this->log(sprintf(__("Cannot add category for order %1\$d: No vipps id present", 'woo-vipps'), $order->get_id()), 'error');
            return false;
         }
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $headers = $this->get_headers($msn);
 
         // Currently ecom or recurring - we are only doing ecom for now IOK 2022-06-20
@@ -491,7 +526,7 @@ class VippsApi {
     // Not any more: Express Checkout is started if the logistics parameters are set. IOK 2025-06-19
     public function epayment_initiate_payment($phone,$order,$returnurl,$authtoken,$idempotency_key=null) {
         $command = 'epayment/v1/payments';
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_start_msn($order);
         $subkey = $this->get_key($msn);
         $prefix = $this->get_orderprefix();
         $static_shipping = $order->get_meta('_vipps_static_shipping');
@@ -563,6 +598,7 @@ class VippsApi {
         $order->update_meta_data('_vipps_api', 'epayment');
         $order->update_meta_data('_vipps_prefix',$prefix);
         $order->update_meta_data('_vipps_orderid', $vippsorderid);
+        $order->update_meta_data('_vipps_msn', (string) $msn);
         $order->set_transaction_id($vippsorderid); // The Vipps order id is probably the clossest we are getting to a transaction ID IOK 2019-03-04
         $order->delete_meta_data('_vipps_static_shipping'); // Don't need this any more
         $order->save();
@@ -779,7 +815,7 @@ class VippsApi {
         $static_shipping = $order->get_meta('_vipps_static_shipping');
         $needs_shipping = $order->get_meta('_vipps_needs_shipping');
 
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_start_msn($order);
         $subkey = $this->get_key($msn);
         $clientid = $this->get_clientid($msn);
         $secret = $this->get_secret($msn);
@@ -811,6 +847,7 @@ class VippsApi {
 
         $order->update_meta_data('_vipps_prefix',$prefix);
         $order->update_meta_data('_vipps_orderid', $vippsorderid);
+        $order->update_meta_data('_vipps_msn', (string) $msn);
         $order->set_transaction_id($vippsorderid); // The Vipps order id is probably the clossest we are getting to a transaction ID IOK 2019-03-04
 #        $order->delete_meta_data('_vipps_static_shipping'); // Don't need this any more
         $order->save();
@@ -1007,7 +1044,7 @@ class VippsApi {
     // If an order materially changes, we need to call this to change the sum total and order description at Vipps. IOK 2025-04-11
     public function checkout_modify_session($order, $updated_shipping=null) {
         $command = 'checkout/v3/session';
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $subkey = $this->get_key($msn);
         $clientid = $this->get_clientid($msn);
         $secret = $this->get_secret($msn);
@@ -1054,7 +1091,7 @@ class VippsApi {
         return $res;
     }
     public function checkout_expire_session($order) {
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $clientid = $this->get_clientid($msn);
         $secret = $this->get_secret($msn);
         $vippsorderid = $order->get_meta('_vipps_orderid');
@@ -1076,7 +1113,7 @@ class VippsApi {
         $vippsid = $order->get_meta('_vipps_orderid');
         $command .= "/" . $vippsid;
 
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $headers = $this->get_headers($msn);
         $clientid = $this->get_clientid($msn);
         $secret = $this->get_secret($msn);
@@ -1116,7 +1153,7 @@ class VippsApi {
     public function epayment_cancel_payment($order,$requestid=1) {
         $orderid = $order->get_meta('_vipps_orderid');
         $command = 'epayment/v1/payments/'.$orderid.'/cancel';
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $subkey = $this->get_key($msn);
         if (!$subkey) {
             throw new VippsAPIConfigurationException(__('The Vipps gateway is not correctly configured.','woo-vipps'));
@@ -1143,7 +1180,7 @@ class VippsApi {
     public function epayment_capture_payment($order, $amount, $requestid=1) {
         $orderid = $order->get_meta('_vipps_orderid');
         $command = 'epayment/v1/payments/'.$orderid.'/capture';
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $subkey = $this->get_key($msn);
         if (!$subkey) {
             throw new VippsAPIConfigurationException(__('The Vipps gateway is not correctly configured.','woo-vipps'));
@@ -1154,8 +1191,6 @@ class VippsApi {
             $this->log(__('The Vipps gateway is not correctly configured.','woo-vipps'),'error');
         }
 
-        $clientid = $this->get_clientid();
-        $secret = $this->get_secret();
         $headers = $this->get_headers($msn);
         $headers['Idempotency-Key'] = $requestid;
         
@@ -1178,7 +1213,7 @@ class VippsApi {
         # null amount means the entire thing
         $amount = $amount ? $amount : wc_format_decimal($order->get_total(),'');
 
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $subkey = $this->get_key($msn);
         if (!$subkey) {
             throw new VippsAPIConfigurationException(__('The Vipps gateway is not correctly configured.','woo-vipps'));
@@ -1212,6 +1247,7 @@ class VippsApi {
     // Takes either an order object or the Vipps orderid as argument.
     public function epayment_get_payment ($order, $msn='') {
         if (is_a($order, 'WC_Order')) {
+            $msn = $this->get_payment_msn($order, $msn);
             $orderid = $order->get_meta('_vipps_orderid');
         } else {
             $orderid = $order;
@@ -1245,7 +1281,7 @@ class VippsApi {
         $orderid = $order->get_meta('_vipps_orderid');
         $command = 'epayment/v1/payments/'.$orderid . "/events";
 
-        $msn = $this->get_merchant_serial();
+        $msn = $this->get_payment_msn($order);
         $subkey = $this->get_key($msn);
         if (!$subkey) {
             throw new VippsAPIConfigurationException(__('The Vipps gateway is not correctly configured.','woo-vipps'));

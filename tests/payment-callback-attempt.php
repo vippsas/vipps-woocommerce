@@ -29,7 +29,7 @@ class TestCallbackGateway extends WC_Gateway_Vipps {
     public array $processed = [];
 
     public function __construct() {}
-    public function get_keyset() { return ['test-msn' => []]; }
+    public function get_keyset() { return ['test-msn' => [], 'other-msn' => []]; }
     public function get_payment_method_name() { return 'Vipps'; }
     public function log($what, $type = 'info') {}
     public function set_order_status_by_payment_details($order, $data, $allow_retry = true) {
@@ -68,7 +68,7 @@ $second = array_replace($first, ['orderId' => 'attempt-b', 'name' => 'AUTHORIZED
 
 expect($gateway->handle_callback($first, $order, false, true), true, 'enqueue attempt A');
 expect($jobs[0], ['order_id' => 42, 'is_checkout' => false, 'is_webhook' => true,
-    'payment_reference' => 'attempt-a'], 'job is bound to attempt A');
+    'payment_reference' => 'attempt-a', 'payment_msn' => 'test-msn'], 'job is bound to attempt A');
 
 $order->update_meta_data('_vipps_orderid', 'attempt-b');
 expect($gateway->action_process_callback(...array_values($jobs[0])), false, 'ignore A after B starts');
@@ -80,6 +80,11 @@ $wrong_payload = array_replace($jobs[0], ['payment_reference' => 'attempt-b']);
 expect($gateway->action_process_callback(...array_values($wrong_payload)), false, 'B job cannot use A payload');
 expect($gateway->processed, [], 'mismatched payload did not reach reconciliation');
 
+$order->update_meta_data('_vipps_msn', 'test-msn');
+$wrong_merchant = array_replace($second, ['merchantSerialNumber'=>'other-msn']);
+expect($gateway->handle_callback($wrong_merchant, $order, false, true), false, 'reject another configured MSN');
+expect(count($jobs), 1, 'wrong merchant not queued');
+expect($order->get_meta('_vipps_callback_data'), $first, 'wrong merchant cannot overwrite callback data');
 expect($gateway->handle_callback($second, $order, false, true), true, 'enqueue attempt B');
 expect($gateway->action_process_callback(...array_values($jobs[0])), false, 'ignore A with B payload present');
 expect($order->status, 'pending', 'A does not process B early');
@@ -90,6 +95,12 @@ $order->status = 'pending';
 
 expect($gateway->action_process_callback(42, false, true), false, 'ignore jobs without a reference');
 expect($order->get_meta('_vipps_callback_data'), $second, 'unscoped job does not clear B payload');
+$stale = array_replace($jobs[1], ['payment_msn'=>'other-msn']);
+expect($gateway->action_process_callback(...array_values($stale)), false, 'stale job with identical reference');
+$order->update_meta_data('_vipps_msn', 'other-msn');
+expect($gateway->action_process_callback(...array_values($jobs[1])), false, 'order merchant changed after scheduling');
+expect($order->get_meta('_vipps_callback_data'), $second, 'wrong merchant cannot clear stored payload');
+$order->update_meta_data('_vipps_msn', 'test-msn');
 $gateway->action_process_callback(...array_values($jobs[1]));
 expect($gateway->processed, [['attempt-b', 'AUTHORIZED']], 'matching job processes B once');
 expect($order->status, 'processing', 'B uses its own authorization');

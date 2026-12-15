@@ -486,6 +486,9 @@ jQuery(document).ready(function () {
         // IOK 2024-06-04 This also happens when using the back button! Sometimes!
         $sessioninfo = $this->vipps_checkout_current_pending_session();
 
+        if (isset($sessioninfo['error'])) {
+            return wp_send_json_success(['ok'=>0, 'msg'=>$sessioninfo['error'], 'src'=>'', 'redirect'=>'', 'orderid'=>$sessioninfo['order']]);
+        }
         if (isset($sessioninfo['redirect'])) {
             $redirect = $sessioninfo['redirect'];
         }
@@ -936,7 +939,16 @@ jQuery(document).ready(function () {
 
         // A single word or array containing session data, containing token and frontendFrameUrl
         // If a word, it will be ERROR EXPIRED FAILED IOK 2025-04-07
-        $session_status = $session ? $this->get_vipps_checkout_status($order) : null;
+        try {
+            // Both the shortcode and AJAX can reopen an existing payment iframe. CDX 2026-12-15
+            if ($session && !$redirect) $this->gateway()->api->get_start_msn($order);
+            $session_status = $session ? $this->get_vipps_checkout_status($order) : null;
+        } catch (VippsAPIConfigurationException $e) {
+            $this->log($e->getMessage(), 'error');
+            if ($redirect) return ['order'=>$current_pending, 'session'=>false, 'redirect'=>$redirect];
+            return ['order'=>$current_pending, 'session'=>false, 'redirect'=>'',
+                'error'=>__('Unable to start payment right now. Please try again shortly.', 'woo-vipps')];
+        }
 
         // If this is the case, there is no redirect, but the session is gone, so wipe the order and session.
         if (in_array($session_status, ['ERROR', 'EXPIRED', 'FAILED'])) {
@@ -1246,6 +1258,10 @@ jQuery(document).ready(function () {
         // we can open the iframe directly. Otherwise, the form we are going to output will 
         // create the iframe after a button press which will create a new order.
         $sessioninfo = $this->vipps_checkout_current_pending_session();
+
+        if (isset($sessioninfo['error'])) {
+            return '<div class="woocommerce-error">' . esc_html($sessioninfo['error']) . '</div>';
+        }
 
         $out = ""; // Start generating output already to make debugging easier
 

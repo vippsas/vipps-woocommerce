@@ -263,7 +263,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         add_action('woocommerce_order_status_cancelled', array($this, 'maybe_cancel_reserved_amount'), 99, 1);
 
         // New handling for callbacks in the action scheduler. LP 2026-03-27
-        add_action('woo_vipps_action_process_callback', [$this, 'action_process_callback'], 10, 4);
+        add_action('woo_vipps_action_process_callback', [$this, 'action_process_callback'], 10, 5);
 
         // Endpoint for setting shipping data for express checkout orders. LP 2026-03-30
         add_action('rest_api_init', function() {
@@ -422,9 +422,9 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     public function get_keyset() {
         if ($this->keyset) return $this->keyset;
         $stored = get_transient('_vipps_keyset');
-        if ($stored) {
-            return $stored;
-        }
+        $test = $this->get_option('merchantSerialNumber_test');
+        // Older caches may omit the test merchant while live mode is selected. CDX 2026-12-15
+        if ($stored && (!$test || isset($stored[$test]))) return $stored;
 
         $keyset = [];
         $main = $this->get_option('merchantSerialNumber');
@@ -441,9 +441,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             }
         }
 
-        $test = @$this->get_option('merchantSerialNumber_test');
-        $testmode = @$this->get_option('testmode');
-        if ($testmode === 'yes' && $test) {
+        // Keep both configured merchants available for webhooks and existing payments. CDX 2026-12-15
+        if ($test && !isset($keyset[$test])) {
             $data = [
                 'client_id'=>$clientid=$this->get_option('clientId_test'),
                 'client_secret' => $this->get_option('secret_test'), 
@@ -459,7 +458,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         }
 
         $this->keyset = $keyset;
-        set_transient('_vipps_keyset', $keyset, DAY_IN_SECONDS);
+        // Incomplete test credentials can leave the rebuilt keyset unchanged. CDX 2026-12-15
+        if ($stored !== $keyset) set_transient('_vipps_keyset', $keyset, DAY_IN_SECONDS);
         return $keyset;
     }
 
@@ -498,7 +498,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 $hooks[$msn] = $this->api->get_webhooks($msn);
             } catch (Exception $e) {
                 $this->log(sprintf(__('Could not get webhooks for Merchant Serial Number  %1$s: %2$s', 'woo-vipps'), $msn, $e->getMessage()), 'error');
-                $hooks[$msn]=[];
+                $hooks[$msn] = false;
             }
         }
         return $hooks;
@@ -2364,8 +2364,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         return VippsPaymentLifecycle::handle_callback($this, $result, $order, $ischeckout, $iswebhook);
     }
 
-    public function action_process_callback($order_id, $is_checkout, $is_webhook, $payment_reference = null) {
-        return VippsPaymentLifecycle::action_process_callback($this, $order_id, $is_checkout, $is_webhook, $payment_reference);
+    public function action_process_callback($order_id, $is_checkout, $is_webhook, $payment_reference = null, $payment_msn = null) {
+        return VippsPaymentLifecycle::action_process_callback($this, $order_id, $is_checkout, $is_webhook, $payment_reference, $payment_msn);
     }
 
 
@@ -2474,12 +2474,22 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
     // Use the Order Management API to add a link with a category name and an optional image, which is viewable in the order.
     public function order_add_vipps_category($categoryname, $order, $link, $image=null, $imagesize='medium') {
-        $imageid = $image ? $this->add_vipps_image($image, $imagesize) : null;
+        $imageid = null;
+        if ($image) {
+            $msn = $this->api->get_payment_msn($order);
+            $imageid = (string) $msn === (string) $this->get_merchant_serial()
+                ? $this->add_vipps_image($image, $imagesize)
+                : $this->upload_vipps_image($image, $imagesize, $msn);
+        }
         return $this->api->add_category($order, $link, $imageid, $categoryname);
     }
 
     // Use the Order Management API to upload an image that can be attached to the order.
     public function add_vipps_image ($imagespec, $size = 'medium')  {
+        return $this->upload_vipps_image($imagespec, $size);
+    }
+
+    private function upload_vipps_image($imagespec, $size, $msn = null) {
         // Imagespec is an attachmend id (of an image) or a filename (to an image), and a size if using an attachment id.
         $filename = null;
         $imageid = 0;
@@ -2492,7 +2502,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         if (is_numeric($imagespec)) {
            // Don't send same image twice if we have an id
            $stored = get_post_meta($imagespec, '_vipps_imageid', true);
-           if ($stored && !$this->is_test_mode()) {
+           // The attachment cache has no merchant key. Bypass it for another MSN. CDX 2026-12-15
+           if ($msn === null && $stored && !$this->is_test_mode()) {
                return $stored;
            }
            $imageid = intval($imagespec);
@@ -2522,8 +2533,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 return null;
             }
 
-            $vippsid = $this->api->add_image($imagefile);
-            if ($vippsid) {
+            $vippsid = $msn === null ? $this->api->add_image($imagefile) : $this->api->add_image_for_merchant($msn, $imagefile);
+            if ($msn === null && $vippsid) {
                 update_post_meta($imageid, '_vipps_imageid', $vippsid);
             }
         }
@@ -2814,56 +2825,44 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         $change = false;
 
-        // We may need to delete webhooks that have been orphaned. There should be exactly one
-        // for this sites' callback, and we need to know its secret. All others should be deleted.
-        $delenda = [];
-
-
-        foreach($all_hooks as $msn => $data) {
-            $hooks = $data['webhooks'] ?? [];
+        foreach ($all_hooks as $msn => $data) {
+            // A failed lookup tells us nothing about existing subscriptions. CDX 2026-12-15
+            if ($data === false) continue;
             $gotit = false;
             $locals = $local_hooks[$msn] ?? [];
+            $delenda = [];
 
-	    foreach ($hooks as $hook) {
-		    $id = $hook['id'];
-		    $url = $hook['url'];
-		    $noargs = strtok($url, '?');
-		    if ($noargs != $comparandum) {
-			    continue; // Some other shops hook, we will ignore it
-		    }
-		    $local = $locals[$id] ?? false;
+            foreach ($data['webhooks'] ?? [] as $hook) {
+                $id = $hook['id'];
+                if (strtok($hook['url'], '?') != $comparandum) continue; // Some other shop's hook.
+                $local = $locals[$id] ?? false;
 
-		    // If we haven't gotten our hook yet, but we have a local hook now that we know a secret for, note it and continue
-		    if (!$gotit && $local && isset($local['secret']))  {
-			    $gotit = $local;
-			    continue;
-		    }
-		    // Now we have a hook for our own msn and url, but either we don't know the secret or it is a duplicate. It should be deleted.
-		    $delenda[] = $id;
-	    }
-
-            // Delete all the webhooks for this msn that we don't want
-            foreach ($delenda as $wrong) {
-                $change = true;
-                $this->api->delete_webhook($msn,$wrong);
+                // Keep one subscription for this site whose secret we know. CDX 2026-12-15
+                if (!$gotit && isset($local['secret'])) {
+                    $gotit = $local;
+                    continue;
+                }
+                $delenda[] = $id;
             }
 
-            if ($gotit) {
-                // Now if we got a hook, then we should *just* remember that for this msn. 
-                $local_hooks[$msn] = array($gotit['id'] => $gotit);
-            } else {
-                // If not, we don't have a hook for this msn and site, so we need to (try to) create one
-                // but only if the MSN is registered for the payment gateway "vipps" ! IOK 2024-12-03
-                $keys = $keysets[$msn] ?? [];
-                $gateway = $keys['gw'] ?? 'vipps';
+            try {
+                foreach ($delenda as $wrong) {
+                    $change = true;
+                    $this->api->delete_webhook($msn, $wrong);
+                }
 
-                if ($gateway == 'vipps') {
+                if ($gotit) {
+                    $local_hooks[$msn] = [$gotit['id'] => $gotit];
+                } elseif (($keysets[$msn]['gw'] ?? 'vipps') == 'vipps') {
+                    // Only register webhooks for the payment gateway. IOK 2024-12-03
                     $change = true;
                     $result = $this->api->register_webhook($msn, $ourselves);
                     if ($result) {
                         $local_hooks[$msn] = [$result['id'] => ['id'=>$result['id'], 'url' => $ourselves, 'secret' => $result['secret']]];
                     }
                 }
+            } catch (Exception $e) {
+                $this->log(sprintf(__("Could not initialize webhooks for this site: %1\$s", 'woo-vipps'), "MSN $msn: " . $e->getMessage()), 'error');
             }
         }
         update_option('_woo_vipps_webhooks', $local_hooks, true);

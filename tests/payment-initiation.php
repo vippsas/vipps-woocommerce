@@ -57,10 +57,16 @@ require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
 
 class TestPaymentGateway extends WC_Gateway_Vipps {
     public function __construct() { $this->api = new TestPaymentApi($this); }
-    public function get_merchant_serial() { return '111111'; }
+    public $selected = '111111';
+    public function get_merchant_serial() { return $this->selected; }
+    public function get_keyset() {
+        return [111111=>['testmode'=>1], 222222=>['testmode'=>0], 333333=>['testmode'=>1]];
+    }
     public function get_orderprefix() { return 'test'; }
-    public function get_key($msn = '') { return 'test-subscription-key'; }
-    public function apiurl($msn = '') { return 'https://vipps.test'; }
+    public function get_key($msn = '') { return isset($this->get_keyset()[$msn]) ? 'key-' . $msn : false; }
+    public function apiurl($msn = '') { return $this->get_keyset()[$msn]['testmode'] ? 'https://vipps.test' : 'https://live.test'; }
+    public function get_clientid($msn = '') { return 'client-' . $msn; }
+    public function get_secret($msn = '') { return 'secret-' . $msn; }
     public function payment_callback_url($token = '', $reference = 0) { return 'https://shop.test/callback'; }
     public function shipping_details_callback_url($token = '', $reference = 0) { return 'https://shop.test/shipping'; }
     public function get_option($key, $empty_value = null) { return $empty_value; }
@@ -69,8 +75,8 @@ class TestPaymentGateway extends WC_Gateway_Vipps {
 }
 
 class TestPaymentApi extends VippsApi {
-    public function get_access_token($msn = '', $force = 0) { return 'test-token'; }
-    public function get_receipt_data($order) { return []; }
+    public function get_access_token($msn = '', $force = 0) { return 'token-' . $msn; }
+    public function get_receipt_data($order) { return ['bottomLine'=>[]]; }
 }
 
 class TestPaymentFacade extends Vipps {
@@ -78,6 +84,12 @@ class TestPaymentFacade extends Vipps {
     public function createCallbackSignal($order, $ok = 0) {}
 }
 
+class VippsCheckout {
+    public static function instance() { return new self(); }
+    public function external_payment_methods() { return []; }
+}
+function wc_terms_and_conditions_page_id() { return 10; }
+function get_permalink($id) { return 'https://shop.test/terms'; }
 function WC() { return $GLOBALS['woo']; }
 function wc_get_order($id) {
     expect($id, $GLOBALS['order']->get_id(), 'order fetched');
@@ -122,13 +134,15 @@ function wp_remote_retrieve_headers($result) { return ['content-type' => 'applic
 function wp_remote_retrieve_body($result) { return json_encode($result['body'], JSON_THROW_ON_ERROR); }
 function wp_remote_request($url, $args) {
     $GLOBALS['requests'][] = [$url, $args];
-    if ($args['method'] === 'GET') {
+    if (!str_ends_with($url, '/epayment/v1/payments') && !str_ends_with($url, '/checkout/v3/session')) {
         return $GLOBALS['status_response'];
     }
 
     expect($args['method'], 'POST', 'new ePayment request method');
     $body = json_decode($args['body'], true, 512, JSON_THROW_ON_ERROR);
     expect($GLOBALS['order']->saved_meta['_vipps_orderid'], $body['reference'], 'reference saved before the POST');
+    expect($GLOBALS['order']->saved_meta['_vipps_msn'], $args['headers']['Merchant-Serial-Number'], 'MSN saved with reference before POST');
+    if (!empty($GLOBALS['interrupt'])) throw new TemporaryVippsAPIException('timeout');
     if ($GLOBALS['overlap']) {
         $GLOBALS['overlap'] = false;
         expect($GLOBALS['gateway']->process_payment(42), [], 'second start with a busy lock');
@@ -252,3 +266,91 @@ $status_response['body']['reference'] = $reference;
 expect($gateway->process_payment(42)['redirect'], 'https://pay.test/' . $reference, 'later attempt reuses saved redirect');
 expect($requests[1][1]['method'], 'GET', 'later attempt only polls');
 echo "Overlapping starts through the lock hooks passed.\n";
+
+function expect_merchant($request, $msn, $endpoint) {
+    [$url, $args] = $request;
+    expect(parse_url($url, PHP_URL_HOST), $endpoint, 'merchant endpoint');
+    expect($args['headers']['Merchant-Serial-Number'], $msn, 'merchant header');
+    expect($args['headers']['Authorization'], 'Bearer token-' . $msn, 'merchant token');
+    expect($args['headers']['Ocp-Apim-Subscription-Key'], 'key-' . $msn, 'merchant subscription key');
+}
+
+foreach ([['111111', '222222', 'vipps.test'], ['222222', '111111', 'live.test']] as [$original, $selected, $host]) {
+    $attempt = $existing + ['_vipps_msn'=>$original];
+    foreach (['CREATED', 'EXPIRED'] as $state) {
+        setup_payment(new WC_Order('pending', 'vipps', $attempt), $state);
+        $gateway->selected = $selected;
+        expect($gateway->process_payment(42), [], 'refuse cross-environment resume or retry');
+        expect_merchant($requests[0], $original, $host);
+        expect(count($requests), 1, 'only inspect original attempt');
+        expect($order->saved_meta, $attempt, 'blocked restart preserves reference, MSN and retry count');
+        expect($order->status, 'pending', 'blocked restart does not cancel');
+        expect(count($notices), 1, 'shopper notified');
+        expect($lock_held, false, 'blocked restart releases lock');
+    }
+    setup_payment(new WC_Order('pending', 'vipps', $attempt), 'AUTHORIZED');
+    $gateway->selected = $selected;
+    expect(isset($gateway->process_payment(42)['vippsMerchantReturnUrl']), true, 'recover already paid order');
+    $api = $gateway->api;
+    $api->epayment_capture_payment($order, 100);
+    $api->epayment_refund_payment($order, 'refund', 50, true);
+    $api->epayment_cancel_payment($order);
+    $api->epayment_get_payment_log($order);
+    $api->add_receipt($order);
+    $api->get_receipt($order);
+    $api->add_category($order, 'https://shop.test/order', null);
+    $status_response['body'] = ['imageId'=>'receipt-image'];
+    $api->add_image_for_merchant($api->get_payment_msn($order), 'fixture', true);
+    expect(count($requests), 9, 'existing payment operations');
+    foreach ($requests as $request) expect_merchant($request, $original, $host);
+}
+
+setup_payment(new WC_Order('pending', 'vipps', $existing + ['_vipps_msn'=>'333333']));
+expect($gateway->process_payment(42)['redirect'], $old_url, 'open session keeps its original merchant');
+expect_merchant($requests[0], '333333', 'vipps.test');
+expect(count($requests), 1, 'no new request on resume');
+expect($order->saved_meta['_vipps_msn'], '333333', 'resume preserves saved MSN');
+
+setup_payment(new WC_Order('pending', 'vipps', $existing + ['_vipps_msn'=>'333333']), 'EXPIRED');
+expect($gateway->process_payment(42)['result'], 'success', 'same-environment merchant change');
+expect_merchant($requests[0], '333333', 'vipps.test');
+expect_merchant($requests[1], '111111', 'vipps.test');
+expect_new_payment($requests[1], $reference . '-1', 'order-key-1');
+expect($order->saved_meta['_vipps_msn'], '111111', 'retry records the new merchant');
+
+setup_payment(new WC_Order('pending', 'vipps', $existing + ['_vipps_msn'=>'999999']));
+expect($gateway->process_payment(42), [], 'missing merchant blocks restart');
+expect($order->status, 'pending', 'missing credentials do not cancel');
+try {
+    $gateway->api->epayment_capture_payment($order, 100);
+    throw new RuntimeException('capture must reject missing credentials');
+} catch (VippsAPIConfigurationException $e) {
+    expect(str_contains($e->getMessage(), '999999'), true, 'configuration error identifies MSN');
+}
+expect($requests, [], 'missing merchant never sends requests to the default account');
+
+setup_payment(new WC_Order());
+$interrupt = true;
+expect($gateway->process_payment(42), [], 'interrupted initiation');
+$interrupt = false;
+expect($order->saved_meta['_vipps_msn'], '111111', 'timeout retains MSN');
+$gateway->selected = '222222';
+expect($gateway->process_payment(42), [], 'MSN protected even without an initiation timestamp');
+expect(count($requests), 1, 'no second POST across environments');
+
+setup_payment(new WC_Order());
+$api = $gateway->api;
+$api->initiate_checkout([], $order, 'https://shop.test/return', 'auth');
+$gateway->selected = '222222';
+$api->checkout_get_session_info($order);
+$api->checkout_modify_session($order);
+$api->checkout_expire_session($order);
+expect(count($requests), 4, 'hosted session operations');
+foreach ($requests as $request) {
+    expect_merchant($request, '111111', 'vipps.test');
+    expect($request[1]['headers']['client_id'], 'client-111111', 'hosted client ID');
+    expect($request[1]['headers']['client_secret'], 'secret-111111', 'hosted client secret');
+}
+$api->epayment_get_payment($reference, '222222');
+expect_merchant($requests[4], '222222', 'live.test');
+echo "Merchant selection, environment restrictions and hosted Checkout passed.\n";

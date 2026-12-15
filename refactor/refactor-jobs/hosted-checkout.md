@@ -22,7 +22,7 @@ The cutoff stops new sessions. Orders with `_vipps_checkout_session` still take 
 
 Everyday manages the corresponding Recurring cutoff, including direct visits to its hosted shortcode with a subscription cart. [Recurring page override](../../recurring/includes/wc-vipps-recurring-checkout.php#L549) · [Shortcode session creation](../../recurring/includes/wc-vipps-recurring-checkout.php#L669)
 
-When removing hosted Checkout, check external callers of the public `WC_Gateway_Vipps::check_payment_status()` method. Remove it and its lifecycle implementation together with the [last internal caller](../../payment/vipps_checkout/VippsCheckout.class.php#L714). Keep `VippsPaymentLifecycle::get_payment_status()` for reading stored status.
+When removing hosted Checkout, check external callers of the public `WC_Gateway_Vipps::check_payment_status()` method. Remove it and its lifecycle implementation together with the [last internal caller](../../payment/vipps_checkout/VippsCheckout.class.php#L717). Keep `VippsPaymentLifecycle::get_payment_status()` for reading stored status.
 
 In a simulated successful Finnish bank transfer, poll normalization produced `SALE` while the delayed worker supplied a top-level `AUTHORIZED` that took precedence over the nested `SALE`. No merchant issue has been reported. The gateway separately checks `_vipps_api = banktransfer` before making capture, cancellation or refund requests. Retain support for existing orders when reviewing status normalization after retirement.
 

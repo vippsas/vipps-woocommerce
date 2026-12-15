@@ -22,18 +22,6 @@ final class VippsPaymentLifecycle {
         }
         // with-lock-held starts here
         try {
-            // Get current merchant serial
-            $msn = $gateway->get_merchant_serial();
-
-            // Do a quick check for correct setup first - this is the most critical point IOK 2018-05-11
-            try {
-                $at = $gateway->api->get_access_token($msn);
-            } catch (Exception $e) {
-                $gateway->log(sprintf(__('Could not get access token when initiating %1$s payment for order id:','woo-vipps'), $gateway->get_payment_method_name()) . $order_id .":\n" . $e->getMessage(), 'error');
-                wc_add_notice(sprintf(__('Unfortunately, the %1$s payment method is currently unavailable. Please choose another method.','woo-vipps'), $gateway->get_payment_method_name()),'error');
-                return [];
-            }
-
             // From the request, get either    [billing_phone] =>  or [vipps phone]
             $phone = '';
             if (isset($_POST['vippsphone'])) {
@@ -68,6 +56,18 @@ final class VippsPaymentLifecycle {
             $attempt_result = self::resolve_existing_attempt($gateway, $order, $order_id, $Vipps);
             if ($attempt_result !== null) {
                 return $attempt_result;
+            }
+
+            // Only a new attempt needs the currently selected merchant. CDX 2026-12-15
+            $msn = $gateway->api->get_start_msn($order);
+
+            // Do a quick check for correct setup first - this is the most critical point IOK 2018-05-11
+            try {
+                $at = $gateway->api->get_access_token($msn);
+            } catch (Exception $e) {
+                $gateway->log(sprintf(__('Could not get access token when initiating %1$s payment for order id:','woo-vipps'), $gateway->get_payment_method_name()) . $order_id .":\n" . $e->getMessage(), 'error');
+                wc_add_notice(sprintf(__('Unfortunately, the %1$s payment method is currently unavailable. Please choose another method.','woo-vipps'), $gateway->get_payment_method_name()),'error');
+                return [];
             }
 
             // Save the session for shipping quotes on partial orders. Hosted Checkout saves it at session start. CDX 2026-12-15
@@ -167,6 +167,11 @@ final class VippsPaymentLifecycle {
                 wc_add_notice(sprintf(__('Unfortunately, the %1$s payment method is currently unavailable. Please choose another method.','woo-vipps'), $gateway->get_payment_method_name()),'error');
                 return [];
             }
+        } catch (VippsAPIConfigurationException $e) {
+            // Keep the original attempt intact on missing credentials or an environment change. CDX 2026-12-15
+            $gateway->log($e->getMessage(), 'error');
+            wc_add_notice(__('Unable to start payment right now. Please try again shortly.', 'woo-vipps'), 'error');
+            return [];
         } finally {
             $gateway::unlockOrder($lock);
         }
@@ -191,6 +196,8 @@ final class VippsPaymentLifecycle {
                     $vipps_status = $gateway->interpret_vipps_order_status($vipps_status);
                     $vipps_session_open = 'initiated' === $vipps_status;
                 }
+            } catch (VippsAPIConfigurationException $e) {
+                throw $e;
             } catch (Exception $e) {
                 /* translators: company name, order id */
                 $gateway->log(sprintf(__('Retry-branch: error getting payment details from %1$s for order id %2$s:','woo-vipps'), $gateway->get_payment_method_name(), $order->get_id()) . "\n" . $e->getMessage(), 'error');
@@ -208,6 +215,9 @@ final class VippsPaymentLifecycle {
                 $returnurl = add_query_arg(['ls' => $limited_session, 'id' => $order_id], $vipps->payment_return_url());
                 return ['result' => 'success', 'redirect' => $returnurl, 'vippsMerchantReturnUrl' => $returnurl];
             }
+
+            // Recovery above does not start a charge. Check before reusing a URL or changing the retry count. CDX 2026-12-15
+            $gateway->api->get_start_msn($order);
 
             // Do we have an active session we can redirect to? LP 2026-02-27
             if ($vipps_session_open && $oldurl) {
@@ -421,23 +431,26 @@ final class VippsPaymentLifecycle {
         }
     }
 
+    // Orders created before MSN persistence still rely on the keyset and reference checks. CDX 2026-12-15
+    public static function matches_payment_merchant($order, $merchant) {
+        $saved = (string) $order->get_meta('_vipps_msn');
+        return $saved === '' || $saved === (string) $merchant;
+    }
+
     // Handle the callback from Vipps ePayment
     public static function handle_callback(WC_Gateway_Vipps $gateway, $result, $order, $ischeckout=false, $iswebhook=false) {
         global $Vipps;
 
         $vippsorderid = $result['orderId'];
-        $merchant= $result['merchantSerialNumber'];
+        $merchant = $result['merchantSerialNumber'] ?? '';
 
         $keyset = $gateway->get_keyset();
-        $me = array_keys($keyset);
-
-        // Validate the callback first
-        if (!in_array($merchant, $me)) {
-            $gateway->log(sprintf(__("%1\$s callback with wrong merchantSerialNumber - might be forged",'woo-vipps'), $gateway->get_payment_method_name()) . " " .  $order->get_id(), 'warning');
+        if (!$order) {
+            $gateway->log(sprintf(__("%1\$s callback for unknown order",'woo-vipps'), $gateway->get_payment_method_name()), 'warning');
             return false;
         }
-        if (!$order) {
-            $gateway->log(sprintf(__("%1\$s callback for unknown order",'woo-vipps'), $gateway->get_payment_method_name()) . " " .  $order->get_id(), 'warning');
+        if (!isset($keyset[$merchant]) || !self::matches_payment_merchant($order, $merchant)) {
+            $gateway->log(sprintf(__("%1\$s callback with wrong merchantSerialNumber - might be forged",'woo-vipps'), $gateway->get_payment_method_name()) . " " . $order->get_id(), 'warning');
             return false;
         }
         $order_id = $order->get_id();
@@ -483,6 +496,7 @@ final class VippsPaymentLifecycle {
             'is_checkout' => $ischeckout,
             'is_webhook' => $iswebhook,
             'payment_reference' => $vippsorderid,
+            'payment_msn' => (string) $merchant,
         ];
         // We'll check the status of this order in a minute. At that time, the customer should have been able to return to the store
         // and have the order finalized the 'normal' way, but if they don't, we'll handle it async. 2026-04-21
@@ -505,7 +519,7 @@ final class VippsPaymentLifecycle {
     }
 
     /** Runs in action scheduler: sync woo status from Vipps callback data. Handle shipping etc. for Express. LP 2026-03-31 */
-    public static function action_process_callback(WC_Gateway_Vipps $gateway, $order_id, $is_checkout, $is_webhook, $payment_reference = null) {
+    public static function action_process_callback(WC_Gateway_Vipps $gateway, $order_id, $is_checkout, $is_webhook, $payment_reference = null, $payment_msn = null) {
         /* translators: order id */
         $gateway->log(sprintf(__('Callback process action running for order %1$s.', 'woo-vipps'), $order_id));
 
@@ -520,7 +534,9 @@ final class VippsPaymentLifecycle {
         $data = $order->get_meta('_vipps_callback_data');
         $reference = (string) $payment_reference;
         if ($reference === '' || $reference !== (string) $order->get_meta('_vipps_orderid')
-            || !is_array($data) || $reference !== (string) ($data['orderId'] ?? '')) {
+            || !is_array($data) || $reference !== (string) ($data['orderId'] ?? '')
+            || ($payment_msn !== null && (string) $payment_msn !== (string) ($data['merchantSerialNumber'] ?? ''))
+            || !self::matches_payment_merchant($order, $data['merchantSerialNumber'] ?? '')) {
             return false;
         }
 

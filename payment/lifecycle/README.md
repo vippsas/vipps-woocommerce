@@ -10,27 +10,29 @@ The existing public methods on [WC_Gateway_Vipps](../gateways/WC_Gateway_Vipps.c
 
 | Symptom | First place to look | What to compare |
 | --- | --- | --- |
-| A second click fails or sends the shopper back to an old window | [Start](VippsPaymentLifecycle.class.php#L8) and [existing attempt](VippsPaymentLifecycle.class.php#L176) | Woo status, lock result, provider status, saved URL and retry count |
-| Payment was authorized but the customer is still waiting | [Return poll](VippsPaymentLifecycle.class.php#L265) | Stored and polled status **after interpretation**, Woo status, `_vipps_shipping_set` and `_vipps_attempt_finalized` |
-| Callback arrived but nothing happened | [Receipt](VippsPaymentLifecycle.class.php#L425) and [worker](VippsPaymentLifecycle.class.php#L508) | Receipt time, scheduled action, reference on job, order and saved payload, and whether the order was still pending |
-| No return and no usable callback | [Periodic scan](VippsPaymentLifecycle.class.php#L588) and [individual check](VippsPaymentLifecycle.class.php#L617) | Payment method, creation date, initiation time, reference and payment attempt finalization marker |
-| Express is still pending after the delayed callback or periodic failsafe | [set_order_status_by_payment_details()](VippsPaymentLifecycle.class.php#L648) | REST result, reloaded order, shipping marker and saved callback data |
-| Provider and Woo statuses disagree | [Normalization](VippsPaymentLifecycle.class.php#L838), [interpretation](VippsPaymentLifecycle.class.php#L792) and [transaction metadata](VippsPaymentLifecycle.class.php#L765) | Provider state, legacy status, interpreted status and the path that acted on it |
+| A second click fails or sends the shopper back to an old window | [Start](VippsPaymentLifecycle.class.php#L8) and [existing attempt](VippsPaymentLifecycle.class.php#L181) | Woo status, lock result, provider status, saved URL and retry count |
+| Payment was authorized but the customer is still waiting | [Return poll](VippsPaymentLifecycle.class.php#L275) | Stored and polled status **after interpretation**, Woo status, `_vipps_shipping_set` and `_vipps_attempt_finalized` |
+| Callback arrived but nothing happened | [Receipt](VippsPaymentLifecycle.class.php#L441) and [worker](VippsPaymentLifecycle.class.php#L522) | Receipt time, scheduled action, reference on job, order and saved payload, and whether the order was still pending |
+| No return and no usable callback | [Periodic scan](VippsPaymentLifecycle.class.php#L604) and [individual check](VippsPaymentLifecycle.class.php#L633) | Payment method, creation date, initiation time, reference and payment attempt finalization marker |
+| Express is still pending after the delayed callback or periodic failsafe | [set_order_status_by_payment_details()](VippsPaymentLifecycle.class.php#L664) | REST result, reloaded order, shipping marker and saved callback data |
+| Provider and Woo statuses disagree | [Normalization](VippsPaymentLifecycle.class.php#L854), [interpretation](VippsPaymentLifecycle.class.php#L808) and [transaction metadata](VippsPaymentLifecycle.class.php#L781) | Provider state, legacy status, interpreted status and the path that acted on it |
 
 ## One order, several attempts
 
-Classic checkout, pay-for-order, the [Store API bridge](../checkout/VippsStoreApiPaymentBridge.class.php) and [Express](../express/VippsExpress.class.php#L935) reach the gateway's `process_payment()`. Express first creates an anonymous partial order. The Woo order ID and key stay stable. The [API client](../api/VippsApi.class.php#L492) builds an attempt-specific reference and idempotency key using the retry count. It saves the reference as `_vipps_orderid` and the transaction ID before sending the request.
+Classic checkout, pay-for-order, the [Store API bridge](../checkout/VippsStoreApiPaymentBridge.class.php) and [Express](../express/VippsExpress.class.php#L935) reach the gateway's `process_payment()`. Express first creates an anonymous partial order. The Woo order ID and key stay stable. The [API client](../api/VippsApi.class.php#L527) builds an attempt-specific reference and idempotency key using the retry count. It saves the reference as `_vipps_orderid` and the transaction ID before sending the request.
 
-1. `woo_vipps_before_process_payment` runs before the [order lock](VippsPaymentLifecycle.class.php#L913). A start waits up to five seconds for a ten-second lease. The order must be pending or failed.
-2. With an existing `_vipps_init_timestamp`, check the current payment at Vipps. An open session with a saved `_vipps_orderurl` reuses it. Authorization or completion instead issues a merchant return URL with a separate recovery token. The original return token remains valid.
+1. `woo_vipps_before_process_payment` runs before the [order lock](VippsPaymentLifecycle.class.php#L929). A start waits up to five seconds for a ten-second lease. The order must be pending or failed.
+2. With an existing `_vipps_init_timestamp`, check the current payment at Vipps. An open session can reuse its saved `_vipps_orderurl` only within the same environment. Authorization or completion instead issues a merchant return URL with a separate recovery token. The original return token remains valid.
 3. Otherwise `woo_vipps_enable_payment_retry` receives the proposed decision, order, interpreted status and next retry count. An unknown lookup result defaults to no retry, which currently cancels the order. A permitted retry increments `_vipps_retry_count`.
 4. A new start saves the Woo session cookie on the order only for partial orders that still need to be populated, then requests payment. Success stores the URL, timestamp, callback and return token hashes, sets `_vipps_status` to `INITIATE`, clears the recovery token and `_vipps_attempt_finalized`, then runs `woo_vipps_before_redirect_to_vipps`. Reuse and recovery return earlier.
 
-A duplicate reference has a separate [409 fallback](VippsPaymentLifecycle.class.php#L147). See the [initiation baseline](../../refactor/refactor-jobs/payment-initiation-baseline.md) for the unresolved timeout and retry cases. The order does not yet record its originating [merchant serial number](../../refactor/refactor-jobs/payment-attempt-msn.md).
+A duplicate reference has a separate [409 fallback](VippsPaymentLifecycle.class.php#L147). See the [initiation baseline](../../refactor/refactor-jobs/payment-initiation-baseline.md) for the unresolved timeout and retry cases. The API saves [the merchant serial number](../../refactor/refactor-jobs/payment-attempt-msn.md) as `_vipps_msn` with `_vipps_orderid` before sending the request.
+
+The status lookup uses the recorded merchant. Recovery of an already authorized payment remains possible across a test/live switch. Before reopening the payment page or incrementing the retry counter, the lifecycle checks that both MSNs resolve to the same environment. Missing credentials or an environment mismatch stop the restart with a notice and a log entry. A new retry in the same environment uses the newly selected merchant. Older orders without an MSN use the configured merchant until a new attempt is created.
 
 ### Shipping session and browser return
 
-[Express initiation](VippsPaymentLifecycle.class.php#L73) and [hosted Checkout session creation](../vipps_checkout/VippsCheckout.class.php#L529) call [save_session_in_order()](../gateways/WC_Gateway_Vipps.class.php#L2553). It saves the customer ID in the Woo session and the session cookie in `_vipps_sessiondata` on the order. The [shipping callback](../express/VippsExpressShipping.class.php#L1113) arrives without browser cookies and needs the original cart and customer for rates and VAT. The delayed callback worker and periodic failsafe use a [separate REST request](../express/VippsExpress.class.php#L1341) to populate the partial order. The endpoint currently restores the original session even for address-only orders. Applying a quoted rate does not require that session. See [original-cart handling and callback timing](../../refactor/refactor-jobs/express-original-cart.md).
+[Express initiation](VippsPaymentLifecycle.class.php#L73) and [hosted Checkout session creation](../vipps_checkout/VippsCheckout.class.php#L532) call [save_session_in_order()](../gateways/WC_Gateway_Vipps.class.php#L2564). It saves the customer ID in the Woo session and the session cookie in `_vipps_sessiondata` on the order. The [shipping callback](../express/VippsExpressShipping.class.php#L1113) arrives without browser cookies and needs the original cart and customer for rates and VAT. The delayed callback worker and periodic failsafe use a [separate REST request](../express/VippsExpress.class.php#L1341) to populate the partial order. The endpoint currently restores the original session even for address-only orders. Applying a quoted rate does not require that session. See [original-cart handling and callback timing](../../refactor/refactor-jobs/express-original-cart.md).
 
 Ordinary wallet and card starts skip that save. A retry on a populated partial order also skips it. Browser return still uses the limited or recovery token and records the order in the returning browser's `_vipps_session_orders`, even when the shopper returns in another browser.
 
@@ -38,13 +40,13 @@ Ordinary wallet and card starts skip that save. A retry on a populated partial o
 
 ### Normal path when the shopper returns
 
-The [return controller](../Vipps.class.php#L3089) verifies the session and normally polls once for a pending order. The poll takes the order lock without waiting and reloads the order. A busy lock or lookup error leaves the previous Woo status in place.
+The [return controller](../Vipps.class.php#L3100) verifies the session and normally polls once for a pending order. The poll takes the order lock without waiting and reloads the order. A busy lock or lookup error leaves the previous Woo status in place.
 
 Repeated polls usually see an unchanged initiated payment and skip order writes. An unchanged `AUTHORIZED` or `SALE` can still need work if the previous request saved the provider status before populating the partial order. Resume that attempt unless `_vipps_attempt_finalized` is set. Check the provider value here because the legacy interpreter also groups `REFUNDED` under `authorized`.
 
-If Woo still reports `pending`, show the waiting page. Each [AJAX check](../Vipps.class.php#L2846) can poll once. The return controller's local `$do_poll` switch only controls polling at return.
+If Woo still reports `pending`, show the waiting page. Each [AJAX check](../Vipps.class.php#L2857) can poll once. The return controller's local `$do_poll` switch only controls polling at return.
 
-Use [get_payment_status](VippsPaymentLifecycle.class.php#L251) to interpret the status already stored on the order. The return controller and waiting page use it after checking Woo status. Cancellation and refund handlers use it after their own payment details refresh. The public gateway method [check_payment_status](VippsPaymentLifecycle.class.php#L255) can also poll and finalize the payment attempt on a pending order when the stored status has advanced. The [hosted Checkout session poll](../vipps_checkout/VippsCheckout.class.php#L714) still uses that behavior.
+Use [get_payment_status](VippsPaymentLifecycle.class.php#L261) to interpret the status already stored on the order. The return controller and waiting page use it after checking Woo status. Cancellation and refund handlers use it after their own payment details refresh. The public gateway method [check_payment_status](VippsPaymentLifecycle.class.php#L265) can also poll and finalize the payment attempt on a pending order when the stored status has advanced. The [hosted Checkout session poll](../vipps_checkout/VippsCheckout.class.php#L717) still uses that behavior.
 
 ### First failsafe when the shopper never returns
 
@@ -56,7 +58,7 @@ The callback can also arrive just as the shopper returns. Processing both immedi
 
 The [HTTP controller](../Vipps.class.php#L2313) verifies and routes the request. For ePayment the controller selects ABORTED, EXPIRED, AUTHORIZED and TERMINATED for callback handling. Receipt checks merchant and reference, signals the waiting page, saves `_vipps_callback_received_at` and `_vipps_callback_data`, then fires `woo_vipps_callback_received` with order, payload and an empty transaction array. The receipt timestamp is distinct from `_vipps_callback_timestamp` written with transaction metadata.
 
-Action Scheduler runs `woo_vipps_action_process_callback` in group `woo-vipps` about a minute later. Its arguments are order ID, Checkout flag, webhook flag and payment reference. The worker requires a matching reference on job, order and stored payload before processing **or clearing** anything. A matching job clears the payload if Woo has already moved on. For a pending order it builds payment details from the event and calls `set_order_status_by_payment_details()`. A failed shipping check leaves the payload available.
+Action Scheduler runs `woo_vipps_action_process_callback` in group `woo-vipps` about a minute later. Its arguments are order ID, Checkout flag, webhook flag, payment reference and MSN. The worker checks the queued MSN against the stored payload and the payload against the order's recorded MSN. Jobs queued before MSN support can omit the fifth argument. The worker requires a matching reference on job, order and stored payload before processing **or clearing** anything. A matching job clears the payload if Woo has already moved on. For a pending order it builds payment details from the event and calls `set_order_status_by_payment_details()`. A failed shipping check leaves the payload available.
 
 ### Second failsafe when the store never receives the callback
 
@@ -76,7 +78,7 @@ The order lock protects starts, return polling and the shipping writers describe
 | Retry on failure | Allowed for eligible orders | The delayed worker allows retry for eligible orders. The periodic failsafe disables it |
 | Direct sale (`SALE`) | Saves details from the return poll before Woo completion | Fetches and saves fresh details before Woo completion because the queued callback can be stale. The periodic failsafe shares this code and currently makes the extra lookup too |
 
-[Retry eligibility](VippsPaymentLifecycle.class.php#L239) accepts ordinary ePayment or an order with shipping set.
+[Retry eligibility](VippsPaymentLifecycle.class.php#L249) accepts ordinary ePayment or an order with shipping set.
 
 ## Why payment statuses are interpreted
 
@@ -84,7 +86,7 @@ Older APIs exposed order statuses such as `CAPTURED` and `REFUNDED`. When the AP
 
 The [current ePayment state model](https://developer.vippsmobilepay.com/docs/APIs/epayment-api/api-guide/concepts/#payment-states) starts at `CREATED` and ends at `ABORTED`, `EXPIRED`, `AUTHORIZED` or `TERMINATED`. After authorization the state stays `AUTHORIZED` even after capture, refund or cancellation of the reservation. `CAPTURED`, `REFUNDED` and `CANCELLED` are [operation events](https://developer.vippsmobilepay.com/docs/APIs/webhooks-api/events/). Check the payment aggregate to determine how much remains available to capture or refund.
 
-The [interpreter](VippsPaymentLifecycle.class.php#L792) maps historical `CAPTURED` and `REFUNDED` values to `authorized` because both imply prior authorization. The plugin also retains `SALE` to represent immediate capture, including Finnish bank transfers. Hosted Vipps Checkout does not itself report `SALE`.
+The [interpreter](VippsPaymentLifecycle.class.php#L808) maps historical `CAPTURED` and `REFUNDED` values to `authorized` because both imply prior authorization. The plugin also retains `SALE` to represent immediate capture, including Finnish bank transfers. Hosted Vipps Checkout does not itself report `SALE`.
 
 The delayed callback worker and periodic failsafe share `set_order_status_by_payment_details()`, which checks literal `AUTHORIZED` and `SALE` when choosing completion. Check this method and the return poll before adding a state. The gateway's [payment_complete](../gateways/WC_Gateway_Vipps.class.php#L2380) handles autocapture and WooCommerce completion. Capture, refund and release remain gateway operations.
 

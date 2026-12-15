@@ -1,16 +1,21 @@
 # Record the merchant account used for a one-time payment
 
-## Problem
+## Implemented on the refactor branch
 
-The gateway selects a merchant serial number (MSN) when it creates an ePayment. It saves the provider reference on the WooCommerce order but omits the originating MSN. Most subsequent operations use the currently configured merchant. After a merchant or test/live switch, even the lookup that decides whether an attempt can be reused may query a different account. [Initiation writes](../../payment/api/VippsApi.class.php#L563) · [Current callers by operation](../refactor-notes.md#epayment-msn-selection)
+Each new ePayment or hosted Checkout attempt saves `_vipps_msn` with `_vipps_orderid` before the outbound request. Only the current pair is stored. Credentials and the environment come from the keyset. See [merchant selection](../../payment/api/README.md#merchant-selection-and-authentication) and [operations by MSN](../refactor-notes.md#epayment-msn-selection).
 
-## Scope
+- Check the existing attempt using its recorded merchant. An authorized payment can return to the shop after a mode switch.
+- Refuse to resume an open payment or start a retry across environments. Within one environment reuse the original open session or save the newly selected MSN with a new retry reference.
+- If a recorded merchant is unavailable, report the configuration error. Older orders without an MSN retain the historical fallback without backfilling. Their original environment cannot be inferred.
+- Check the MSN and reference before handling a callback. New scheduled jobs carry both values. The optional fifth argument allows older jobs to run with their original reference and payload checks.
 
-Treat this as a payment correctness fix with its own release and verification. Record the MSN actually used for each new payment attempt alongside its provider reference. Use that association for reuse checks, status, capture, cancellation, refund, and event-log reads. Account for delayed callbacks and queued work that refer to an earlier attempt on the same WooCommerce order. The verified webhook already supplies an MSN on one lookup path.
+## Keyset preparation
 
-Resolve the credentials and API environment for the recorded MSN. The current keyset includes the test merchant only when test mode is enabled. Define how to report unavailable credentials and how to handle older payments whose merchant cannot be established. A current setting alone is insufficient evidence for backfilling an older order. The broader merchant settings design has its own [follow-up](api.md#merchant-configuration-follow-up). [Keyset construction](../../payment/gateways/WC_Gateway_Vipps.class.php#L448)
+The [payment keyset](../../payment/gateways/README.md#merchant-selection-and-webhooks) now includes both configured merchants independently of test mode. [Automated checks](../../tests/payment-keyset.php) cover cached credentials, environment selection and webhook maintenance per merchant. Verify with real test and live credentials before relying on cross-environment operations.
 
-## Verify
+The [initiation tests](../../tests/payment-initiation.php) cover both environment switches, same-environment merchant changes, interrupted starts, missing credentials, hosted sessions and existing-payment requests. The [callback tests](../../tests/payment-callback-attempt.php) cover stale jobs and merchant mismatches. The broader merchant settings design remains a [separate job](api.md#merchant-configuration-follow-up).
+
+## Verify in WooCommerce
 
 - Create a payment, switch the merchant or test/live setting, and check the MSN and endpoint used for each existing-payment operation. Cover both switch directions and a missing keyset.
 - Reuse an open attempt, then exercise a new retry with a different reference. Include a delayed event for the earlier reference and an interrupted initiation where the provider outcome is uncertain.

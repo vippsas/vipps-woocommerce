@@ -2,7 +2,7 @@
 
 ## Before
 
-`payment.php` loaded the root-level QR controller. The controller registers the `vipps_qr_code` post type and admin pages, tracks local metadata, and uses `VippsApi` to synchronize with Vipps. Registration depends on store configuration and the `woo_vipps_support_qr_codes` filter. [QR controller](../../payment/admin/qr-codes/VippsQRCodeController.class.php#L45) · [Remote QR methods](../../payment/api/VippsApi.class.php#L1293)
+`payment.php` loaded the root-level QR controller. The controller registers the `vipps_qr_code` post type and admin pages, tracks local metadata, and uses `VippsApi` to synchronize with Vipps. Registration depends on store configuration and the `woo_vipps_support_qr_codes` filter. [QR controller](../../payment/admin/qr-codes/VippsQRCodeController.class.php#L45) · [Remote QR methods](../../payment/api/VippsApi.class.php#L1329)
 
 ## After
 

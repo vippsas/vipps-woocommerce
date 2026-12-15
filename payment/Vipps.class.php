@@ -2422,6 +2422,12 @@ else:
                 }
             }
 
+            // References can occur under more than one merchant. Check before exposing an order to hooks. CDX 2026-12-15
+            if ($order && !VippsPaymentLifecycle::matches_payment_merchant($order, $msn)) {
+                $this->log("Webhook MSN $msn does not match order " . $order->get_id(), 'warning');
+                return false;
+            }
+
             // This will run for all events, not just the one this handler handles IOK 2023-12-21
             do_action('woo_vipps_webhook_event', $result, $order);
 
@@ -2469,6 +2475,11 @@ else:
         if (!$order->get_meta('_vipps_authtoken') || (!wp_check_password($_REQUEST['tk'], $order->get_meta('_vipps_authtoken')))) {
             $this->log("Wrong authtoken on Vipps payment details callback", 'error');
             exit();
+        }
+
+        if (!VippsPaymentLifecycle::matches_payment_merchant($order, $result['merchantSerialNumber'] ?? '')) {
+            $this->log("Checkout callback MSN does not match order " . $orderid, 'warning');
+            return false;
         }
 
         do_action('woo_vipps_callback_checkout', $result);
