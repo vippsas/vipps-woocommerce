@@ -92,9 +92,9 @@ msgstr "%1$s on asennettu, mutta ei ole aktiivinen. Aktivoi se <a href='%2$s'>la
 msgid "%1$s is not an image that can be uploaded to %2$s"
 msgstr "%1$s ei ole kuva, jonka voi ladata %2$s:n"
 
-#: payment/Vipps.class.php:4278
-#: payment/Vipps.class.php:4445
-#: payment/Vipps.class.php:4482
+#: payment/express/VippsExpress.class.php:692
+#: payment/express/VippsExpress.class.php:846
+#: payment/express/VippsExpress.class.php:883
 #, php-format
 msgid "%1$s is not available for this order"
 msgstr "%1$s ei ole saatavilla tähän tilaukseen"
@@ -105,7 +105,7 @@ msgid "%1$s is not installed. You can install it <a href='%2$s'>here!</a>"
 msgstr "%1$s ei ole asennettu. Voit asentaa sen <a href='%2$s'>täältä!</a>"
 
 #: payment/Vipps.class.php:1253
-#: payment/Vipps.class.php:4165
+#: payment/express/VippsExpress.class.php:959
 #: payment/gateways/WC_Gateway_Vipps.class.php:1049
 #: payment/gateways/WC_Gateway_Vipps.class.php:2165
 #: payment/gateways/WC_Gateway_Vipps.class.php:2229
@@ -414,7 +414,7 @@ msgstr "Odottamaton virhe tapahtui palautettaessa maksua Vipps/MobilePayssa."
 msgid "An unknown error has occurred."
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:2927
+#: payment/express/VippsExpress.class.php:390
 msgid "Anonymous customer"
 msgstr "Anonyymi asiakas"
 
@@ -888,9 +888,9 @@ msgstr "Ei voitu varata maksua, koska tila ei ole RESERVED tai PARTIALLY_CAPTURE
 msgid "Could not connect to %1$s"
 msgstr "Yhteyttä %1$s:hin ei saatu muodostettua"
 
-#: payment/Vipps.class.php:4142
-#: payment/Vipps.class.php:4146
-#: payment/Vipps.class.php:4155
+#: payment/express/VippsExpress.class.php:936
+#: payment/express/VippsExpress.class.php:940
+#: payment/express/VippsExpress.class.php:949
 msgid "Could not create order"
 msgstr "Tilausta ei voitu luoda"
 
@@ -1291,7 +1291,7 @@ msgstr ""
 msgid "English"
 msgstr "Englanti"
 
-#: payment/Vipps.class.php:4153
+#: payment/express/VippsExpress.class.php:947
 msgid "Error calculating static shipping"
 msgstr "Virhe staattisen toimituksen laskennassa"
 
@@ -1329,7 +1329,7 @@ msgstr "Virhe QR-koodin kuvan lataamisessa: %1$s"
 msgid "Error during order confirmation"
 msgstr "Virhe tilauksen vahvistuksen aikana"
 
-#: payment/Vipps.class.php:4464
+#: payment/express/VippsExpress.class.php:865
 msgid "Error finding product - cannot create order"
 msgstr "Virhe tuotteen löytämisessä - tilausta ei voi luoda"
 
@@ -2359,11 +2359,11 @@ msgstr "Valitse yksi"
 msgid "Select variant"
 msgstr "Valitse vaihtoehto"
 
-#: payment/Vipps.class.php:4478
+#: payment/express/VippsExpress.class.php:879
 msgid "Selected product variant is not available"
 msgstr "Valittu tuotevaihtoehto ei ole saatavilla"
 
-#: payment/Vipps.class.php:4488
+#: payment/express/VippsExpress.class.php:889
 msgid "Selected product variant is not available for purchase"
 msgstr "Valittu tuotevaihtoehto ei ole ostettavissa"
 
@@ -2445,7 +2445,7 @@ msgstr "Näytä täydelliset tapahtuman tiedot"
 msgid "Show QR codes not synchronized to this site"
 msgstr "Näytä QR-koodit, joita ei ole synkronoitu tälle sivustolle"
 
-#: payment/Vipps.class.php:4296
+#: payment/express/VippsExpress.class.php:710
 #, php-format
 msgid "Some of the products in your cart are no longer available in the quantities you have ordered. Please <a href=\"%1$s\">edit your order</a> before continuing the checkout"
 msgstr "Joitakin ostoskorissasi olevia tuotteita ei ole enää saatavilla tilaamassasi määrässä. <a href=\"%1$s\">Muokkaa tilaustasi</a> ennen kassalle jatkamista"
@@ -2865,7 +2865,7 @@ msgstr "Tuntematon tilaus"
 msgid "Unknown payment status"
 msgstr "Tuntematon maksun tila"
 
-#: payment/Vipps.class.php:4469
+#: payment/express/VippsExpress.class.php:870
 msgid "Unknown product, cannot create order"
 msgstr "Tuntematon tuote, tilausta ei voi luoda"
 
@@ -3221,7 +3221,7 @@ msgstr ""
 msgid "Your phone number where Porterbuddy may send you important messages. Format must be MSISDN (including country code). Example: \"4791234567\""
 msgstr "Puhelinnumerosi, johon Porterbuddy voi lähettää sinulle tärkeitä viestejä. Annettava MSISDN-muodossa (maakoodi mukaan lukien). Esimerkki: \"4791234567\""
 
-#: payment/Vipps.class.php:4493
+#: payment/express/VippsExpress.class.php:894
 msgid "Your product is temporarily no longer available for purchase"
 msgstr "Tuote ei ole tilapäisesti enää ostettavissa"
 
@@ -5109,7 +5109,7 @@ msgstr ""
 msgid "Cannot use shipping method %2$s in %1$s %3$s: the shipping method isn't serializable."
 msgstr ""
 
-#: payment/express/VippsExpress.class.php:521
+#: payment/express/VippsExpress.class.php:657
 msgid "Error creating customer in %s: "
 msgstr ""
 
@@ -5173,12 +5173,12 @@ msgstr ""
 msgid "Unexpected %s response"
 msgstr ""
 
-#: payment/express/VippsExpress.class.php:523
+#: payment/express/VippsExpress.class.php:659
 msgid "Unknown error customer in %s."
 msgstr ""
 
-#: payment/Vipps.class.php:4258
-#: payment/Vipps.class.php:4343
+#: payment/express/VippsExpress.class.php:673
+#: payment/express/VippsExpress.class.php:749
 msgid "No data passed to %s"
 msgstr ""
 

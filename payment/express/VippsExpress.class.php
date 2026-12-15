@@ -339,6 +339,142 @@ final class VippsExpress {
         return $billing;
     }
 
+    // Checkout v3 does *not* provide userDetails. Checkout v2 and epayment *does*. But Checkout additionally allows
+    // for anonymous purchases, in which case there is *no* user details. In this case we provide an anonymous user so we can actually create an order.
+    // To handle this, we provide this utility that ensures we have userDetails no matter the input. For this we use the anonymous filters and "billingDetails" if present
+    // if not, we use shippingDetails. IOK 2023-01-10
+    // Also, epayment uses mobileNumber and checkout uses phoneNumber, so normalize.
+    public static function ensure_userDetails($vippsdata, $order) {
+        $userDetails = [];
+
+        // If we have userDetails, use it (ecom API with user data requested - Express Checkout
+        if (isset($vippsdata['userDetails'])) {
+            $userDetails = $vippsdata['userDetails'];
+            // This is the verified user information from the app - this is always the customer for Express Checkout, but not for Checkout IOK 2025-08-12
+            // Also, it may not always be available - it depends on consent and whether scope was added (probably) in epayment_initate_payment. IOK 2026-08-18
+            $sub = "";
+            if (isset($vippsdata['profile']) && isset($vippsdata['profile']['sub'])) {
+                $sub = $vippsdata['profile']['sub'];
+            }
+            $userDetails['sub'] = $sub;
+
+        } else if (isset($vippsdata['billingDetails'])) {
+            // Otherwise this is now Checkout, and we want to get it from billingDetails preferrably
+            $addr = $vippsdata['billingDetails'];
+            $phone = $addr['phoneNumber'];
+            $userDetails = array(
+                    'firstName' => $addr['firstName'],
+                    'lastName' => $addr['lastName'],
+                    'email' => $addr['email'],
+                    'phoneNumber' => $phone,
+                    // This is the verified user information from the app - this is always the customer for Express Checkout, but not for Checkout IOK 2025-08-12
+                    'sub' => ""
+                    );
+
+        // Or use shippingDetails - this is still Checkout
+        } else if (isset($vippsdata['shippingDetails'])) {
+            $addr = $vippsdata['shippingDetails'];
+            $phone = $addr['phoneNumber'];
+            $userDetails = array(
+                    'firstName' => $addr['firstName'],
+                    'lastName' => $addr['lastName'],
+                    'email' => $addr['email'],
+                    'phoneNumber' => $phone,
+                    // This is the verified user information from the app - this is always the customer for Express Checkout, but not for Checkout IOK 2025-08-12
+                    'sub' => ""
+                    );
+
+        // And it is possible to not require user details in Checkout at all (or if not using express)
+        } else {
+            $userDetails = array(
+                    'firstName' => apply_filters('woo_vipps_anon_customer_first_name', __('Anonymous customer', 'woo-vipps'), $order),
+                    'lastName' => apply_filters('woo_vipps_anon_customer_last_name', "", $order),
+                    'email' => apply_filters('woo_vipps_anon_customer_email', '', $order),
+                    'phoneNumber' => apply_filters('woo_vipps_anon_customer_phone_number', '', $order),
+                    'sub' => ""
+                    );
+        }
+
+        // An ePayment lookup during Checkout cancellation can return only an email address. CDX 2026-12-15
+        $userDetails['firstName'] = $userDetails['firstName'] ?? '';
+        $userDetails['lastName'] = $userDetails['lastName'] ?? '';
+        $userDetails['email'] = $userDetails['email'] ?? '';
+        $phone = $userDetails['phoneNumber'] ?? ($userDetails['mobileNumber'] ?? "");
+        $userDetails['phoneNumber'] = $phone;
+        $userDetails['mobileNumber'] = $phone;
+
+        // No longer used, but try to provide it for backwards compatibility
+        $userDetails['userId'] = $userDetails['phoneNumber'];
+        // This is possible to get iff we have the 'sub', unfortunately it is not passed directly in several of the apis. IOK 2025-08-12
+        $userDetails['email_verified'] = ($userDetails['email_verified'] ?? false);
+
+        $vippsdata['userDetails'] = $userDetails;
+
+        return $vippsdata;
+    }
+
+    // IOK 2025-08-12 Normalize the shippingDetails field for backwards compatibility, since this is different from old express, new express and checkout.
+    public static function normalizeShippingDetails($result, $order) {
+
+        // We may actually get no shipping details eg. for Checkout when not asking for addresses etc.
+        if (!isset($result['shippingDetails'])) {
+            $result['shippingDetails']  = ['address' => [] ];
+        }
+        $details = $result['shippingDetails'];
+
+        $user = $result['userDetails']; // Normalized earlier
+        $address = $details['address'] ?? [];
+
+        // No address, but we have a list of addresses in the userDetails field. This is ecom with the address scope added.
+        // We will use the first one.
+        if (empty($address) && isset($result['userDetails']) && isset($result['userDetails']['addresses']) && !empty($result['userDetails']['addresses'])) {
+           $address = $result['userDetails']['addresses'][0];
+        }
+
+        // Checkout has address info inside shippingDetails, whereas Express Checkout now has it in an address field IOK 2025-08-12
+        if (empty($address)) {
+            $address['firstName']  = $details['firstName'] ?? "";
+            $address['lastName']  = $details['lastName'] ?? "";
+            $address['email']  = $details['email'] ??  "";
+            $address['mobileNumber'] = $details['phoneNumber'] ?? "";
+            $address['addressLine1'] = $details['streetAddress'] ?? "";
+            $address['addressLine2'] =  "";
+            $address['city'] = $details['city'] ?? "";
+            $address['postCode'] =  $details['postalCode'] ?? "";
+            $address['country'] = $details['country'] ?? "";
+        }
+
+        // Need at least a country for VAT so add our own.
+        if (!$address['country']) {
+            $countries=new WC_Countries();
+            $address['country'] = $countries->get_base_country();
+        }
+
+        // Normalize from user details when neccessary (mostly for new express)
+        $address['firstName'] =  ($address['firstName'] ?? "") ?: $user['firstName'];
+        $address['lastName'] =  ($address['lastName'] ?? "")  ?: $user['lastName'];
+        $address['email'] =  ($address['email'] ?? "") ?: $user['email'];
+        $address['mobileNumber'] =  ($address['mobileNumber'] ?? "") ?: $user['mobileNumber'];
+
+        // phoneNumber is checkout, mobileNumber is epayment
+        $address['phoneNumber'] = $address['mobileNumber'];
+        // addressline1 and 2 are epayment, streetAddress is checkout
+        $address['streetAddress'] =  $address['addressLine1'];
+        // postCode is epayment, postalCode is checkout
+        $address['postalCode'] =  $address['postCode'];
+
+
+        // Ensure we have 'address' as in Express/epayment
+        $details['address'] = $address;
+
+        // Name change from Checkout/Express to new Express from MethodId to OptionId IOK 2025-08-12
+        $details['shippingMethodId'] = $details['shippingMethodId'] ?? ($details['shippingOptionId'] ?? "");
+        $details['shippingOptionId'] = $details['shippingMethodId'];
+
+        $result['shippingDetails'] = $details;
+        return $result;
+    }
+
     // The various Vipps APIs return address info with various keys and formats, so we need to translate all of them
     // to a canonical format.
     public static function canonicalize_vipps_address($gateway, $address, $user) {
@@ -529,5 +665,353 @@ final class VippsExpress {
     // clears the Express flag. Ordinary checkout orders never need this step. CDX 2026-12-15
     public static function is_order_populated($order) {
         return (bool) $order->get_meta('_vipps_shipping_set');
+    }
+
+    public static function start_cart_checkout($vipps, $request) {
+        $args = $request->get_json_params();
+        if (!$args) {
+            return new WP_Error('no_data', sprintf(__('No data passed to %s', 'woo-vipps'), Vipps::ExpressCheckoutName()), ['status' => 400]);
+        }
+
+        // Since this is the REST api, we need to load the cart manually here. IOK 2026-08-27
+        if ( is_null( WC()->cart ) ) {
+            WC()->frontend_includes();
+            if ( ! WC()->session instanceof WC_Session ) {
+                WC()->session = new WC_Session_Handler();
+                WC()->session->init();
+            }
+            if (is_null( WC()->customer)) {
+                WC()->customer = new WC_Customer( get_current_user_id(), true );
+            }
+            WC()->cart = new WC_Cart();
+            WC()->cart->get_cart_from_session();
+        }
+
+        $gw = $vipps->gateway();
+        if (!$gw->express_checkout_available() || !$gw->cart_supports_express_checkout()) {
+            $result = array('ok'=>0, 'msg'=>sprintf(__('%1$s is not available for this order','woo-vipps'), Vipps::ExpressCheckoutName()), 'url'=>false);
+            return $result;
+        }
+        // Validate cart going forward using same logic as WC_Cart->check_cart() but not adding notices.
+        $toolate = false;
+        $msg = "";
+        $valid  = WC()->cart->check_cart_item_validity();
+        if ( is_wp_error( $valid) ) {
+            $toolate = true;
+            $msg = "<br>" .  $valid->get_error_message();
+        }
+        $stock = WC()->cart->check_cart_item_stock();
+        if ( is_wp_error( $stock) ) {
+            $toolate = true;
+            $msg = "<br>" .  $stock->get_error_message();
+        }
+
+        if ($toolate) {
+            $result = array('ok'=>0, 'msg'=>sprintf(__('Some of the products in your cart are no longer available in the quantities you have ordered. Please <a href="%1$s">edit your order</a> before continuing the checkout','woo-vipps'), wc_get_cart_url()) . $msg, 'url'=>false);
+            return $result;
+        }
+
+        // Then the cookies. Cache proxies may have stripped tracking cookies from the header.
+        // We'll re-add them from the POST, but possibly filtered by an allowlist.
+        if (isset($args['cookies'])) {
+            $args['cookies'] = self::restore_express_request_cookies($args['cookies']);
+        }
+        // There might be extra values here now, which would typically have been posted as POST arguments, in a form.
+        // User-defined stuff and so on. We'll initiate the POST value with these to simulate this for backwards compatibility.
+        $others =$args['post'] ?? [];
+        foreach($args['post'] as $key=>$value) {
+            $_POST[$key] = $value;
+        }
+
+        // Try to avoid re-purchasing the same order repeatedly. IOK 2026-09-02
+        $current_hash = $vipps->create_order_hash();
+        $confirmation = (bool) intval(($others['confirmed'] ?? 0));
+        if (!$confirmation) {
+            $result = $vipps->express_order_needs_confirmation($args, null,  $current_hash);
+            if (!empty($result)) {
+                return $result;
+            }
+        }
+
+        $result = self::create_and_process_express_order($vipps);
+        if ($result['ok'] == 1) {
+            $orderid = $result['orderid'];
+            WC()->session->set('woo_vipps_last_express', "$current_hash:$orderid:" . time());
+            WC()->session->save_data();
+        }
+        return $result;
+
+    }
+
+    public static function start_single_product_checkout($vipps, $request) {
+        $args = $request->get_json_params();
+        if (!$args) {
+            return new WP_Error('no_data', sprintf(__('No data passed to %s', 'woo-vipps'), Vipps::ExpressCheckoutName()), ['status' => 400]);
+        }
+        $result = ['ok' => 0, 'msg'=>'', 'orderid'=>0, 'url'=>''];
+
+        // We receive the varid, prodid, sku and quantity directly. One of these. The sku is the dominant one. IOK 2026-08-27
+        $varid = intval($args['variation_id'] ?? 0);
+        $prodid = intval($args['product_id'] ?? 0);
+        $sku = sanitize_text_field($args['sku'] ?? "");
+        $quantity = max(1, intval($args['quantity'] ?? 0));
+
+        // We expect the variations - that is, the fields named "attribute_..." to be sent as post fields.
+        // We just need to sanitize them.
+        $variations = [];
+        $invars = $args['post'] ?? [];
+        foreach ($invars as $key => $value) {
+            if ( 'attribute_' !== substr( $key, 0, 10 ) ) {
+                continue;
+            }
+            $variations[ sanitize_title( wp_unslash( $key ) ) ] = wp_unslash( $value );
+        }
+
+        // Then the cookies. Cache proxies may have stripped tracking cookies from the header.
+        // We'll re-add them from the POST, but possibly filtered by an allowlist.
+        if (isset($args['cookies'])) {
+            $args['cookies'] = self::restore_express_request_cookies($args['cookies']);
+        }
+
+        // There might be extra values here now, which would typically have been posted as POST arguments, in a form.
+        // User-defined stuff and so on. We'll initiate the POST value with these to simulate this for backwards compatibility.
+        $others =$args['post'] ?? [];
+        foreach($args['post'] as $key=>$value) {
+            $_POST[$key] = $value;
+        }
+
+        // Since this is the REST api, we need to load the cart manually here. *Not* loading the cart could be an option but unpredictable. IOK 2026-08-27
+        if ( is_null( WC()->cart ) ) {
+            WC()->frontend_includes();
+            if ( ! WC()->session instanceof WC_Session ) {
+                WC()->session = new WC_Session_Handler();
+                WC()->session->init();
+
+                // If we don't have a session cookie, we need to set it, and also initialize the $_COOKIE value.  IOK 2026-09-29
+                if (! WC()->session->get_session_cookie()) {
+                    $store_session_cookie = function ( $options, $name, $value ) { $_COOKIE[$name] = $value; return $options;};
+                    add_filter('woocommerce_set_cookie_options', $store_session_cookie, 10, 3);
+                    try {
+                        WC()->session->set_customer_session_cookie( true ); // We have to explicitly set the cookie if this session is fresh. IOK 2026-09-29
+                    } finally {
+                        remove_filter('woocommerce_set_cookie_options', $store_session_cookie, 10);
+                    }
+                }
+            }
+            if (is_null( WC()->customer)) {
+                WC()->customer = new WC_Customer( get_current_user_id(), true );
+            }
+            WC()->cart = new WC_Cart();
+            WC()->cart->get_cart_from_session();
+        }
+
+        // Try to avoid re-purchasing the same order repeatedly. IOK 2026-09-02
+        // We calculate this here so we can add it to the session later. IOK 2026-09-09
+        $orderspec = array('sku'=> $sku, 'product_id'=>$prodid, 'variation_id'=>$varid, 'quantity'=>$quantity);
+        $current_hash = $vipps->create_order_hash($orderspec);
+
+        // Now to handle "extra questions" for an order, including terms + conditions and "possible duplicate order" IOK 2026-09-09
+        $confirmation = (bool) intval(($others['confirmed'] ?? 0));
+        if (!$confirmation) {
+            $result = $vipps->express_order_needs_confirmation($args, $orderspec, $current_hash);
+            if (!empty($result)) {
+                $response = new WP_REST_Response($result);
+                $response->set_status(200);
+                return $response;
+            }
+        }
+
+        // Basically always return 200 after this, and always return an object with an 'ok' and a 'msg' value, possibly 'orderid' and 'url'.
+        $result = self::start_product_order($vipps, $prodid, $varid, $sku, $quantity, $variations);
+        // And if we're going to express now so let's note the order. IOK 2026-08-27. Now this assumes success, but *basically* I think this is ok.
+        // We'll reset it on order failure I think. IOK 2026-08-20 FIXME
+        if ($result['ok'] == 1) {
+            $orderid = $result['orderid'];
+            WC()->session->set('woo_vipps_last_express', "$current_hash:$orderid:" . time());
+            WC()->session->save_data();
+        }
+
+        $response = new WP_REST_Response($result);
+        $response->set_status(200);
+
+        return $response;
+    }
+
+    // Common private method to do single product express checkout, used by the new REST express. IOK 2026-08-25
+    private static function start_product_order($vipps, $prodid, $varid, $sku, $quantity=1, $variations=[]) {
+        require_once(dirname(__DIR__) . "/gateways/WC_Gateway_Vipps.class.php");
+        $gw = $vipps->gateway();
+
+        if (!$gw->express_checkout_available()) {
+            $result = array('ok'=>0, 'msg'=>sprintf(__('%1$s is not available for this order','woo-vipps'), Vipps::ExpressCheckoutName()), 'url'=>false);
+            return $result;
+        }
+        // Here we will either have a product-id, a variant-id and a product-id, or just a SKU. The product-id will not be a variant - but
+        // we'll double-check just in case. Also if we somehow *just* get a variant-id we should fix that too. But a SKU trumps all. IOK 2018-10-02
+
+        // Find the product, or variation, and get everything in order so we can check existence, availability etc. IOK 2018-10-02
+        // Moved rules around as the _sku variant broke in 3.6.1 for stores that didn't bother to update the database IOK 2019-04-24
+        // This broke single-product purchases for variable products; fixed IOK 2019-05-21 thanks to Gaute Terland Nilsen @ Easyweb for the report
+        try {
+            if ($varid) {
+                $product = wc_get_product($varid);
+            } elseif ($prodid) {
+                $product = wc_get_product($prodid);
+            } elseif ($sku) {
+                $skuid = wc_get_product_id_by_sku($sku);
+                $product = wc_get_product($skuid);
+            }
+        } catch (Exception $e) {
+            $result = array('ok'=>0, 'msg'=>__('Error finding product - cannot create order','woo-vipps'), 'url'=>false);
+            return $result;
+        }
+
+        if (!$product) {
+            $result = array('ok'=>0, 'msg'=>__('Unknown product, cannot create order','woo-vipps'), 'url'=>false);
+            return $result;
+        }
+
+        $parentid = $product ? $product->get_parent_id() : null; // If the product is a variation, then the parent product is the parentid.
+        $parent = $parentid ? wc_get_product($parentid) : null;
+
+        // This can't really happen, but if it did..
+        if ($prodid && $parentid && ($prodid != $parentid)) {
+            $result = array('ok'=>0, 'msg'=>__('Selected product variant is not available','woo-vipps'), 'url'=>false);
+            return $result;
+        }
+        if (!$gw->product_supports_express_checkout($product)) {
+            $result = array('ok'=>0, 'msg'=>sprintf(__('%1$s is not available for this order','woo-vipps'), Vipps::ExpressCheckoutName()), 'url'=>false);
+            return $result;
+        }
+
+        // Somebody addded the wrong SKU
+        if ($product->get_type() == 'variable'){
+            $result = array('ok'=>0, 'msg'=>__('Selected product variant is not available for purchase','woo-vipps'), 'url'=>false);
+            return $result;
+        }
+        // Final check of availability
+        if (!$product->is_purchasable() || !$product->is_in_stock()) {
+            $result = array('ok'=>0, 'msg'=>__('Your product is temporarily no longer available for purchase','woo-vipps'), 'url'=>false);
+            return $result;
+        }
+
+        // Now it should be safe to continue to the checkout process. IOK 2018-10-02
+        // Create a new temporary cart for this order. We need to get (and save) the real session cart,
+        // because some plugins actually override this.
+        // NB: Please note the cart must have been loaded here, be aware when doing REST. IOK 2026-08-27
+        $current_cart = clone WC()->cart;
+        WC()->cart->empty_cart();
+
+        if ($parent && $parent->get_type() == 'variable') {
+            WC()->cart->add_to_cart($parent->get_id(),$quantity,$product->get_id(), $variations);
+        } else {
+            WC()->cart->add_to_cart($product->get_id(),$quantity);
+        }
+        WC()->session->save_data();
+
+        $result = self::create_and_process_express_order($vipps);
+
+        if ($result['ok'] ?? false) {
+            // Single product purchase, so save any contents of the real cart
+            $orderid = $result['orderid'];
+            $order = wc_get_order($orderid);
+            $order->update_meta_data('_vipps_single_product_express',true);
+            $order->save();
+            $vipps->save_cart($order,$current_cart);
+        }
+
+        return $result;
+    }
+
+    // Actually create a express checkout order object, with no shipping or personal information, returning information about
+    // the result. The order should at this point be in a/the cart. For single product purchases, this is a different cart than
+    // the main one; for cart purchases, it's just the WC()->cart object. IOK 2026-08-25
+    private static function create_and_process_express_order($vipps) {
+        $result = null;
+        $gw = $vipps->gateway();
+        try {
+            $orderid = $gw->create_partial_order();
+            do_action('woo_vipps_ajax_do_express_checkout', $orderid);
+        } catch (Exception $e) {
+            $result = array('ok'=>0, 'orderid'=>0, 'msg'=>__('Could not create order','woo-vipps') . ': ' . $e->getMessage(), 'url'=>false);
+            return $result;
+        }
+        if (!$orderid) {
+            $result = array('ok'=>0, 'orderid'=>0, 'msg'=>__('Could not create order','woo-vipps'), 'url'=>false);
+            return $result;
+        }
+
+        try {
+            $vipps->maybe_add_static_shipping($gw,$orderid);
+        } catch (Exception $e) {
+            $vipps->log(__("Error calculating static shipping", 'woo-vipps'), 'error');
+            $vipps->log($e->getMessage(),'error');
+            $result = array('ok'=>0, 'orderid'=>0, 'msg'=>__('Could not create order','woo-vipps'), 'url'=>false);
+            return $result;
+        }
+
+        // Now pass this to the Woo gateway and get a redirect URL back IOK 2026-08-25
+        $ok = $gw->process_payment($orderid);
+        if ($ok && $ok['result'] == 'success') {
+            $result = array('ok'=>1, 'orderid'=>$orderid, 'msg'=>'', 'url'=>$ok['redirect']);
+            return $result;
+        }
+        $result = array('ok'=>0, 'orderid'=>$orderid, 'msg'=> sprintf(__('%1$s is temporarily unavailable.','woo-vipps'), $vipps->get_payment_method_name()), 'url'=>'');
+        return $result;
+    }
+
+    // This is used to control an allowlist for the cookies sent in POST in express checkout.
+    // This recieves an allowlist of the format ['_ga', '_sjbs*'] and compiles it into a javascript
+    // structure with a list of exact names and a list of prefixes. Only matching cookies will then be sent. IOK 2026-12-11
+    public static function compile_express_cookie_allowlist($allowlist): array {
+        $rules = ['names' => [], 'prefixes' => []];
+        foreach (is_array($allowlist) ? $allowlist : [] as $pattern) {
+            if (!is_string($pattern) || $pattern === '') {
+                continue;
+            }
+            $wildcard = strpos($pattern, '*');
+            if ($wildcard === false) {
+                $rules['names'][] = $pattern;
+            } elseif ($wildcard > 0 && $wildcard === strlen($pattern) - 1) {
+                $rules['prefixes'][] = substr($pattern, 0, $wildcard);
+            }
+        }
+        return $rules;
+    }
+
+    // In express checkout, cookies are POSTed as well as sent in headers to make sure tracking cookies
+    // aren't being deleted by proxies. If the 'woo_vipps_express_cookie_allowlist' filter is used, we'll filter
+    // this list using the allowlist (of exact names and prefixes) before they are re-added to the _COOKIE global.
+    private static function restore_express_request_cookies($cookies): array {
+        if (!is_array($cookies)) {
+            return [];
+        }
+
+        $allowlist = apply_filters('woo_vipps_express_cookie_allowlist', null);
+        if ($allowlist !== null) {
+            ['names' => $names, 'prefixes' => $prefixes] = self::compile_express_cookie_allowlist($allowlist);
+            $cookies = array_filter($cookies, static function ($value, $key) use ($names, $prefixes) {
+                if (!is_string($value)) {
+                    return false;
+                }
+                $name = (string) $key;
+                if (in_array($name, $names, true)) {
+                    return true;
+                }
+                foreach ($prefixes as $prefix) {
+                    if (str_starts_with($name, $prefix)) {
+                        return true;
+                    }
+                }
+                return false;
+            }, ARRAY_FILTER_USE_BOTH);
+        }
+
+        foreach ($cookies as $name => $value) {
+            if (!isset($_COOKIE[$name])) {
+                $_COOKIE[$name] = $value;
+            }
+        }
+        return $cookies;
     }
 }

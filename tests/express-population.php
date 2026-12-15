@@ -94,6 +94,24 @@ foreach ([['email' => 'buyer@example.test'], ['firstName' => 'A', 'lastName' => 
 
 $billing = ['email' => 'buyer@example.test', 'firstName' => 'A', 'lastName' => 'B', 'phoneNumber' => '4746123456',
     'streetAddress' => 'Gate 1', 'postalCode' => '1430', 'city' => 'Ås', 'country' => 'NO'];
+$hosted = $gateway->ensure_userDetails(['billingDetails' => $billing, 'shippingDetails' => ['firstName' => 'Recipient'] + $billing], $order);
+$hosted = $gateway->normalizeShippingDetails($hosted, $order);
+expect($hosted['userDetails']['firstName'], 'A', 'hosted billing contact');
+expect($hosted['userDetails']['mobileNumber'], $billing['phoneNumber'], 'hosted phone alias');
+expect($hosted['shippingDetails']['address']['firstName'], 'Recipient', 'preserve shipping recipient');
+expect($hosted['shippingDetails']['address']['addressLine1'], 'Gate 1', 'hosted street alias');
+
+$express = $gateway->ensure_userDetails([
+    'userDetails' => ['firstName' => 'Buyer', 'mobileNumber' => '4712345678'],
+    'profile' => ['sub' => 'fixture'],
+    'shippingDetails' => ['shippingOptionId' => 'pickup:2', 'address' => ['addressLine1' => 'Gate 2', 'postCode' => '1430', 'country' => 'NO']],
+], $order);
+$express = $gateway->normalizeShippingDetails($express, $order);
+expect($express['userDetails']['sub'], 'fixture', 'Express profile subject');
+expect($express['shippingDetails']['address']['phoneNumber'], '4712345678', 'Express phone fallback');
+expect($express['shippingDetails']['shippingMethodId'], 'pickup:2', 'Express method alias');
+expect($express['shippingDetails']['address']['postalCode'], '1430', 'Express postcode alias');
+
 $gateway->set_order_shipping_details($order, ['address' => ['streetAddress' => '']], $billing, $billing, ['customConsentProvided' => true], false);
 expect($order->get_shipping_address_1(), 'Gate 1', 'empty shipping uses billing');
 expect($order->get_billing_phone(), '46123456', 'strip country code once');

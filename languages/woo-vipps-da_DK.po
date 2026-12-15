@@ -108,9 +108,9 @@ msgstr "%1$s er installeret, men ikke aktiv. Aktiver det på <a href='%2$s'>plug
 msgid "%1$s is not an image that can be uploaded to %2$s"
 msgstr "%1$s er ikke et billede, der kan uploades til %2$s"
 
-#: payment/Vipps.class.php:4278
-#: payment/Vipps.class.php:4445
-#: payment/Vipps.class.php:4482
+#: payment/express/VippsExpress.class.php:692
+#: payment/express/VippsExpress.class.php:846
+#: payment/express/VippsExpress.class.php:883
 #, php-format
 msgid "%1$s is not available for this order"
 msgstr "%1$s er ikke tilgængelig for denne ordre"
@@ -121,7 +121,7 @@ msgid "%1$s is not installed. You can install it <a href='%2$s'>here!</a>"
 msgstr "%1$s er ikke installeret. Du kan installere det <a href='%2$s'>her!</a>"
 
 #: payment/Vipps.class.php:1253
-#: payment/Vipps.class.php:4165
+#: payment/express/VippsExpress.class.php:959
 #: payment/gateways/WC_Gateway_Vipps.class.php:1049
 #: payment/gateways/WC_Gateway_Vipps.class.php:2165
 #: payment/gateways/WC_Gateway_Vipps.class.php:2229
@@ -554,7 +554,7 @@ msgstr "Der er opstået en ukendt fejl."
 msgid "An unknown or unavailable setting was submitted."
 msgstr "Der blev indsendt en ukendt eller utilgængelig indstilling."
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:2927
+#: payment/express/VippsExpress.class.php:390
 msgid "Anonymous customer"
 msgstr "Anonym kunde"
 
@@ -1304,9 +1304,9 @@ msgstr "Anmodningen kunne ikke gennemføres. Prøv igen."
 msgid "Could not connect to %1$s"
 msgstr "Kunne ikke forbinde til %1$s"
 
-#: payment/Vipps.class.php:4142
-#: payment/Vipps.class.php:4146
-#: payment/Vipps.class.php:4155
+#: payment/express/VippsExpress.class.php:936
+#: payment/express/VippsExpress.class.php:940
+#: payment/express/VippsExpress.class.php:949
 msgid "Could not create order"
 msgstr "Kunne ikke oprette ordre"
 
@@ -1837,7 +1837,7 @@ msgstr "Engelsk"
 msgid "Enter your code"
 msgstr "Indtast din kode"
 
-#: payment/Vipps.class.php:4153
+#: payment/express/VippsExpress.class.php:947
 msgid "Error calculating static shipping"
 msgstr "Fejl ved beregning af statisk fragtpris"
 
@@ -1875,7 +1875,7 @@ msgstr "Fejl ved download af QR-kode billede: %1$s"
 msgid "Error during order confirmation"
 msgstr "Fejl under ordrebekræftelse"
 
-#: payment/Vipps.class.php:4464
+#: payment/express/VippsExpress.class.php:865
 msgid "Error finding product - cannot create order"
 msgstr "Fejl ved fund af produkt - kan ikke oprette ordre"
 
@@ -3380,11 +3380,11 @@ msgstr "Vælg variant"
 msgid "Selected product"
 msgstr "Valgt produkt"
 
-#: payment/Vipps.class.php:4478
+#: payment/express/VippsExpress.class.php:879
 msgid "Selected product variant is not available"
 msgstr "Den valgte produktvariant er ikke tilgængelig."
 
-#: payment/Vipps.class.php:4488
+#: payment/express/VippsExpress.class.php:889
 msgid "Selected product variant is not available for purchase"
 msgstr "Den valgte produktvariant er ikke tilgængelig for køb"
 
@@ -3504,7 +3504,7 @@ msgstr "Enkeltbetalinger"
 msgid "Skip wizard and set up manually"
 msgstr "Spring wizarden over, og sæt det op manuelt"
 
-#: payment/Vipps.class.php:4296
+#: payment/express/VippsExpress.class.php:710
 #, php-format
 msgid "Some of the products in your cart are no longer available in the quantities you have ordered. Please <a href=\"%1$s\">edit your order</a> before continuing the checkout"
 msgstr "Nogle af produkterne i din kurv er ikke længere tilgængelige i de mængder, du har bestilt. Venligst <a href=\"%1$s\">rediger din ordre</a> før du fortsætter til kassen."
@@ -4097,7 +4097,7 @@ msgstr "Ukendt ordre"
 msgid "Unknown payment status"
 msgstr "Ukendt betalingsstatus"
 
-#: payment/Vipps.class.php:4469
+#: payment/express/VippsExpress.class.php:870
 msgid "Unknown product, cannot create order"
 msgstr "Ukendt produkt, kan ikke oprette ordre"
 
@@ -4584,7 +4584,7 @@ msgstr "Din betaling er blevet annulleret."
 msgid "Your phone number where Porterbuddy may send you important messages. Format must be MSISDN (including country code). Example: \"4791234567\""
 msgstr "Dit telefonnummer, hvor Porterbuddy kan sende dig vigtige beskeder. Formatet skal være MSISDN (inklusive landekode). Eksempel: \"4791234567\""
 
-#: payment/Vipps.class.php:4493
+#: payment/express/VippsExpress.class.php:894
 msgid "Your product is temporarily no longer available for purchase"
 msgstr "Dit produkt er midlertidigt ikke længere tilgængeligt for køb."
 
@@ -5224,7 +5224,7 @@ msgstr ""
 msgid "Cannot use shipping method %2$s in %1$s %3$s: the shipping method isn't serializable."
 msgstr "Kan ikke bruge forsendelsesmetoden %2$s i %1$s %3$s: forsendelsesmetoden kan ikke serialiseres."
 
-#: payment/express/VippsExpress.class.php:521
+#: payment/express/VippsExpress.class.php:657
 msgid "Error creating customer in %s: "
 msgstr "Fejl ved oprettelse af kunde i %s: "
 
@@ -5288,12 +5288,12 @@ msgstr ""
 msgid "Unexpected %s response"
 msgstr "Uventet svar fra %s"
 
-#: payment/express/VippsExpress.class.php:523
+#: payment/express/VippsExpress.class.php:659
 msgid "Unknown error customer in %s."
 msgstr "Ukendt fejl kunde i %s."
 
-#: payment/Vipps.class.php:4258
-#: payment/Vipps.class.php:4343
+#: payment/express/VippsExpress.class.php:673
+#: payment/express/VippsExpress.class.php:749
 msgid "No data passed to %s"
 msgstr "Ingen data blev sendt til %s"
 

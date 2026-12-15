@@ -1719,7 +1719,7 @@ msgid "Pay with card through %1$s"
 msgstr ""
 
 #: payment/Vipps.class.php:1253
-#: payment/Vipps.class.php:4165
+#: payment/express/VippsExpress.class.php:959
 #: payment/gateways/WC_Gateway_Vipps.class.php:1049
 #: payment/gateways/WC_Gateway_Vipps.class.php:2165
 #: payment/gateways/WC_Gateway_Vipps.class.php:2229
@@ -2201,21 +2201,21 @@ msgstr ""
 msgid "Could not get user email from order before thankyou-page"
 msgstr ""
 
-#: payment/express/VippsExpress.class.php:521
+#: payment/express/VippsExpress.class.php:657
 msgid "Error creating customer in %s: "
 msgstr ""
 
-#: payment/express/VippsExpress.class.php:523
+#: payment/express/VippsExpress.class.php:659
 msgid "Unknown error customer in %s."
 msgstr ""
 
-#: payment/Vipps.class.php:4142
-#: payment/Vipps.class.php:4146
-#: payment/Vipps.class.php:4155
+#: payment/express/VippsExpress.class.php:936
+#: payment/express/VippsExpress.class.php:940
+#: payment/express/VippsExpress.class.php:949
 msgid "Could not create order"
 msgstr ""
 
-#: payment/Vipps.class.php:4153
+#: payment/express/VippsExpress.class.php:947
 msgid "Error calculating static shipping"
 msgstr ""
 
@@ -2232,38 +2232,38 @@ msgstr ""
 msgid "It seems a customer is trying to re-order product(s) recently bought in the same session, asking user for confirmation"
 msgstr ""
 
-#: payment/Vipps.class.php:4258
-#: payment/Vipps.class.php:4343
+#: payment/express/VippsExpress.class.php:673
+#: payment/express/VippsExpress.class.php:749
 msgid "No data passed to %s"
 msgstr ""
 
-#: payment/Vipps.class.php:4278
-#: payment/Vipps.class.php:4445
-#: payment/Vipps.class.php:4482
+#: payment/express/VippsExpress.class.php:692
+#: payment/express/VippsExpress.class.php:846
+#: payment/express/VippsExpress.class.php:883
 msgid "%1$s is not available for this order"
 msgstr ""
 
-#: payment/Vipps.class.php:4296
+#: payment/express/VippsExpress.class.php:710
 msgid "Some of the products in your cart are no longer available in the quantities you have ordered. Please <a href=\"%1$s\">edit your order</a> before continuing the checkout"
 msgstr ""
 
-#: payment/Vipps.class.php:4464
+#: payment/express/VippsExpress.class.php:865
 msgid "Error finding product - cannot create order"
 msgstr ""
 
-#: payment/Vipps.class.php:4469
+#: payment/express/VippsExpress.class.php:870
 msgid "Unknown product, cannot create order"
 msgstr ""
 
-#: payment/Vipps.class.php:4478
+#: payment/express/VippsExpress.class.php:879
 msgid "Selected product variant is not available"
 msgstr ""
 
-#: payment/Vipps.class.php:4488
+#: payment/express/VippsExpress.class.php:889
 msgid "Selected product variant is not available for purchase"
 msgstr ""
 
-#: payment/Vipps.class.php:4493
+#: payment/express/VippsExpress.class.php:894
 msgid "Your product is temporarily no longer available for purchase"
 msgstr ""
 
@@ -3979,7 +3979,7 @@ msgstr ""
 msgid "Could not get payment results for order %1$s - you may have the wrong MSN for the order. Please check logs for more information"
 msgstr ""
 
-#: payment/gateways/WC_Gateway_Vipps.class.php:2927
+#: payment/express/VippsExpress.class.php:390
 msgid "Anonymous customer"
 msgstr ""
 
