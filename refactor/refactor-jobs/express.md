@@ -11,7 +11,7 @@
 
 ## After
 
-`payment/express/` owns eligibility and confirmation, anonymous partial-order creation, shipping quotes and rate selection, and populating partial orders with customer and shipping details. Keep the callback session handler with the restoration code that rebuilds the WooCommerce customer and cart. Keep the [shipping session contract](../../payment/lifecycle/README.md#shipping-session-and-browser-return) intact. Express and hosted Checkout save the cookie for shipping callbacks and the REST request that populates the partial order. Browser return access works independently.
+`payment/express/` owns eligibility and confirmation, anonymous partial-order creation, shipping quotes and rate selection, and populating partial orders with customer and shipping details. Keep the callback session handler with the restoration code that rebuilds the WooCommerce customer and cart. Keep the [shipping session contract](../../payment/lifecycle/README.md#shipping-session-and-browser-return) intact. Express and hosted Checkout save the cookie for shipping quotes. The REST endpoint also restores the session today. Applying the saved rate works independently of that restoration. See [original-cart handling](express-original-cart.md). Browser return access works independently.
 
 Express calls the one-time payment entry point to initiate payment. Hosted Checkout can depend on the Express session and shipping helpers during the transition. Express can run with hosted Checkout absent. Keep established methods and routes callable from their current entry points while moving the behavior.
 

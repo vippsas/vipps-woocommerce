@@ -70,7 +70,7 @@ final class VippsPaymentLifecycle {
                 return $attempt_result;
             }
 
-            // Only unfinished Express orders need the shipping session. Hosted Checkout saves it at session start. CDX 2026-12-14
+            // Save the session for shipping quotes on partial orders. Hosted Checkout saves it at session start. CDX 2026-12-15
             if ($order->get_meta('_vipps_express_checkout') && !VippsExpress::is_order_populated($order)) {
                 $gateway->save_session_in_order($order);
             }

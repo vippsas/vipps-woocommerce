@@ -326,7 +326,7 @@ final class VippsExpress {
 
         $order->save();
 
-        // This is *essential* to get VAT calculated correctly. That calculation uses the customer, which uses the session, which we will have restored at this point.IOK 2019-10-25
+        // Keep the current Woo customer in sync for extensions. Applying a quoted rate uses its stored tax and needs no original session. CDX 2026-12-15
         if (WC()->customer) {
             WC()->customer->set_billing_email($billing['email']);
             WC()->customer->set_email($billing['email']);

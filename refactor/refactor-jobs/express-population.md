@@ -16,4 +16,4 @@ Reconciliation determines the outcome at Vipps. Express uses `populate_partial_o
 
 ## Related work
 
-The [webhook polling job](webhook-polling.md) will use this boundary to share payment reconciliation across return, callback and periodic recovery while preserving the separate session needed for Express shipping.
+The [webhook polling job](webhook-polling.md) will use this boundary to share payment reconciliation across return, callback and periodic recovery while keeping session recovery for shipping quotations. Applying stored rates does not require the original session. Review [cart handling after app switches](express-original-cart.md) separately before changing the REST boundary.

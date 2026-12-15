@@ -26,7 +26,7 @@ On 14 December 2026, Iver confirmed that the order completed after he closed the
 
 When the shopper never returns, the [60-second delay](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L489) postpones WooCommerce completion and the confirmation email. Action Scheduler may add more time before the worker actually starts. Is a shorter head start for the return poll sufficient?
 
-Measure callback receipt, scheduled and actual worker start, order completion and email dispatch separately. Compare these with typical return-poll timing. Check both ordinary and Express orders, including a slow shipping extension and a return during worker execution. Require one confirmation, one shipping line where applicable and no unnecessary wait for returning shoppers. Keep the delay unchanged pending review. This question can be addressed independently of webhook-triggered polling.
+Measure callback receipt, scheduled and actual worker start, order completion and email dispatch separately. Compare these with typical return-poll timing. Check both ordinary and Express orders, including a slow shipping extension and a return during worker execution. Require one confirmation, one shipping line where applicable and no unnecessary wait for returning shoppers. Include [original-cart handling after an app switch](express-original-cart.md). A return in another browser may populate the order before the worker runs, so the worker may never access the original cart. Keep the delay unchanged pending review. This question can be addressed independently of webhook-triggered polling.
 
 ## Failure filter compatibility
 

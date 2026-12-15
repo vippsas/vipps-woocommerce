@@ -16,10 +16,14 @@ Express then handles static shipping and starts payment through the gateway. Hos
 
 A shipping callback arrives without the shopper's browser cookies. WooCommerce and shipping extensions need the original cart, customer and selected rates to calculate shipping and VAT. The order holds the cookie needed to locate the Woo session. The cart itself stays in WooCommerce session storage.
 
+**Applying the chosen rate does not require the original session.** The rate already carries the cost and tax. Express copies them to the shipping line and updates tax totals from the order items. It also updates the current Woo customer when available. An extension may still consult that customer or the cart.
+
+The REST endpoint currently restores the original session in an isolated request. It does not explicitly empty the purchased cart. Whether to use this access after an app switch or a missing return is a [separate cart management decision](../../refactor/refactor-jobs/express-original-cart.md).
+
 | When | Where to look |
 | --- | --- |
 | Start Express | [Payment initiation](../lifecycle/VippsPaymentLifecycle.class.php#L73) checks `_vipps_express_checkout` and skips populated partial orders. [Hosted Checkout](../vipps_checkout/VippsCheckout.class.php#L529) saves its session separately. Both use the gateway's public `save_session_in_order()`. |
-| Save the session | [VippsExpress::save_session_in_order()](VippsExpress.class.php#L9) writes `express_customer_id` to the Woo session, saves it and stores the cookie as JSON in `_vipps_sessiondata` when available. Include virtual purchases because populating a partial order can still require the customer. |
+| Save the session | [VippsExpress::save_session_in_order()](VippsExpress.class.php#L9) writes `express_customer_id` to the Woo session, saves it and stores the cookie as JSON in `_vipps_sessiondata` when available. This currently includes virtual purchases. |
 | Quote shipping | The [shipping callback](../Vipps.class.php#L2875) restores the order's session before calculating rates. |
 | Finish without a shopper return | The delayed callback worker and periodic failsafe use a synchronous [REST request](../gateways/WC_Gateway_Vipps.class.php#L2593). The endpoint takes the order lock and rechecks whether the order is already populated before restoring the session. The worker reloads the order afterwards. See [shipping recovery](../lifecycle/README.md#how-shipping-survives-an-interrupted-request). |
 | Shopper returns | The poll uses the browser's current Woo session. The [limited return token](../lifecycle/README.md#shipping-session-and-browser-return) allows order access across browsers independently of the saved cookie. |
@@ -30,7 +34,7 @@ A shipping callback arrives without the shopper's browser cookies. WooCommerce a
 
 The handler reads the saved cookie without logging in the shopper or sending a browser cookie. Express reconstructs the customer and sets base addresses pending the supplied address. It rebuilds cart items, including variations, through `woocommerce_get_cart_item_from_session`, restores coupons, fires `woocommerce_cart_loaded_from_session` and recalculates totals. Keep the chosen shipping methods across that recalculation because pickup methods may be unavailable in this request.
 
-Plan for one reliable restoration per request. Keep the separate REST request for populating the partial order. [callback_destroy_session()](VippsExpress.class.php#L38) removes the filter and reinitializes Woo's normal handler. It does not delete the saved cookie.
+Plan for one reliable restoration per request. The separate REST request keeps restored state out of the scheduler worker. [callback_destroy_session()](VippsExpress.class.php#L38) removes the filter and reinitializes Woo's normal handler. It does not delete the saved cookie.
 
 ## Calculating shipping offers
 
@@ -64,7 +68,7 @@ Use `VippsExpress::is_order_populated($order)` to check the historical `_vipps_s
 
 ## Applying the shipping line
 
-[VippsExpress](VippsExpress.class.php#L238) calls [apply_shipping_line()](VippsExpressShipping.class.php#L864) after saving the addresses and setting the Woo customer location for VAT. The caller holds the order lock.
+[VippsExpress](VippsExpress.class.php#L238) calls [apply_shipping_line()](VippsExpressShipping.class.php#L864) after saving the addresses and updating the current Woo customer when available. The caller holds the order lock.
 
 1. A supplied method ID requests a line. Without one, the order must require shipping and the reserved amount must exceed the base total by more than 0.01. A retry can also resume a saved item.
 2. [Delivery details](VippsExpressShipping.class.php#L958) include pickup and timeslot metadata. The final order hook receives the resolved pickup point. If the rate cannot be recovered, [unknown_rate()](VippsExpressShipping.class.php#L991) uses the reserved amount minus the base total, applies `woo_vipps_unknown_shipping_rate_dummy`, adds a merchant note and logs a warning. A failed lookup leaves the table available for diagnosis.
