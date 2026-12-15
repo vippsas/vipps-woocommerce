@@ -544,7 +544,7 @@ class Vipps {
                     'no' === $gw->get_option('singleproductexpressarchives') &&
                     'no' === $gw->get_option('express_singleproduct_enabled')
                     )) {
-            $gw->update_option('express_enabled', 'off');
+            $gw->update_option('express_enabled', 'no');
         } 
         // Any of the overrides was turned on
         else if ('no' === $gw->get_option('express_enabled') && (

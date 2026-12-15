@@ -11,6 +11,10 @@ The WooCommerce gateways provide option access, form fields, and save hooks. The
 - Start by extracting the existing migrations into named steps with documented inputs, outputs, and execution points. Preserve their current ordering and timing for the first move. Decide whether a versioned runner would simplify upgrades after the steps are mapped and tested.
 - Settings supplies the configured merchant accounts and their test or live environments. The payment attempt owns the record of which account was actually used. Keep existing merchant selection during this extraction. [Attempt-level MSN persistence](payment-attempt-msn.md) is a separate, non-urgent correctness fix that also prepares for country-specific MSNs. The [API job](api.md) covers consuming account configuration.
 
+## Follow-up for the Express master toggle
+
+Move responsibility for synchronizing the master toggle fully into the settings UI, as LP suggested in [the PHP correction](../../payment/Vipps.class.php#L537). The [Express tab](../../payment/src/admin/settings/src/components/settings-menu/express-options-tab.tsx#L13) already sets all four placements when the master changes and enables the master whenever any placement is enabled. Verify the setup wizard and saved settings, including existing `off` values, before removing the correction from `Vipps::init()` so ordinary storefront requests no longer write this setting.
+
 ## Verify
 
 Use saved option fixtures for the historical country, developer-mode, Express, and button-option cases. Verify direct upgrades, repeat execution, fresh installs, and preservation of already configured values. Compare wallet and card reads and saves through WooCommerce, including inherited card options and the existing option keys. When a touched migration changes credential configuration, verify that subsequent reads see the updated keyset. Keep any React UI relocation or merchant configuration redesign in its own job.
