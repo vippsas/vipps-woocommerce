@@ -46,7 +46,7 @@ Your customers can pay with Vipps, MobilePay, VISA or MasterCard, and they can a
 Vipps MobilePay has entered into an agreement to sell the Checkout solution to [Kustom](https://www.kustom.co/).
 
 As part of this transition, *Vipps MobilePay Checkout* will become *Kustom Checkout*. This means the Checkout product you ordered will be delivered and developed by Kustom going forward.
-If you have questions, you can check our [FAQ](https://vippsmobilepay.com/vippsmobilepay-kustom).
+If you have questions, you can check our [FAQ](https://vippsmobilepay.com/en-NO/business/vippsmobilepay-kustom).
 
 :::
 
@@ -89,7 +89,7 @@ They then confirm the payment in the Vipps or MobilePay app.
 
 ## How to get started
 
-* Sign up to use [*Payment Integration*](https://vippsmobilepay.com/online/payment-integration).
+* Sign up to use [*Payment Integration*](https://vippsmobilepay.com/en-NO/business/payment-integration).
 * After 1–2 days, you will get an email with login details to the [business portal](https://portal.vippsmobilepay.com/), where you can get the API credentials.
 * Download and install the plugin.
 * Configure the plugin.
@@ -153,7 +153,7 @@ If the order only contains virtual and downloadable products, the plugin will ca
 For developers that want to contribute to the development of the plugin, there is a test environment.
 
 You will need an account for direct integration with the payment APIs, which can be ordered from
-[*Payment Integration*](https://vippsmobilepay.com/online/payment-integration).
+[*Payment Integration*](https://vippsmobilepay.com/en-NO/business/payment-integration).
 
 If you already have a Vipps or MobilePay account for WooCommerce and want to contribute to
 the development of the plugin, contact
