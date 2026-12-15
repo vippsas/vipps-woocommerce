@@ -1775,8 +1775,8 @@ msgstr ""
 msgid "Payment successful. Redirecting…"
 msgstr ""
 
-#: payment/Vipps.class.php:1411
-#: payment/Vipps.class.php:1422
+#: payment/express/VippsExpressFrontend.class.php:120
+#: payment/express/VippsExpressFrontend.class.php:131
 msgid "Buy now with %1$s!"
 msgstr ""
 
@@ -2041,9 +2041,9 @@ msgid "Buy now with"
 msgstr ""
 
 #: payment/Vipps.class.php:2347
-#: payment/Vipps.class.php:4744
-#: payment/Vipps.class.php:4974
-#: payment/Vipps.class.php:5023
+#: payment/express/VippsExpressFrontend.class.php:206
+#: payment/express/VippsExpressFrontend.class.php:369
+#: payment/express/VippsExpressFrontend.class.php:418
 msgid "Buy now with %1$s"
 msgstr ""
 
@@ -2312,25 +2312,25 @@ msgstr ""
 msgid "%s special page"
 msgstr ""
 
-#: payment/Vipps.class.php:4961
+#: payment/express/VippsExpressFrontend.class.php:356
 msgid "Product is no longer available"
 msgstr ""
 
-#: payment/Vipps.class.php:4962
+#: payment/express/VippsExpressFrontend.class.php:357
 msgid "The link you have followed is for a product that is no longer available at this location. Please return to the store and try again"
 msgstr ""
 
-#: payment/Vipps.class.php:4977
-#: payment/Vipps.class.php:5027
+#: payment/express/VippsExpressFrontend.class.php:372
+#: payment/express/VippsExpressFrontend.class.php:422
 msgid "Please wait while we are preparing your order"
 msgstr ""
 
-#: payment/Vipps.class.php:4997
-#: payment/Vipps.class.php:5016
+#: payment/express/VippsExpressFrontend.class.php:392
+#: payment/express/VippsExpressFrontend.class.php:411
 msgid "Link expired, please try again"
 msgstr ""
 
-#: payment/Vipps.class.php:5003
+#: payment/express/VippsExpressFrontend.class.php:398
 msgid "Your shopping cart is empty"
 msgstr ""
 

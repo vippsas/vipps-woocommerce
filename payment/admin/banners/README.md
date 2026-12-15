@@ -1,6 +1,6 @@
 # Dismissible admin banners
 
-[Vipps::admin_init()](../../Vipps.class.php#L430) loads [VippsDismissibleAdminBanners](VippsDismissibleAdminBanners.class.php#L62) and calls `add()`. The AJAX handler registers even when the store is unconfigured. Rendering requires `woo-vipps-configured` and an undismissed key.
+[Vipps::admin_init()](../../Vipps.class.php#L439) loads [VippsDismissibleAdminBanners](VippsDismissibleAdminBanners.class.php#L62) and calls `add()`. The AJAX handler registers even when the store is unconfigured. Rendering requires `woo-vipps-configured` and an undismissed key.
 
 | Notice | Key | Additional conditions |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Both notices use `VippsBrandImages::payment_banner_logo()` from [shared branding
 
 ## Dismissal is shared across the site
 
-[Admin JavaScript](../js/admin.js#L381) reads the notice's `data-key` and posts `vipps_dismiss_notice` with `VippsConfig.vippssecnonce` in `vipps_sec`. The [AJAX handler](VippsDismissibleAdminBanners.class.php#L69) records a timestamp under that key in the site option `_vipps_dismissed_notices` and flushes the cache. [Vipps::add_vipps_admin_notice()](../../Vipps.class.php#L1001) also uses this mechanism for keyed notices. Keep existing keys stable to avoid showing previously dismissed notices again.
+[Admin JavaScript](../js/admin.js#L381) reads the notice's `data-key` and posts `vipps_dismiss_notice` with `VippsConfig.vippssecnonce` in `vipps_sec`. The [AJAX handler](VippsDismissibleAdminBanners.class.php#L69) records a timestamp under that key in the site option `_vipps_dismissed_notices` and flushes the cache. [Vipps::add_vipps_admin_notice()](../../Vipps.class.php#L1010) also uses this mechanism for keyed notices. Keep existing keys stable to avoid showing previously dismissed notices again.
 
 ## Checks
 

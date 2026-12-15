@@ -728,15 +728,15 @@ msgid "Buy now with"
 msgstr "Kjøp nå med"
 
 #: payment/Vipps.class.php:2347
-#: payment/Vipps.class.php:4744
-#: payment/Vipps.class.php:4974
-#: payment/Vipps.class.php:5023
+#: payment/express/VippsExpressFrontend.class.php:206
+#: payment/express/VippsExpressFrontend.class.php:369
+#: payment/express/VippsExpressFrontend.class.php:418
 #, php-format
 msgid "Buy now with %1$s"
 msgstr "Kjøp nå med %1$s"
 
-#: payment/Vipps.class.php:1411
-#: payment/Vipps.class.php:1422
+#: payment/express/VippsExpressFrontend.class.php:120
+#: payment/express/VippsExpressFrontend.class.php:131
 #, php-format
 msgid "Buy now with %1$s!"
 msgstr "Kjøp nå med %1$s!"
@@ -2413,8 +2413,8 @@ msgstr "Lys (WCAG AAA)"
 msgid "Link"
 msgstr "Lenke"
 
-#: payment/Vipps.class.php:4997
-#: payment/Vipps.class.php:5016
+#: payment/express/VippsExpressFrontend.class.php:392
+#: payment/express/VippsExpressFrontend.class.php:411
 msgid "Link expired, please try again"
 msgstr "Lenken er utløpt - forsøk på nytt"
 
@@ -3077,8 +3077,8 @@ msgstr "Vær oppmerksom på at <b>kontoer opprettet etter 27. mars 2026 vil ikke
 msgid "Please note that there is normally a limit of <em><strong>5</strong> webhooks per MSN</em> - contact %1$s if you need more"
 msgstr "Vær oppmerkom på at det er normalt en grense på <em><strong>5</strong> webhooks per MSN</em> - kontakt %1$s om du trenger mer"
 
-#: payment/Vipps.class.php:4977
-#: payment/Vipps.class.php:5027
+#: payment/express/VippsExpressFrontend.class.php:372
+#: payment/express/VippsExpressFrontend.class.php:422
 msgid "Please wait while we are preparing your order"
 msgstr "Vent mens vi forbereder ordren din"
 
@@ -3171,7 +3171,7 @@ msgstr "Behandler ordre"
 msgid "Product"
 msgstr "Produkt"
 
-#: payment/Vipps.class.php:4961
+#: payment/express/VippsExpressFrontend.class.php:356
 msgid "Product is no longer available"
 msgstr "Produktet er ikke lenger tilgjengelig"
 
@@ -3712,7 +3712,7 @@ msgstr "Det følgende er dine webhooks. Hvis du har endret nettstedsnavnet, kan 
 msgid "The image must be at least 167 pixels in height"
 msgstr "Bildet må være minst 167 piksler i høyden"
 
-#: payment/Vipps.class.php:4962
+#: payment/express/VippsExpressFrontend.class.php:357
 msgid "The link you have followed is for a product that is no longer available at this location. Please return to the store and try again"
 msgstr "Lenken du har fulgt er for et produkt som ikke lenger er tilgjengelig her. Vennligst gå tilbake til butikken og forsøk på nytt"
 
@@ -4601,7 +4601,7 @@ msgstr "Økten din har utløpt - vennligst last inn siden på nytt for å restar
 msgid "Your session has expired. Reload the page and try again."
 msgstr "Økten din har utløpt. Last inn siden på nytt og prøv igjen."
 
-#: payment/Vipps.class.php:5003
+#: payment/express/VippsExpressFrontend.class.php:398
 msgid "Your shopping cart is empty"
 msgstr "Handlekurven din er tom"
 

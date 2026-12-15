@@ -7,7 +7,7 @@ Future discussion. Keep the current REST request, session restoration and callba
 - [Shipping quotations](../../payment/express/README.md#calculating-shipping-offers) use the original Woo customer and cart. Applying the selected rate uses its saved cost, taxes and metadata. It does not require the original shopping session.
 - The return poll runs in the browser that returns. An in-app browser can start payment and the system browser can receive the return. With a fresh session the system browser shows an empty cart. The original browser can still show the purchased items when the shopper returns to it, even after successful payment. Any cleanup must target the original shopping session.
 - When an authorized partial order still needs population, the delayed callback worker or periodic failsafe uses a [synchronous REST request](../../payment/express/VippsExpress.class.php#L1305). That request currently restores the original session. It does not explicitly empty the purchased cart. The worker reloads the order and handles payment completion outside that request.
-- The [thank-you page](../../payment/Vipps.class.php#L2082) handles browser login and possible restoration of a cart saved before a single-product purchase. Creating or assigning a customer during population must remain independent of logging a shopper in.
+- The [thank-you page](../../payment/Vipps.class.php#L1996) handles browser login and possible restoration of a cart saved before a single-product purchase. Creating or assigning a customer during population must remain independent of logging a shopper in.
 
 ## Which cart did the shopper buy?
 

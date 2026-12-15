@@ -13,14 +13,14 @@ The [Blocks payment controller](js/blocks-payment-controller.js) exposes `regist
 | `vipps-checkout-config` | Prints the existing `VippsConfig` and `VippsLocale` globals. Card Blocks, the order-status checker, and hosted Checkout use it directly. |
 | `vipps-checkout-runtime` | Loads the [shared runtime](js/checkout-runtime.js) after configuration and the Widget SDK. It owns the SDK host, dialogs, validation, overlays, and handoff helper, and is used by Blocks, classic checkout, and Recurring Express. |
 | `vipps-widget-sdk` | Registers the remote Widget SDK with the marker that the shared runtime recognizes. It loads after the bundled button component. |
-| `vipps-express-checkout` | Loads [`express-checkout.js`](../../payment/assets/js/express-checkout.js) after the runtime and starts one-time Express. It is enqueued when the gateway offers Express. Purchase landing pages also declare it explicitly so older links can reach the existing unavailable-checkout response. |
+| `vipps-express-checkout` | Loads [`express-checkout.js`](../../payment/express/js/express-checkout.js) after the runtime and starts one-time Express. It is enqueued when the gateway offers Express. Purchase landing pages also declare it explicitly so older links can reach the existing unavailable-checkout response. |
 | `vipps-gw` | Transitional backwards-compatibility alias for the former single gateway script handle. An explicit request loads Express, the runtime, and configuration. The plugin's own scripts use the specific handles above. |
 
 Use the specific handles for new code. Reassess the alias once compatibility with older integrations has been checked.
 
 The [shared checkout stylesheet](css/checkout.css) contains the dialog, spinner, handoff overlay, classic submit button, and theme fixes used by checkout. Payment's existing `vipps-gw` style and Recurring's checkout style both depend on `vipps-checkout-styles`. Recurring's spinner color overrides load after the shared rules.
 
-The Widget SDK gets its web component through the [shared button module](../button/README.md). Payment calls the shared SDK registrar on `wp_loaded` and passes the modification time of `payment/assets/js/express-checkout.js` as the cache key, so local edits invalidate the cached SDK script during development.
+The Widget SDK gets its web component through the [shared button module](../button/README.md). Payment calls the shared SDK registrar on `wp_loaded` and passes the modification time of `payment/express/js/express-checkout.js` as the cache key, so local edits invalidate the cached SDK script during development.
 
 ## Frontend configuration and translations
 

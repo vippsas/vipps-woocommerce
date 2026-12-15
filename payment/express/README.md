@@ -2,6 +2,16 @@
 
 [VippsExpress](VippsExpress.class.php) creates partial orders, manages the WooCommerce session used for shipping and populates the order with customer and shipping details. Hosted Vipps Checkout uses the same machinery. Express works when the hosted controller is absent.
 
+## Storefront buttons and landing pages
+
+[VippsExpressFrontend](VippsExpressFrontend.class.php) registers the Express shortcodes and compatibility-mode add-to-cart redirect during `Vipps::init()`. During `after_setup_theme` it adds cart, mini-cart, classic checkout, product and catalog buttons. The [Cart and Checkout Block adapter](../checkout/Vipps.class.php#L87) calls `cart_express_checkout_button_html()` through the facade with the `cart_gutenberg` or `checkout_gutenberg` context. The public methods on [Vipps](../Vipps.class.php) still delegate to the frontend. Hooks now point directly to the frontend object.
+
+- For a missing button, check the placement hook and gateway eligibility first. The Buy Now shortcode may be cached, so availability is checked later. Its `variant` identifies a product variation and `button_variant` selects the button appearance. General button rendering, product settings and shareable-link administration stay in `Vipps`.
+- For a click that fails to start payment, follow [express-checkout.js](js/express-checkout.js) into the [REST initiation flow](#starting-express-checkout). The frontend adds order attribution and the cookie allowlist just before publication of `VippsConfig`. The [shared checkout runtime](../../shared/checkout/README.md) handles the SDK. The Express script's modification time also versions the SDK. Shared Payment styles remain in [vipps.css](../assets/css/vipps.css).
+- For a shareable product link or compatibility-mode cart redirect, start at `Vipps::pre_special_page_actions()`. The frontend checks the cart nonce and contents for `do_express_checkout`. Both that page and `buy_product` load [vipps-purchase.js](js/vipps-purchase.js) to display progress and errors while the Express script starts payment.
+
+Run [the storefront checks](../../tests/express-frontend.php) with PHP. In WooCommerce check button placement, a variable product, a shareable link and the compatibility redirect with a populated cart.
+
 ## Eligibility and confirmation
 
 The public gateway methods delegate to [VippsExpress](VippsExpress.class.php#L1019). The gateway still owns its settings and supported product types. Both Express and hosted Checkout use the common product check. Express then applies its own product filter. Both reject nonpositive cart contents totals. With no cart available, the hosted cart check returns false and the Express cart check returns true. [Button visibility](VippsExpress.class.php#L1086) also depends on the separate checkout and cart settings.
@@ -10,7 +20,7 @@ The public gateway methods delegate to [VippsExpress](VippsExpress.class.php#L10
 
 ## Starting Express checkout
 
-[Vipps registers both REST routes](../Vipps.class.php#L385). The [public callbacks](../Vipps.class.php#L3002) keep their request checks, cache headers and locale handling. Follow the route into `VippsExpress` for the purchase itself.
+[Vipps registers both REST routes](../Vipps.class.php#L394). The [public callbacks](../Vipps.class.php#L2899) keep their request checks, cache headers and locale handling. Follow the route into `VippsExpress` for the purchase itself.
 
 - [Cart checkout](VippsExpress.class.php#L670) loads the Woo cart when needed, checks availability and stock, then asks for confirmation if required. It returns an array.
 - [Single-product checkout](VippsExpress.class.php#L746) accepts product, variation or SKU data. For a fresh guest session it exposes the new Woo cookie to the current request before loading the cart. Confirmation precedes [product validation and temporary cart creation](VippsExpress.class.php#L841). A successful start marks the order and saves the previous cart for restoration. This route wraps confirmation and purchase results in a REST response.
@@ -46,7 +56,7 @@ The REST endpoint currently restores the original session in an isolated request
 
 ## Restoring the customer and cart
 
-[Vipps::callback_restore_session()](../Vipps.class.php#L2744) delegates to [VippsExpress](VippsExpress.class.php#L54). It sets the order ID on the facade before WooCommerce initializes the session. [VippsCallbackSessionHandler](VippsCallbackSessionHandler.class.php#L34) reads that ID from global `$Vipps`. Load this subclass only when WooCommerce's session handler is available. The filter callable stays `Vipps::getCallbackSessionClass` so existing integrations can remove it.
+[Vipps::callback_restore_session()](../Vipps.class.php#L2649) delegates to [VippsExpress](VippsExpress.class.php#L54). It sets the order ID on the facade before WooCommerce initializes the session. [VippsCallbackSessionHandler](VippsCallbackSessionHandler.class.php#L34) reads that ID from global `$Vipps`. Load this subclass only when WooCommerce's session handler is available. The filter callable stays `Vipps::getCallbackSessionClass` so existing integrations can remove it.
 
 The handler reads the saved cookie without logging in the shopper or sending a browser cookie. Express reconstructs the customer and sets base addresses pending the supplied address. It rebuilds cart items, including variations, through `woocommerce_get_cart_item_from_session`, restores coupons, fires `woocommerce_cart_loaded_from_session` and recalculates totals. Keep the chosen shipping methods across that recalculation because pickup methods may be unavailable in this request.
 
@@ -54,7 +64,7 @@ Plan for one reliable restoration per request. The separate REST request keeps r
 
 ## Calculating shipping offers
 
-The [HTTP callback](VippsExpressShipping.class.php#L1032) handles the request and session restoration. [Static shipping](VippsExpressShipping.class.php#L608) starts with the shop's base address. Hosted Checkout can also request new offers using the address already on the order. All three enter through [Vipps::vipps_shipping_details_callback_handler()](../Vipps.class.php#L2756).
+The [HTTP callback](VippsExpressShipping.class.php#L1032) handles the request and session restoration. [Static shipping](VippsExpressShipping.class.php#L608) starts with the shop's base address. Hosted Checkout can also request new offers using the address already on the order. All three enter through [Vipps::vipps_shipping_details_callback_handler()](../Vipps.class.php#L2661).
 
 1. [calculate_shipping_options()](VippsExpressShipping.class.php#L12) checks the destination, updates the order for a new address and sets the Woo customer location. It preserves the session's chosen methods across totals calculation. If the cart is empty, [maybe_reconstruct_cart()](VippsExpressShipping.class.php#L363) attempts to rebuild it from order lines.
 2. The calculation uses the first package's rates and records the shipping tax rate for hosted dynamic pricing. Merchants using `woo_vipps_shipping_methods` without the newer callback setting take the [legacy path](VippsExpressShipping.class.php#L664) with tax in the ID. That path returns before the modern rate table is built.

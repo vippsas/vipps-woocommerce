@@ -501,15 +501,15 @@ msgid "Buy now with"
 msgstr "Osta nyt"
 
 #: payment/Vipps.class.php:2347
-#: payment/Vipps.class.php:4744
-#: payment/Vipps.class.php:4974
-#: payment/Vipps.class.php:5023
+#: payment/express/VippsExpressFrontend.class.php:206
+#: payment/express/VippsExpressFrontend.class.php:369
+#: payment/express/VippsExpressFrontend.class.php:418
 #, php-format
 msgid "Buy now with %1$s"
 msgstr "Osta nyt %1$s:illä"
 
-#: payment/Vipps.class.php:1411
-#: payment/Vipps.class.php:1422
+#: payment/express/VippsExpressFrontend.class.php:120
+#: payment/express/VippsExpressFrontend.class.php:131
 #, php-format
 msgid "Buy now with %1$s!"
 msgstr "Osta nyt %1$s:illä!"
@@ -1715,8 +1715,8 @@ msgstr ""
 msgid "Link"
 msgstr "Linkki"
 
-#: payment/Vipps.class.php:4997
-#: payment/Vipps.class.php:5016
+#: payment/express/VippsExpressFrontend.class.php:392
+#: payment/express/VippsExpressFrontend.class.php:411
 msgid "Link expired, please try again"
 msgstr "Linkki on vanhentunut, yritä uudelleen"
 
@@ -2169,8 +2169,8 @@ msgstr "Noutopaikka"
 msgid "Please note that there is normally a limit of <em><strong>5</strong> webhooks per MSN</em> - contact %1$s if you need more"
 msgstr "Huomaa, että tavallisesti MSN:ää kohden on rajoitettu <em><strong>5</strong> webhookia</em> - ota yhteyttä %1$s:n, jos tarvitset enemmän"
 
-#: payment/Vipps.class.php:4977
-#: payment/Vipps.class.php:5027
+#: payment/express/VippsExpressFrontend.class.php:372
+#: payment/express/VippsExpressFrontend.class.php:422
 msgid "Please wait while we are preparing your order"
 msgstr "Odota hetki, valmistelemme tilaustasi"
 
@@ -2239,7 +2239,7 @@ msgstr "Käsittelyssä"
 msgid "Product"
 msgstr "Tuote"
 
-#: payment/Vipps.class.php:4961
+#: payment/express/VippsExpressFrontend.class.php:356
 msgid "Product is no longer available"
 msgstr "Tuote ei ole enää saatavilla"
 
@@ -2545,7 +2545,7 @@ msgstr "Seuraavassa on luettelo webhookeistasi. Jos olet vaihtanut verkkosivusto
 msgid "The image must be at least 167 pixels in height"
 msgstr ""
 
-#: payment/Vipps.class.php:4962
+#: payment/express/VippsExpressFrontend.class.php:357
 msgid "The link you have followed is for a product that is no longer available at this location. Please return to the store and try again"
 msgstr "Seuraamasi linkki koskee tuotetta, jota ei ole enää saatavilla tässä paikassa. Palaa myymälään ja yritä uudelleen"
 
@@ -3229,7 +3229,7 @@ msgstr "Tuote ei ole tilapäisesti enää ostettavissa"
 msgid "Your session has expired - please reload the page to restart, or return to the shop"
 msgstr "Istuntosi on päättynyt - lataa sivu uudelleen aloittaaksesi uudelleen tai palaa kauppaan"
 
-#: payment/Vipps.class.php:5003
+#: payment/express/VippsExpressFrontend.class.php:398
 msgid "Your shopping cart is empty"
 msgstr "Ostoskorisi on tyhjä"
 
