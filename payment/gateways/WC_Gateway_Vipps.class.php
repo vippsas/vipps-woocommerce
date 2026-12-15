@@ -1955,13 +1955,13 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // Removed epay branch 2025-08-12 IOK
         $total = intval($order->get_meta('_vipps_amount'));
         $captured = intval($order->get_meta('_vipps_captured'));
-        $cancelled = $total;
-        $remaining = $total - $captured - $cancelled;
+        // Cancellation releases all uncaptured funds. Refunding a capture never restores the reservation. CDX 2026-12-15
+        $cancelled = $total - $captured;
 
-        // We need to assume it worked. Also, we can't do partial cancels yet, so just cancel everything.
         $order->update_meta_data('_vipps_cancel_timestamp',time());
         $order->update_meta_data('_vipps_cancelled', $cancelled);
-        $order->update_meta_data('_vipps_cancel_remaining', $remaining);
+        $order->update_meta_data('_vipps_cancel_remaining', 0);
+        $order->update_meta_data('_vipps_capture_remaining', 0);
 
 
         // Set status from Vipps, ignore errors, use statusdata if we have it.

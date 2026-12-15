@@ -45,7 +45,7 @@ Start in `payment/`. Keep the bundled Recurring integration working. Everyday ma
 | `payment/admin/settings/` | The React settings UI and PHP bridge to the WooCommerce save path. See the [admin settings job](refactor-jobs/admin-settings.md). |
 | `payment/admin/banners/` | Admin banner rendering and dismissal. See the [banner module](../payment/admin/banners/README.md) and [admin banners job](refactor-jobs/admin-banners.md). |
 | `payment/lifecycle/` | Owns starts, retries, locking, status interpretation, return polling, queued callbacks and periodic recovery. See the [module README](../payment/lifecycle/README.md) and the [payment lifecycle job](refactor-jobs/payment-lifecycle.md). |
-| `payment/operations/` | Candidate home for capture, refund, cancellation, and authorization release. See the [payment operations job](refactor-jobs/payment-operations.md). |
+| [`payment/operations/`](../payment/operations/README.md) | Accounting model and examples for capture, refund, cancellation and authorization release. Implementation remains in the gateway pending the [payment operations job](refactor-jobs/payment-operations.md). |
 | `payment/api/` | [API client and exceptions](../payment/api/README.md), including transport, authentication and provider payloads. See the [API job](refactor-jobs/api.md). |
 
 ## Current behavior to capture

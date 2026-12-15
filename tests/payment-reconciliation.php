@@ -20,6 +20,7 @@ class WC_Order {
     }
 
     public function get_id() { return $this->id; }
+    public function get_payment_method() { return $this->method; }
     public function has_shipping_address() { return false; }
     public function has_billing_address() { return false; }
     public function get_status() { return $this->status; }
@@ -274,3 +275,27 @@ expect($gateway->check_payment_status($order), 'authorized', 'legacy check retur
 expect($gateway->polls, [17], 'legacy check still polls a pending authorization');
 expect($order->completions, 1, 'legacy check can complete payment');
 echo "Return, delayed processing and periodic recovery checks passed.\n";
+
+// Releasing the reservation must leave captured money alone, even after a refund. CDX 2026-12-15
+$gateway->api = new class {
+    public function epayment_cancel_payment($order, $requestid) { return []; }
+};
+foreach ([
+    // Authorized, captured, refunded, expected cancelled (øre). CDX 2026-12-15
+    [30000, 20000, 0, 10000],
+    [30000, 20000, 20000, 10000],
+    [6038, 6037, 0, 1],
+    [30000, 0, 0, 30000],
+] as [$authorized, $captured, $refunded, $cancelled]) {
+    $order = new WC_Order(18);
+    $gateway->states[18] = 'AUTHORIZED';
+    $order->meta['_vipps_amount'] = $authorized;
+    $order->meta['_vipps_captured'] = $captured;
+    $order->meta['_vipps_refunded'] = $refunded;
+    $order->meta['_vipps_capture_remaining'] = $authorized - $captured;
+    expect($gateway->cancel_payment($order), true, 'release reservation');
+    expect($order->get_meta('_vipps_cancelled'), $cancelled, 'cancelled amount');
+    expect($order->get_meta('_vipps_cancel_remaining'), 0, 'remaining to cancel');
+    expect($order->get_meta('_vipps_capture_remaining'), 0, 'remaining to capture');
+}
+echo "Reservation release checks passed.\n";

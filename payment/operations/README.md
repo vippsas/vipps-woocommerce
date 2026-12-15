@@ -1,0 +1,120 @@
+# Payment operations
+
+**Design for review.** The [gateway](../gateways/WC_Gateway_Vipps.class.php) still implements these operations. The examples below specify expected accounting results. Partial capture through fulfilments is planned separately.
+
+Start with two questions. **How much is still reserved at Vipps? How much of it should the merchant collect?** The answers can differ. For example, if a customer cancels one item before shipment, its price can remain reserved even though the merchant must never capture it.
+
+## One payment, four amounts
+
+Use one payment reference, merchant and currency throughout a calculation. The [payment lifecycle](../lifecycle/README.md) identifies the attempt. Use integer minor units (øre for NOK). The examples display NOK for readability.
+
+| Amount | Existing order metadata | Meaning |
+| --- | --- | --- |
+| Authorized | `_vipps_amount` | Original reservation for an authorized payment |
+| Captured | `_vipps_captured` | Total ever captured, including money subsequently refunded |
+| Refunded | `_vipps_refunded` | Total returned through Vipps |
+| Cancelled | `_vipps_cancelled` | Total released from the reservation without capture |
+
+These are local copies of provider amounts. [Normalization](../lifecycle/VippsPaymentLifecycle.class.php#L888-L901) calculates balances from the payment details. [The gateway](../gateways/WC_Gateway_Vipps.class.php#L2249-L2285) stores them and also updates local amounts after successful operations. Check freshness and payment state before using them. An amount on a newly created payment alone does not establish authorization.
+
+| Question | Calculation |
+| --- | --- |
+| How much is still reserved? | Authorized − captured − cancelled |
+| How much of the captured money has the merchant retained through Vipps? | Captured − refunded |
+| How much can Vipps still refund on a refundable payment? | Captured − refunded |
+
+Capture moves money out of the reservation. A refund returns captured money to the customer and never restores the reservation. Cancellation releases **all** remaining reserved money. It cannot return captured money.
+
+All amounts must be nonnegative. Captured plus cancelled cannot exceed authorized. Refunded cannot exceed captured. If these checks fail, reconcile the figures before deciding what to do. Rounding a negative balance up to zero would hide the discrepancy.
+
+### Example 1. Cancel an order after partial capture
+
+| Event | Authorized | Captured | Refunded | Cancelled | Still reserved | Retained |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Payment authorized | 300 | 0 | 0 | 0 | 300 | 0 |
+| Two items shipped | 300 | 200 | 0 | 0 | 100 | 200 |
+| Return the captured money | 300 | 200 | 200 | 0 | 100 | 0 |
+| Release the reservation | 300 | 200 | 200 | 100 | 0 | 0 |
+
+The merchant issued one Woo instruction. Two provider operations were necessary. If either fails, record which one succeeded before retrying.
+
+## How much should we capture?
+
+Woo supplies the order total including tax, shipping, fees and discounts. Use the total **before deducting Woo refund records**. The plugin records the portion of gateway refunds that must reduce future capture in `_vipps_noncapturable`. Vipps has no corresponding operation at the time we make this commitment.
+
+For an open payment with consistent figures, the [existing capture calculation](../gateways/WC_Gateway_Vipps.class.php#L1824-L1849) is
+
+> Outstanding capture = Woo order total − cumulative captured − noncapturable
+
+Do not subtract provider refunds again. The refunded money is already part of cumulative captured. Do not subtract noncapturable money from the provider reservation either. It can remain reserved until cancellation.
+
+Compare the result with the actual reservation. If the order was edited upwards beyond the reservation, the calculation exposes a shortfall. If an adjustment takes the total below what was captured, review the refund history. Neither case justifies silently changing the amount. Once the reservation is closed, further capture is impossible even if the Woo total still shows a difference.
+
+### Example 2. Refund before capture
+
+A 300 NOK order has three items. The customer cancels one worth 100 NOK before anything ships.
+
+| Event | Still reserved | Captured | Noncapturable | Outstanding capture |
+| --- | ---: | ---: | ---: | ---: |
+| Authorization | 300 | 0 | 0 | 300 |
+| Woo gateway refund of 100 | 300 | 0 | 100 | 200 |
+| Capture on completion | 100 | 200 | 100 | 0 |
+| Release the remainder | 0 | 200 | 100 | 0 |
+
+Woo records a 100 NOK refund. The provider refund amount is zero. Deleting the Woo record would lose the explanation for the 100 NOK reduction.
+
+### Example 3. Rounding the reservation
+
+An Express order totals 60.37 NOK. Vipps reserved 60.38 NOK because shipping was rounded up. Capture 60.37 NOK and release 0.01 NOK. The extra øre is neither a refund nor a noncapturable order item. A reservation of one øre on its own says nothing about whether capture is finished.
+
+## What Woo asks us to do
+
+| Instruction | Intended outcome |
+| --- | --- |
+| Complete the order | Capture all outstanding eligible amounts even if Woo still shows unfulfilled items. Then release any surplus, subject to the existing release policy. |
+| Refund part through the gateway | Reduce future capture where possible. Return any balance from captured money. With partial capture, make this decision for each affected line. |
+| Refund the whole order | Account for prior refunds, return the remaining money owed and release any unused reservation. |
+| Cancel the order | Release reserved money. If funds were captured, handle the refund first, preserving the [age limit and exceptions](../gateways/WC_Gateway_Vipps.class.php#L686-L732). |
+| Record a manual refund | Allow this only once no capture decisions remain. Woo records the merchant's adjustment without calling Vipps. |
+| Fulfil items early (opt-in, future) | Capture the eligible share of those lines. A valid shipment may require no capture. |
+
+**Finishing capture, releasing a reservation and refunding money are separate decisions.** A fully captured order can still be refundable. A completed Woo order can still have a reservation awaiting release. An immediately captured bank transfer has its own [refund restriction](../gateways/WC_Gateway_Vipps.class.php#L735-L749).
+
+The current `_vipps_capture_complete` flag coordinates [the later release hook](../gateways/WC_Gateway_Vipps.class.php#L315-L369). Cancellation and refund handlers also set it. It cannot prove that every provider operation succeeded. The current manual-refund guard tests whether anything was captured. The fulfilments branch tests this flag. Neither test alone establishes that all capture decisions are finished.
+
+See the [Woo refund and status map](../../refactor/refactor-jobs/woocommerce-refunds.md) for hook priorities, manual refunds, failure cleanup and deletion. Woo's remaining refundable amount includes the effect of manual refunds. The Vipps balance does not.
+
+## Partial capture by order line
+
+These examples are acceptance criteria for the later fulfilments work. The current gateway handles refunds [before or after capture](../gateways/WC_Gateway_Vipps.class.php#L902-L949). The fulfilments branch adds a third case where part of a line has been captured.
+
+### Example 4. A return while another item is on backorder
+
+Three identical chairs cost 100 NOK each. Two ship and the merchant captures 200 NOK. The customer returns one delivered chair. Woo records a 100 NOK line refund.
+
+1. Apply the refund against the 100 NOK still available to withhold on **that line**. This avoids an irreversible provider refund while preserving the eventual amount owed.
+2. When the third chair ships, accept the fulfilment with **zero additional capture**. The customer keeps two chairs and has paid 200 NOK.
+3. Release the remaining 100 NOK when the order is completed.
+
+Repeat with four chairs, two shipped and one returned. Shipping the last two is worth 200 NOK but requires only 100 NOK of new capture. If the merchant instead refunds 150 NOK on the original three-chair line, withhold 100 NOK and refund 50 NOK through Vipps.
+
+Validate the allocation against the order totals and earlier operations first. An unrelated backordered line cannot absorb a refund for a fully captured line. Missing line allocations, unexplained differences and legitimate zero captures must be distinguishable.
+
+### Example 5. Divide a line without losing an øre
+
+For an unchanged line without refunds, calculate the cumulative share in minor units. Multiply the line total including tax by the cumulative fulfilled quantity, divide by the ordered quantity, then round once. Subtract what was already captured on that line.
+
+| Line total | First unit | Second unit | Third unit | Total captured |
+| --- | ---: | ---: | ---: | ---: |
+| 100.00 | 33.33 | 33.34 | 33.33 | 100.00 |
+| 101.00 | 33.67 | 33.66 | 33.67 | 101.00 |
+
+Shipping two units together must produce the same cumulative amount as shipping them separately. Replaying an unchanged fulfilment must collect nothing extra. Test edits, returns, shipping and fees separately before extending this calculation to them.
+
+## Where the code will live
+
+- **VippsAccounting** will calculate balances and proposed amounts from supplied values. Tests should run without Woo, WordPress or network access.
+- **VippsOperations** will collect and reconcile inputs, apply merchant policy, call [VippsApi](../api/VippsApi.class.php), persist results and report failures. Preserve gateway entry points, filters and retry identifiers.
+- **VippsFulfillments** will translate Woo fulfilment events into quantities and line identities when the feature is integrated.
+
+The [operations job](../../refactor/refactor-jobs/payment-operations.md) tracks extraction and integration checks. This design introduces no new metadata.

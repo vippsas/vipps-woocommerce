@@ -1,5 +1,21 @@
 # Extract capture, refund, and cancellation
 
+Start with the [accounting model and worked examples](../../payment/operations/README.md) and the [WooCommerce refund and status map](woocommerce-refunds.md). Keep the Woo refund balance, Vipps balances and line allocations distinct.
+
+## Extraction sequence
+
+1. Agree on the accounting examples. Turn them into standalone tests for integer amounts. Separate expected results from tests that document existing discrepancies.
+2. Introduce `VippsAccounting` and replace calculations incrementally. Compare local balances with normalized provider responses for the same payment reference. Preserve existing metadata and public methods.
+3. Extract `VippsOperations` and move hooks one path at a time. Verify retries, hook priorities and the order of provider calls and local saves.
+4. Review and fix discrepancies separately. Include failed gateway refunds followed by Woo's manual fallback, manual-refund eligibility and messaging, and protection against deleting gateway refunds while allowing Woo to clean up failed attempts.
+5. Extend accounting to line allocations and cumulative rounding. Review the fulfilments branch against those tests before integrating its opt-in Woo hooks.
+
+## Regression case for cancellation after capture
+
+[cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L1955-L1976) now records only the uncaptured amount as cancelled and clears both remaining balances. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
+
+In the sandbox, compare `_vipps_cancelled`, `_vipps_cancel_remaining` and `_vipps_capture_remaining` immediately after cancellation and again after a full payment refresh. The immediate status lookup alone does not write the normalized balances. Repeat with the 60.38 NOK reservation below and with no prior capture.
+
 ## Before
 
 `WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds before capture. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../../payment/gateways/WC_Gateway_Vipps.class.php#L902) · [Capture](../../payment/gateways/WC_Gateway_Vipps.class.php#L1816) · [ePayment calls](../../payment/api/VippsApi.class.php#L1153)
