@@ -130,14 +130,16 @@ foreach ($hooks['woocommerce_order_status_refunded'] as $callbacks) {
 $in_status = false;
 check($gateway->requests === [[1000, true]], 'Expected a failed gateway request');
 check($orders[1]->refunded === 0 && $orders[1]->notes, 'Failed refund must leave the balance and a note');
-check(!$orders[1]->meta['_vipps_capture_complete'] && !$gateway->releases, 'Released after failure');
+check(VippsOperations::has_finished_capturing($orders[1]), 'Failed refund reopened capture');
+check(!$gateway->releases, 'Released after failure');
 check(!is_wp_error(wc_create_refund($manual)), 'Later manual correction blocked');
 
 $orders[3] = new WC_Order(3);
 $orders[3]->status = 'cancelled';
 $gateway->maybe_cancel_order(3);
 $gateway->maybe_cancel_reserved_amount(3);
-check(!$gateway->releases && !$orders[3]->meta['_vipps_capture_complete'], 'Released after cancellation refund failed');
+check(VippsOperations::has_finished_capturing($orders[3]), 'Failed cancellation refund reopened capture');
+check(!$gateway->releases, 'Released after cancellation refund failed');
 
 // An accidental cancellation of an old completed order must not use release
 // permission left over from its original capture. CDX 2026-12-16
@@ -149,7 +151,7 @@ $gateway->maybe_cancel_order(8);
 $gateway->maybe_cancel_reserved_amount(8);
 check($gateway->requests === $before_cancel && !$gateway->releases, 'Old order automatically refunded or released');
 check(str_contains($orders[8]->notes[0], 'older than 30 days'), 'Age warning missing');
-check(!$orders[8]->meta['_vipps_capture_complete'], 'Old order still marked ready for release');
+check(VippsOperations::has_finished_capturing($orders[8]), 'Age safeguard reopened capture');
 
 $attempts = [];
 $gateway->fail = false;
@@ -163,6 +165,13 @@ $gateway->maybe_refund_order(4);
 $orders[4]->refunded = 10.00000000001;
 $gateway->maybe_refund_order(4);
 check(count($attempts) === 1 && $gateway->requests === [[600, true]], 'Expected one request for the remaining amount');
+// Retry on the same order after an earlier failure. The old block should
+// last only until the required refund succeeds. CDX 2026-12-16
+$gateway->maybe_cancel_order(3);
+$orders[3]->meta += ['_vipps_amount'=>1001, '_vipps_refunded'=>1000, '_vipps_cancelled'=>0];
+$gateway->maybe_cancel_reserved_amount(3);
+check($gateway->releases === [3], 'Successful retry did not permit release');
+
 // Iver's Express order reserved one øre more than Woo's total. Only the
 // manual refund should remain in the provider's retained balance. CDX 2026-12-16
 $gateway = new class extends WC_Gateway_Vipps {

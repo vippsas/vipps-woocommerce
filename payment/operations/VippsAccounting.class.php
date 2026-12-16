@@ -9,7 +9,7 @@ require_once __DIR__ . '/VippsAccountingException.class.php';
  * integers in minor currency units (øre for NOK). The caller handles order
  * updates and API calls and creates a new snapshot when the balances change.
  *
- * See [accounting examples](README.md) and [Woo refund handling](../../refactor/refactor-jobs/woocommerce-refunds.md).
+ * See [accounting examples](README.md) and [Woo refund handling](refunds.md).
  * CDX 2026-12-16
  */
 final class VippsAccounting {

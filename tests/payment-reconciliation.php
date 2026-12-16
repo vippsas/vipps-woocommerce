@@ -9,6 +9,10 @@ require ABSPATH . 'payment/Vipps.class.php';
 require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
 
 class WC_Order {
+    public $paid = null;
+    public $completed = null;
+    public function get_date_paid($context) { return $this->paid; }
+    public function get_date_completed($context) { return $this->completed; }
     public $status = 'pending';
     public $meta = ['_vipps_status' => 'INITIATE', '_vipps_api' => 'epayment'];
     public $completions = 0;

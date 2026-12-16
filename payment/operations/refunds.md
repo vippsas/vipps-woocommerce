@@ -22,7 +22,7 @@ For a gateway refund Woo saves a provisional refund and passes the requested amo
 
 | Payment at the time of the request | Current gateway behaviour |
 | --- | --- |
-| Reserved, nothing captured, ePayment | Check the amount against the outstanding capture after earlier reductions. Add it to `_vipps_noncapturable`. No refund request goes to Vipps. |
+| Capture open, nothing captured, ePayment | Check the amount against the outstanding capture after earlier reductions. Add it to `_vipps_noncapturable`. No refund request goes to Vipps. |
 | Some money captured | Use cumulative captured less cumulative refunded. Send only a positive, covered amount to `refund_payment()` in minor units. A fully refunded capture still counts as a previous capture. |
 | Zero amount | Keep the Woo note and avoid sending zero to Vipps, where it can mean the entire amount. |
 | Hosted Checkout bank transfer | The gateway cannot refund this payment method. |
@@ -71,8 +71,8 @@ Changing the status to **Refunded** reverses the sequence. Woo has already saved
 | --- | --- |
 | 9 | `maybe_refund_order()` checks the payment status. For eligible orders the gateway's `wc_order_fully_refunded()` requests the positive Woo balance through the gateway with the remaining refundable lines. A zero or negative balance needs no request. |
 | 10 | Woo's global `wc_order_fully_refunded()` checks the balance again. If money remains, it tries to record a manual refund without lines. After a reported gateway failure our pre-save guard rejects that amount-only fallback for this order. |
-| 11 | The gateway forgets the failure marker. A later manual adjustment goes through the ordinary checks. The marker lives only in memory. |
-| 99 | `maybe_cancel_reserved_amount()` checks whether it can release any remaining reservation. A failed full refund clears `_vipps_capture_complete` even if an earlier capture had set it. |
+| 11 | The gateway clears only the guard against Woo’s automatic manual refund. A later manual adjustment goes through the ordinary checks. The marker lives only in memory. |
+| 99 | `maybe_cancel_reserved_amount()` checks whether it can release any remaining reservation. A failed full refund [blocks automatic release](README.md#capture-history-and-release-permission) for this order in this request. Earlier capture history stays intact. |
 
 Changing the status to **Cancelled** also calls the gateway's full-refund helper for captured payments or `SALE`, subject to the existing age limit (30 days by default, filtered by `woo_vipps_cancel_refund_days_threshold`). A reported refund failure also prevents release here. Woo's automatic manual refund belongs only to the Refunded transition.
 

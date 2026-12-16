@@ -3665,6 +3665,10 @@ msgstr "Manuell refusjon er ikke tilgjengelig før betalingen er ferdig belastet
 msgid "Could not verify the payment for a manual refund."
 msgstr "Kunne ikke bekrefte betalingen for manuell refusjon."
 
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:60 payment/vipps_checkout/VippsCheckout.class.php:947
+msgid "Payment cannot be restarted for this order. Please contact the store."
+msgstr "Betalingen for denne ordren kan ikke startes på nytt. Kontakt butikken."
+
 #. translators: 1: amount released, 2: currency, 3: payment provider.
 #: payment/operations/VippsOperations.class.php:271
 #, php-format

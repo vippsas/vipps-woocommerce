@@ -2515,6 +2515,10 @@ msgstr "Manuaalinen hyvitys on mahdollista vasta, kun veloitus on valmis. K채yt�
 msgid "Could not verify the payment for a manual refund."
 msgstr "Maksua ei voitu vahvistaa manuaalista hyvityst채 varten."
 
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:60 payment/vipps_checkout/VippsCheckout.class.php:947
+msgid "Payment cannot be restarted for this order. Please contact the store."
+msgstr "T채m채n tilauksen maksua ei voi aloittaa uudelleen. Ota yhteytt채 kauppaan."
+
 #. translators: 1: amount released, 2: currency, 3: payment provider.
 #: payment/operations/VippsOperations.class.php:271
 #, php-format

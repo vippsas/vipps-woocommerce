@@ -940,6 +940,12 @@ jQuery(document).ready(function () {
         // A single word or array containing session data, containing token and frontendFrameUrl
         // If a word, it will be ERROR EXPIRED FAILED IOK 2025-04-07
         try {
+            // A reopened order can still have a saved iframe. Never use it to
+            // restart a payment Woo already handled. CDX 2026-12-16
+            if ($session && !$redirect && VippsPaymentLifecycle::payment_prevents_restart($order)) {
+                return ['order'=>$current_pending, 'session'=>false, 'redirect'=>'',
+                    'error'=>__('Payment cannot be restarted for this order. Please contact the store.', 'woo-vipps')];
+            }
             // Both the shortcode and AJAX can reopen an existing payment iframe. CDX 2026-12-15
             if ($session && !$redirect) $this->gateway()->api->get_start_msn($order);
             $session_status = $session ? $this->get_vipps_checkout_status($order) : null;

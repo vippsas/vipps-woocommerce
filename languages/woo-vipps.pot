@@ -235,6 +235,10 @@ msgstr ""
 msgid "Could not verify the payment for a manual refund."
 msgstr ""
 
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:60 payment/vipps_checkout/VippsCheckout.class.php:947
+msgid "Payment cannot be restarted for this order. Please contact the store."
+msgstr ""
+
 #. translators: 1: amount released, 2: currency, 3: payment provider.
 #: payment/operations/VippsOperations.class.php:271
 #, php-format

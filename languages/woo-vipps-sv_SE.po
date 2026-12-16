@@ -3660,6 +3660,10 @@ msgstr "Manuell återbetalning är tillgänglig först när debiteringen är kla
 msgid "Could not verify the payment for a manual refund."
 msgstr "Det gick inte att verifiera betalningen för manuell återbetalning."
 
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:60 payment/vipps_checkout/VippsCheckout.class.php:947
+msgid "Payment cannot be restarted for this order. Please contact the store."
+msgstr "Betalningen för den här beställningen kan inte startas om. Kontakta butiken."
+
 #. translators: 1: amount released, 2: currency, 3: payment provider.
 #: payment/operations/VippsOperations.class.php:271
 #, php-format

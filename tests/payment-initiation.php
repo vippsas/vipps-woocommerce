@@ -12,6 +12,10 @@ define('WOO_VIPPS_VERSION', 'test');
 class WC_Payment_Gateway {}
 
 class WC_Order {
+    public $paid = null;
+    public $completed = null;
+    public function get_date_paid($context) { return $this->paid; }
+    public function get_date_completed($context) { return $this->completed; }
     public array $meta;
     public array $saved_meta;
     public array $notes = [];
@@ -88,6 +92,9 @@ class VippsCheckout {
     public static function instance() { return new self(); }
     public function external_payment_methods() { return []; }
 }
+function is_checkout_pay_page() { return true; }
+function get_query_var($key) { return 42; }
+function absint($id) { return abs((int) $id); }
 function wc_terms_and_conditions_page_id() { return 10; }
 function get_permalink($id) { return 'https://shop.test/terms'; }
 function WC() { return $GLOBALS['woo']; }
@@ -211,6 +218,31 @@ foreach ([true, false] as $needs_shipping) {
     expect($woo->session->get('express_customer_id'), 0, 'Express guest customer recorded');
 }
 echo "Express session storage with and without physical shipping passed.\n";
+
+// Moving a paid order backwards must not offer a fresh payment, even if the
+// previous session looks reusable or its start timestamp is missing. CDX 2026-12-16
+$methods = ['vipps'=>true, 'vipps_card'=>true, 'other'=>true];
+foreach (['pending', 'failed'] as $status) {
+    foreach (['paid', 'completed', '_vipps_capture_complete', '_vipps_capture_timestamp', '_vipps_captured'] as $evidence) {
+        $meta = ['_vipps_api'=>'epayment'] + ($status === 'pending' ? $existing : []);
+        $reopened = new WC_Order($status, 'vipps_card', $meta);
+        if ($evidence === 'paid' || $evidence === 'completed') {
+            $reopened->$evidence = new DateTime();
+        } else {
+            $reopened->meta[$evidence] = $reopened->saved_meta[$evidence] = 1;
+        }
+        setup_payment($reopened, 'EXPIRED');
+        $before = clone $order;
+        expect($Vipps->payment_gateway_filter($methods), ['other'=>true], 'reopened order hides both methods');
+        expect($Vipps->woocommerce_my_account_my_orders_actions(['pay'=>true], $order), [], 'no repeat pay link');
+        expect($gateway->process_payment(42), [], 'block reopened order with ' . $evidence);
+        expect($order == $before, true, 'blocked restart leaves the order untouched');
+        expect($requests, [], 'blocked restart makes no provider request');
+        expect($lock_held, false, 'blocked restart releases lock');
+        expect($notices[0][1], 'error', 'explain refused restart');
+    }
+}
+echo "Reopened order restart checks passed.\n";
 
 setup_payment(new WC_Order('pending', 'vipps', $existing));
 expect($gateway->process_payment(42), ['result' => 'success', 'redirect' => $old_url], 'open-session reuse');

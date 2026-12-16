@@ -112,7 +112,9 @@ The return poll and shared callback and failsafe handler currently set the times
 
 ## When a failed payment can be retried
 
-See the [payment state map](../operations/README.md#payment-states-for-one-order) for the distinction between a failed attempt and a paid order moved back to Failed or Pending. Recovering a payment already authorized by Vipps does not require another charge.
+See the [payment state map](../operations/README.md#payment-states-for-one-order) for the distinction between a failed attempt and a paid order moved back to Failed or Pending. `payment_prevents_restart()` checks for finished capture, a positive captured amount, a capture timestamp or a Woo paid or completed date. Any one blocks a new Vipps payment even if the initiation timestamp is missing. The gateway checks this under the payment lock as well as when deciding whether to offer a retry.
+
+A finalized attempt can be a failure. That marker alone must allow the normal retry checks to run. When Vipps has authorized an attempt that Woo has yet to handle, the existing attempt lookup can recover it without a new charge.
 
 The return poll and waiting-page checks pass `$allow_retry = true` so the shopper can retry from the failure page via pay-for-order. The delayed callback worker is the first failsafe for shoppers who never return. It also passes `true` because a shopper may still be waiting or returning from the app. A failure should have the same retry policy whichever request handles it first.
 

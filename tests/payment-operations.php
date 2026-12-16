@@ -327,20 +327,35 @@ $order = clone $initial;
 $order->method = 'vipps_card';
 $order->meta += ['_vipps_amount' => 30000, '_vipps_captured' => 0, '_vipps_cancelled' => 0, '_vipps_refunded' => 0];
 $gateway->api->response = $authorized;
+$gateway->api->response['aggregate']['authorizedAmount']['value'] = 30100;
 $gateway->api->response['aggregate']['capturedAmount']['value'] = 30000;
 $gateway->maybe_capture_payment(42);
 expect($gateway->api->lookups, 1, 'card status capture checks for external capture');
 expect($gateway->api->calls, [], 'already captured in portal');
 expect($order->saved['_vipps_capture_complete'], true, 'external capture accounted for');
 
+// An edit can increase the total even if Vipps still has a surplus reserved.
+// Neither the Woo status path nor the public gateway method can collect again. CDX 2026-12-16
+$order->total = '301.00';
+foreach (['on-hold', 'processing', 'completed'] as $status) {
+    $order->status = $status;
+    expect($gateway->maybe_capture_payment(42), true, 'finished capture remains finished');
+    expect($gateway->capture_payment($order), true, 'direct call on a reopened order');
+    expect($order->status, $status, 'preserve edited order status');
+}
+expect($gateway->api->lookups, 1, 'reopening does not repeat the original lookup');
+expect($gateway->api->calls, [], 'reopening never spends the surplus');
+
 foreach ([new TemporaryVippsAPIException('timeout'), $incomplete, $wrongCurrency, $inconsistent] as $failure) {
+    $order = clone $initial;
+    $order->method = 'vipps_card';
     $gateway->api->response = $failure;
     $order->status = 'completed';
     $order->meta['_vipps_capture_remaining'] = 10000;
     $lookups = $gateway->api->lookups;
     expect($gateway->maybe_capture_payment(42), false, 'failed refresh stops capture');
     expect($gateway->api->lookups, $lookups + 1, 'one failed lookup');
-    expect($order->saved['_vipps_capture_complete'], false, 'failed refresh blocks release');
+    expect(VippsOperations::has_finished_capturing($order), false, 'failed first capture leaves capture open');
     expect($order->status, 'on-hold', 'failed capture follows Woo status policy');
     $gateway->maybe_cancel_reserved_amount(42);
     expect($gateway->api->calls, [], 'no capture or release using stale data');
@@ -353,6 +368,14 @@ $order->total = '300.01';
 expect($gateway->maybe_capture_payment(42), false, 'one øre shortfall');
 expect($gateway->api->calls, [], 'no silent reduction to reservation');
 expect($order->get_meta('_vipps_capture_failures'), '', 'no provider failure counted');
+$order->total = '300.00';
+$order->status = 'completed';
+$gateway->maybe_capture_payment(42);
+expect($gateway->api->calls, [['capture', 30000, '0:test-key']], 'retry after failed first capture');
+expect(VippsOperations::has_finished_capturing($order), true, 'successful retry finishes capture');
+
+$gateway = new OperationsGateway();
+$gateway->api->response = $authorized;
 
 $order = clone $initial;
 $gateway->api->capture_error = new VippsAPIException('capture rejected');
@@ -364,11 +387,12 @@ expect(str_contains(implode(' ', $order->notes), 'automatically captured'), fals
 $gateway->api->capture_error = null;
 expect($gateway->auto_capture($order), true, 'retry automatic capture');
 expect($gateway->api->calls[1], $gateway->api->calls[0], 'retry same capture request');
+expect($order->saved['_vipps_capture_complete'], true, 'automatic capture also finishes collection');
 expect($order->saved['_vipps_capture_transid'], 1, 'advance ID after success');
-expect($gateway->api->lookups, 2, 'one shortfall refresh and one automatic recovery');
+expect($gateway->api->lookups, 1, 'one automatic recovery');
 $payment_completing = true;
 $gateway->maybe_capture_payment(42);
-expect($gateway->api->lookups, 2, 'completion guard skips another refresh');
+expect($gateway->api->lookups, 1, 'completion guard skips another refresh');
 expect(count($gateway->api->calls), 2, 'completion guard skips another capture');
 $payment_completing = false;
 
@@ -377,7 +401,7 @@ $order->meta['_vipps_api'] = 'banktransfer';
 $order->meta['_vipps_status'] = 'SALE';
 expect($gateway->maybe_capture_payment(42), true, 'immediate capture');
 expect($gateway->capture_payment($order), true, 'direct bank transfer call');
-expect($gateway->api->lookups, 2, 'no ePayment lookup for bank transfer');
+expect($gateway->api->lookups, 1, 'no ePayment lookup for bank transfer');
 expect(count($gateway->api->calls), 2, 'no bank transfer capture');
 echo "Gateway capture integration checks passed.\n";
 
@@ -501,7 +525,7 @@ $order->status = 'cancelled';
 $order->meta['_vipps_capture_complete'] = true;
 $gateway->api->response = new Exception('Provider unavailable');
 expect($gateway->maybe_cancel_order(42), false, 'failed cancellation lookup');
-expect($order->saved['_vipps_capture_complete'], false, 'clear permission from earlier status');
+expect($order->saved['_vipps_capture_complete'], true, 'lookup failure preserves finished capture');
 expect($gateway->maybe_cancel_reserved_amount(42), false, 'no release after lookup failure');
 $gateway->api->response = $authorized;
 $gateway->maybe_cancel_order(42);
@@ -516,6 +540,8 @@ $gateway->api->cancel_error = new Exception('Cancellation refused');
 expect($gateway->maybe_cancel_reserved_amount(42), false, 'release error reported');
 expect($order->saved['_vipps_cancelled'], 0, 'failed request preserves balances');
 expect($order->get_meta('_vipps_cancel_timestamp'), '', 'failed request has no timestamp');
+expect(VippsOperations::has_finished_capturing($order), true, 'a failed release never reopens capture');
+expect($gateway->capture_payment($order), true, 'a release retry cannot become a capture');
 expect(preg_grep('/released from/', $order->notes), [], 'failed request has no success note');
 $gateway->api->cancel_error = null;
 $gateway->api->response['aggregate']['cancelledAmount']['value'] = 30000;
@@ -547,7 +573,7 @@ expect($gateway->maybe_cancel_reserved_amount(42), false, 'confirmed release is 
 expect($gateway->api->calls, [['cancel', 1]], 'only one release request');
 echo "Release policy checks passed.\n";
 
-// A custom final status may trigger release but never authorizes it by itself. CDX 2026-12-16
+// A custom release status may trigger release but never authorizes it by itself. CDX 2026-12-16
 $gateway = new OperationsGateway();
 $test_actions = [];
 $gateway->register_release_hooks();
@@ -556,10 +582,10 @@ expect(array_keys($test_actions), [
 ], 'default release hooks');
 
 $test_actions = [];
-$test_filters['woo_vipps_final_statuses'] = ['shipped', 'refunded', 'cancelled'];
+$test_filters['woo_vipps_release_statuses'] = ['shipped', 'refunded', 'cancelled'];
 $gateway = new OperationsGateway();
 $gateway->register_release_hooks();
-unset($test_filters['woo_vipps_final_statuses']);
+unset($test_filters['woo_vipps_release_statuses']);
 expect(isset($test_actions['woocommerce_order_status_completed']), false, 'removed status has no release hook');
 $shipped = $test_actions['woocommerce_order_status_shipped'][99];
 $order = clone $initial;
@@ -576,5 +602,5 @@ $test_filters['woo_vipps_never_cancel_uncaptured_money'] = true;
 expect($shipped(42), false, 'custom status respects merchant opt-out');
 unset($test_filters['woo_vipps_never_cancel_uncaptured_money']);
 expect($shipped(42), true, 'custom status releases remaining reservation');
-expect($gateway->api->calls, [['cancel', 1]], 'custom final status never starts capture');
-echo "Custom final status checks passed.\n";
+expect($gateway->api->calls, [['cancel', 1]], 'custom release status never starts capture');
+echo "Custom release status checks passed.\n";

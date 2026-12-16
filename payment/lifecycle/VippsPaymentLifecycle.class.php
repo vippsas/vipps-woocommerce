@@ -53,6 +53,14 @@ final class VippsPaymentLifecycle {
                 return [];
             }
 
+            // Do this under the order lock, before reusing a URL, changing the
+            // order or asking Vipps to create another payment. CDX 2026-12-16
+            if (self::payment_prevents_restart($order)) {
+                $gateway->log("Refusing to restart payment for previously paid or completed order " . $order_id, 'warning');
+                wc_add_notice(__('Payment cannot be restarted for this order. Please contact the store.', 'woo-vipps'), 'error');
+                return [];
+            }
+
             $attempt_result = self::resolve_existing_attempt($gateway, $order, $order_id, $Vipps);
             if ($attempt_result !== null) {
                 return $attempt_result;
@@ -245,10 +253,26 @@ final class VippsPaymentLifecycle {
         return null;
     }
 
+    /**
+     * Does the order history rule out another payment, even in Pending or Failed?
+     *
+     * Woo retains the paid and completed dates when a merchant reopens an order.
+     * Older orders can also have a recorded capture without a completion flag.
+     * A finalized attempt alone can be a genuine failure. Leave authorization
+     * awaiting Woo processing to resolve_existing_attempt(). CDX 2026-12-16
+     */
+    public static function payment_prevents_restart(WC_Order $order): bool {
+        return VippsOperations::has_finished_capturing($order)
+            || (int) $order->get_meta('_vipps_captured') > 0
+            || (bool) $order->get_meta('_vipps_capture_timestamp')
+            || (bool) $order->get_date_paid('edit')
+            || (bool) $order->get_date_completed('edit');
+    }
+
     // Whether the order is possible to restart with a retry session at VMP. LP 2026-03-18
     public static function order_is_vipps_retryable($order_id) {
         $order = wc_get_order($order_id);
-        if (!$order) return false;
+        if (!$order || self::payment_prevents_restart($order)) return false;
         $api = $order->get_meta('_vipps_api');
         $nonexpress_epayment = 'epayment' === $api && !$order->get_meta('_vipps_express_checkout');
         $order_populated = VippsExpress::is_order_populated($order);

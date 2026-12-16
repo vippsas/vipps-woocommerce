@@ -243,7 +243,13 @@ class Vipps {
         if (is_checkout_pay_page()) {
             $orderid = absint(get_query_var( 'order-pay')); 
             $order = $orderid ? wc_get_order($orderid) : null;
-            if (is_a($order, 'WC_Order') 
+            // Neither wallet nor card should offer another charge on a reopened
+            // order. This also covers older orders without a start timestamp. CDX 2026-12-16
+            if ($order instanceof WC_Order && VippsPaymentLifecycle::payment_prevents_restart($order)) {
+                unset($gateways['vipps'], $gateways['vipps_card']);
+                return $gateways;
+            }
+            if (is_a($order, 'WC_Order')
                 && $order->get_meta('_vipps_init_timestamp') // allow vipps payment for new orders, like when creating an order from backend. LP 2026-05-28
             ) {
                 // Existing override that allows repayment. IOK 2024-06-04
@@ -2312,6 +2318,8 @@ else:
             return;
         }
 
+        // Reopening an order for editing must not offer another capture. CDX 2026-12-16
+        if (VippsOperations::has_finished_capturing($order)) return;
         $logo = VippsBrandImages::capture_button_logo();
 
         print '<button type="button" class="button vippsbutton generate-items vipps-action" 

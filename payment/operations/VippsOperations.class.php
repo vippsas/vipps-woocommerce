@@ -5,11 +5,48 @@ defined('ABSPATH') || exit;
 require_once __DIR__ . '/VippsAccounting.class.php';
 
 /**
- * Connect Woo orders to the [payment accounting model](README.md).
- * Keep Woo's metadata formats out of the calculations. CDX 2026-12-16
+ * Use a Woo order and its payment balances to decide how much to capture,
+ * refund or release. VippsAccounting does the arithmetic in minor units.
+ * This class reads and verifies the amounts, applies Woo policy and handles
+ * release of unused funds. See README.md and refunds.md. CDX 2026-12-16
  */
 final class VippsOperations {
-    private ?array $final_statuses = null;
+    private ?array $release_statuses = null;
+    private array $blocked_releases = [];
+
+    /**
+     * Have we finished capturing this payment, even if the order has been reopened?
+     *
+     * True means we intend to collect no more money. We might have captured the
+     * full amount, a reduced amount, or nothing at all. A remaining reservation
+     * may still need releasing and captured funds can still be refunded. CDX 2026-12-16
+     */
+    public static function has_finished_capturing(WC_Order $order): bool {
+        return (bool) $order->get_meta('_vipps_capture_complete');
+    }
+
+    /**
+     * Mark collection as finished and let the release check run.
+     *
+     * Call only after the last required capture or refund succeeds, including
+     * when nothing was due. The caller saves the order with the balances.
+     * A later failure must never reopen capture. CDX 2026-12-16
+     */
+    public function finish_capturing(WC_Order $order): void {
+        unset($this->blocked_releases[$order->get_id()]);
+        $order->update_meta_data('_vipps_capture_complete', true);
+    }
+
+    /**
+     * Skip automatic release after a failure or when an old order needs review.
+     *
+     * Woo continues running status handlers even when a refund fails. Remember
+     * the failure only for this order in this request. A successful retry can
+     * lift the block without changing the payment history. CDX 2026-12-16
+     */
+    public function block_release(WC_Order $order): void {
+        $this->blocked_releases[$order->get_id()] = true;
+    }
 
     /**
      * Identify refunds Woo has marked as handled through a one-time Vipps gateway.
@@ -70,7 +107,8 @@ final class VippsOperations {
     /**
      * Can we use the local balances, or must we recover them from Vipps?
      *
-     * Try one lookup if an older order lacks amounts or the totals disagree.
+     * Return the local snapshot when it is consistent. Otherwise retrieve and
+     * save one fresh set of balances from Vipps.
      * When current provider data is required even for consistent orders,
      * call refresh_accounting() directly. CDX 2026-12-16
      *
@@ -88,6 +126,7 @@ final class VippsOperations {
     /**
      * What balances does Vipps report for this payment attempt now?
      *
+     * Verify the response, save the balances and return a new snapshot.
      * Hosted wallet and card payments share their reference with ePayment.
      * Read the financial amounts directly, even when the order still has a
      * Checkout session. Customer and shipping details belong to the lifecycle.
@@ -148,6 +187,7 @@ final class VippsOperations {
     /**
      * How much should we collect to finish capturing this Woo order?
      *
+     * Return the outstanding amount in minor units for an open capture.
      * Woo supplies the total in major units before refunds. Only the part of
      * earlier refunds withheld from capture reduces the amount still due.
      * Orders without such a refund have no noncapturable entry. CDX 2026-12-16
@@ -166,9 +206,10 @@ final class VippsOperations {
     /**
      * Can Woo record a manual refund without affecting what we must capture?
      *
-     * Require a capture first. Once the reservation is closed we cannot collect
-     * any more. While it is open, check whether anything is still due. A rounding
-     * surplus or an earlier refund may leave money reserved only for release.
+     * Allow manual refunds only after a capture and once no more is due.
+     * A closed reservation rules out further capture. An open reservation
+     * can consist entirely of a rounding surplus or an amount withheld after
+     * a refund. In that case the merchant has also collected everything due.
      * CDX 2026-12-16
      *
      * @throws VippsAccountingException If we cannot establish the outstanding capture.
@@ -197,20 +238,21 @@ final class VippsOperations {
         }
         // $amount is float, round to int. Thanks to @Razko90 for finding (https://github.com/vippsas/vipps-woocommerce/pull/423)
         $requested = $this->amount(round($amount * 100), 'refund amount');
-        $capturable = $accounting->has_capture() ? 0 : $this->get_capture_amount($order, $accounting);
+        $capturable = $accounting->has_capture() || self::has_finished_capturing($order)
+            ? 0 : $this->get_capture_amount($order, $accounting);
         return VippsAccounting::calculate_refund(
             $requested, $capturable, $accounting->get_remaining_refundable_amount()
         );
     }
 
     /**
-     * List the Woo statuses where the merchant expects no more captures.
+     * List the Woo statuses that trigger a check for an unused reservation.
      * Use the same list for hook registration and the later release decision.
      * Status names omit the wc- prefix, as in woo_vipps_captured_statuses.
-     * A final status alone never initiates a capture or refund. CDX 2026-12-16
+     * Adding a status here never schedules a capture or refund. CDX 2026-12-16
      */
-    public function get_final_statuses(): array {
-        return $this->final_statuses ??= apply_filters('woo_vipps_final_statuses', ['completed', 'refunded', 'cancelled']);
+    public function get_release_statuses(): array {
+        return $this->release_statuses ??= apply_filters('woo_vipps_release_statuses', ['completed', 'refunded', 'cancelled']);
     }
 
     /**
@@ -224,14 +266,18 @@ final class VippsOperations {
      * Use the balances left by capture or refund, since a new lookup can still
      * show the amounts from before that operation. Recover incomplete balances
      * on older orders once. See README.md. CDX 2026-12-16
+     *
+     * @throws VippsAccountingException If the recovered balances are unusable.
+     * @throws VippsAPIException If recovery from the provider fails.
      */
     public function should_release_reservation(WC_Order $order, WC_Gateway_Vipps $gateway): bool {
         // Also set in maybe_cancel and maybe_refund now - in all "final status" hooks. IOK 2026-01-28
-        if (!$order->get_meta('_vipps_capture_complete')) return false;
+        if (!self::has_finished_capturing($order)) return false;
+        if (isset($this->blocked_releases[$order->get_id()])) return false;
         if ($order->get_meta('_vipps_api') === 'banktransfer') return false;
 
         $status = $order->get_status();
-        if (!in_array($status, $this->get_final_statuses(), true)) return false;
+        if (!in_array($status, $this->get_release_statuses(), true)) return false;
         $payment = VippsPaymentLifecycle::get_payment_status($gateway, $order);
         if ($payment === 'initiated' || $payment === 'cancelled') return false;
 
@@ -242,7 +288,7 @@ final class VippsOperations {
 
         $accounting = $this->get_or_refresh_accounting($order, $gateway);
         // For safety, on completed orders also only want to do this for orders that have had *something* captured. IOK 2025-02-04
-        // Apply the same safeguard to custom final statuses. Only cancellation
+        // Apply the same safeguard to custom release statuses. Only cancellation
         // and a full refund can release an entirely uncaptured order. CDX 2026-12-16
         if (!in_array($status, ['refunded', 'cancelled'], true) && !$accounting->has_capture()) return false;
 
@@ -256,10 +302,12 @@ final class VippsOperations {
      * reservation immediately before cancellation, including any rounding
      * surplus. A refund never increases that reservation. CDX 2026-12-16
      *
+     * @return bool True on success, including when there is nothing to release.
      * @throws VippsAccountingException If the balances cannot be established.
      * @throws VippsAPIException If the provider rejects the operation.
      */
     public function release_reservation(WC_Order $order, WC_Gateway_Vipps $gateway): bool {
+        // Bank transfers have no reservation at ePayment. CDX 2026-12-16
         // If we are here, and the order is somehow not captured, just do nothing. IOK 2024-01-09
         if ($order->get_meta('_vipps_api') === 'banktransfer') return true;
 
@@ -282,6 +330,8 @@ final class VippsOperations {
         // Removed epay branch 2025-08-12 IOK
         // Cancellation releases all uncaptured funds. Refunding a capture never restores the reservation. CDX 2026-12-15
         $cancelled = (int) $order->get_meta('_vipps_cancelled') + $remaining;
+        // A direct call through the public gateway can also close a reservation. CDX 2026-12-16
+        $this->finish_capturing($order);
         $order->update_meta_data('_vipps_cancel_timestamp', time());
         $order->update_meta_data('_vipps_cancelled', $cancelled);
         $order->update_meta_data('_vipps_capture_remaining', 0);

@@ -6,7 +6,7 @@ Separate feature for later discussion — [persistent notices for failed capture
 
 ## Extraction sequence
 
-Use the [payment state map](../../payment/operations/README.md#payment-states-for-one-order) to review the remaining differences between capture history and release permission. Test a paid order reopened for editing, a failed first capture followed by a retry, a failed refund after capture, a failed release, and a paid order moved back to Pending or Failed. Include a genuinely failed attempt as a control. Review the proposed release filter name before publishing it.
+Use the [payment state map](../../payment/operations/README.md#payment-states-for-one-order) to check that capture history survives a temporary block on release. Test a paid order reopened for editing, a failed first capture followed by a retry, a failed refund after capture, a failed release, and a paid order moved back to Pending or Failed. Include a genuinely failed attempt as a control. Verify that adding a status to `woo_vipps_release_statuses` schedules a release check independently of capture.
 
 The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. The [order reader](../../payment/operations/VippsOperations.class.php) has [comparison tests](../../tests/payment-operations.php) against both normalized aggregate formats, local capture, refund and cancellation writes, and recovery of incomplete or inconsistent metadata.
 
@@ -29,13 +29,13 @@ Require Processing as the reservation status for fulfilment-based capture. Expla
 
 ## Regression case for cancellation after capture
 
-[cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L1970) now records only the uncaptured amount as cancelled and clears the remaining reservation. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
+[cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L2015) now records only the uncaptured amount as cancelled and clears the remaining reservation. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
 
 In the sandbox, compare `_vipps_cancelled` and `_vipps_capture_remaining` immediately after cancellation and again after a full payment refresh. The immediate financial lookup now checks that the reservation is closed before updating local balances. Repeat with the 60.38 NOK reservation below and with no prior capture. When integrating the fulfilments branch, omit its two writes to the retired `_vipps_cancel_remaining` field.
 
 ## Before
 
-`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds until capture is finished. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../../payment/gateways/WC_Gateway_Vipps.class.php#L884) · [Capture](../../payment/gateways/WC_Gateway_Vipps.class.php#L1820) · [ePayment calls](../../payment/api/VippsApi.class.php#L1153)
+`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds until capture is finished. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../../payment/gateways/WC_Gateway_Vipps.class.php#L918) · [Capture](../../payment/gateways/WC_Gateway_Vipps.class.php#L1837) · [ePayment calls](../../payment/api/VippsApi.class.php#L1153)
 
 ## After
 

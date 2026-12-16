@@ -1,6 +1,13 @@
 # Payment operations
 
-The [gateway](../gateways/WC_Gateway_Vipps.class.php) uses [VippsOperations](VippsOperations.class.php) and [VippsAccounting](VippsAccounting.class.php) to calculate capture, refund and release amounts. The gateway handles Woo status changes, capture and refund requests and merchant errors. VippsOperations handles the release decision, provider cancellation and local release balances. See [Refund handling](refunds.md) for the difference between a Woo refund record, a gateway refund and a change to Refunded.
+Use this module to trace a change in the money on a one-time Vipps or card payment.
+
+| Question | Start here |
+| --- | --- |
+| What triggered an operation, and what will Woo tell the merchant? | [WC_Gateway_Vipps](../gateways/WC_Gateway_Vipps.class.php) handles status changes, admin actions, capture and refund requests, and errors. |
+| What can we do with this order? | [VippsOperations](VippsOperations.class.php) verifies the payment, applies the rules for the order and releases unused reservations. |
+| How much can we collect, refund or release? | [VippsAccounting](VippsAccounting.class.php) calculates from supplied amounts in minor units. A snapshot has no order reference and makes no API calls. |
+| Why do Woo and Vipps show different refunds? | [Refund handling](refunds.md) traces both refund buttons and the Refunded and Cancelled status changes. |
 
 Start with two questions. **How much is still reserved at Vipps? How much of it should the merchant collect?** The answers can differ. For example, if a customer cancels one item before shipment, its price can remain reserved even though the merchant must never capture it.
 
@@ -8,12 +15,12 @@ Start with two questions. **How much is still reserved at Vipps? How much of it 
 
 **A merchant can reopen a Woo order for editing. That does not reopen the payment.** Moving a paid order from Completed to Processing or On hold and back to Completed must never collect the money twice. Moving it to Pending or Failed must never start a replacement payment.
 
-This is the intended model for one payment reference. The rows describe what can still happen to the money. They are names for discussion and debugging, with no additional status field on the order. [Implementation gaps](#where-the-code-still-differs) are listed below.
+Each row describes what can still happen to the money on one payment reference. Derive the phase from the payment history and balances. There is no separate phase field on the order.
 
 | Phase | How to recognize it | What can happen next |
 | --- | --- | --- |
 | Awaiting authorization | Payment has started but Vipps has yet to confirm the outcome. | Resume or check the existing attempt. If it fails without authorization, the [retry rules](../lifecycle/README.md#when-a-failed-payment-can-be-retried) may allow a new attempt. |
-| Capture open | Vipps has authorized the payment and we still intend to collect money. Some of it may already have been captured. | Capture the eligible amount, reduce future capture through a Woo refund, or return eligible captured funds. Cancellation ends collection once any required refund succeeds. |
+| Capture open | Vipps has authorized the payment and the merchant still intends to collect money. | Capture the eligible amount. Before the first capture a gateway refund reduces future capture. After any capture the current gateway can only refund captured money. |
 | Capture finished, release outstanding | No further capture is intended, but Vipps still holds a reservation. | Release the remainder when permitted. Captured money can still be refunded. A failed release leaves the payment in this phase. |
 | Only refunds remain | Nothing is reserved and Vipps still holds captured money. | Refund up to the eligible balance. Check previous manual refunds and payment method restrictions first. |
 | No money remains at Vipps | An authorized payment has no reservation and no captured money left to return. | No further financial operation on this payment. This includes releasing the entire reservation without ever capturing. |
@@ -28,21 +35,15 @@ An exact capture can go straight from open capture to only refunds remaining. A 
 | Has Woo handled this payment attempt? | [`_vipps_attempt_finalized`](../lifecycle/README.md#what-a-finalized-attempt-means) also covers unsuccessful attempts. A handled failure alone cannot prove that the customer paid. |
 | Have we finished collecting money? | Capture can finish with a full capture, a reduced capture or no capture at all. The [balances](#one-payment-four-amounts) tell us what remains to release or refund. |
 
-### Questions for the operations methods
+### Capture history and release permission
 
-Keep these decisions separate so callers do not have to interpret raw metadata or repeat the status rules.
+**Have we finished capturing?** `VippsOperations::has_finished_capturing()` reads `_vipps_capture_complete`. A true value means we intend to collect no more money on this payment. It says nothing about how much we collected.
 
-- **May we still capture?** A failed first capture can be retried after On hold. Once collection has finished, editing the order total or revisiting a capture status cannot reopen it.
-- **Is there a reservation to release?** Use `VippsAccounting::get_remaining_reserved_amount()`. Even one surplus øre counts.
-- **May we release it now?** `VippsOperations::should_release_reservation()` checks the release policy. If a required refund fails, stop automatic release for that operation. A previous successful capture stays valid.
-- **May we still refund?** Compare the provider balance with Woo's refund history and the payment method. [Manual refunds](refunds.md#manual-refund-eligibility) require a separate eligibility check.
-- **May the customer start another payment?** Distinguish recovery of the original authorization from a new charge. A genuinely failed attempt may be retried. A previously paid order cannot become unpaid through a Woo status edit.
+`finish_capturing()` records this decision after collecting the eligible amount, resolving a full refund or cancellation, or successfully releasing the reservation. It also covers cases where nothing was due. The caller saves the order. A failed first capture leaves collection open for a retry. A later failure never erases this history.
 
-### Where the code still differs
+**May we release the remainder now?** A failed refund can leave both captured and reserved funds on the same payment. Woo keeps running status handlers after the failure. `block_release()` tells `should_release_reservation()` to skip automatic release for this order in the current request. A successful retry that calls `finish_capturing()` lifts the block. The block expires at the end of the request.
 
-Today `_vipps_capture_complete` coordinates release. The gateway can clear it after a later refund failure or when the cancellation age safeguard intervenes. It therefore cannot yet serve as permanent evidence that capture finished. The intended change is to retain that fact and evaluate permission to release separately, without adding another persistent flag.
-
-The [restart path](../lifecycle/VippsPaymentLifecycle.class.php) checks Pending or Failed and looks up an existing attempt when its initiation timestamp is present. It can recover an authorization without starting a new charge. A separate check against payment history is still needed for orders moved backwards by hand. Missing or inconsistent balances call for verification before deciding what is possible.
+**May we start a new payment?** The [lifecycle retry check](../lifecycle/README.md#when-a-failed-payment-can-be-retried) also uses capture evidence and Woo’s paid and completed dates. Older orders may lack the marker. Its absence alone cannot establish that a payment is safe to restart.
 
 ## Why capture follows shipment
 
@@ -50,24 +51,24 @@ The original design followed Norwegian merchants' practice of reserving money at
 
 Woo had no dedicated order status for an authorized payment awaiting capture. An early gateway used On hold for authorization and Processing to trigger capture as shipping began. Completed meant the goods had already shipped. Waiting until then risked discovering a failed capture after the parcel had left the warehouse.
 
-The difficulty with On hold was what it communicated. Customers could receive emails suggesting a payment problem even though the reservation had succeeded. The plugin let merchants choose the reservation status and changed the default to Processing in December 2023, in line with other gateways and merchant workflows. See the [original gateway comments](../gateways/WC_Gateway_Vipps.class.php#L554-L575).
+The difficulty with On hold was what it communicated. Customers could receive emails suggesting a payment problem even though the reservation had succeeded. The plugin let merchants choose the reservation status and changed the default to Processing in December 2023, in line with other gateways and merchant workflows. See the [original gateway comments](../gateways/WC_Gateway_Vipps.class.php#L520).
 
-| [Reservation setting](../gateways/WC_Gateway_Vipps.class.php#L1307-L1320) | Status after authorization | Later statuses that trigger capture with the standard hooks |
+| [Reservation setting](../gateways/WC_Gateway_Vipps.class.php#L1382) | Status after authorization | Later statuses that trigger capture with the standard hooks |
 | --- | --- | --- |
 | Processing (current default) | Processing | Completed |
 | On hold (original default) | On hold | Processing or Completed |
 
-The [gateway registers capture hooks](../gateways/WC_Gateway_Vipps.class.php#L226-L244) after removing the configured reservation status from the list supplied by `woo_vipps_captured_statuses`. This is why the same Processing status can mean different things in two stores. Check the payment balances before concluding that money has moved.
+The [gateway registers capture hooks](../gateways/WC_Gateway_Vipps.class.php#L236) after removing the configured reservation status from the list supplied by `woo_vipps_captured_statuses`. This is why the same Processing status can mean different things in two stores. Check the payment balances before concluding that money has moved.
 
-For immediately deliverable goods, Woo can report that the order needs no processing. The gateway checks [needs_processing()](../gateways/WC_Gateway_Vipps.class.php#L846-L878) and attempts capture before Woo completes payment. This covers orders consisting entirely of virtual, downloadable products. It is a separate path from a payment Vipps has already captured as `SALE`.
+For immediately deliverable goods, Woo can report that the order needs no processing. The gateway checks [needs_processing()](../gateways/WC_Gateway_Vipps.class.php#L865) and attempts capture before Woo completes payment. This covers orders consisting entirely of virtual, downloadable products. It is a separate path from a payment Vipps has already captured as `SALE`.
 
 The planned [fulfilments integration](#partial-capture-by-order-line) will require **Processing** as the reservation status. With On hold, moving the order to Processing could capture the entire balance before the first shipment. On hold remains a supported legacy choice for merchants who keep fulfilment-based capture disabled.
 
 ## Why merchants can capture manually
 
-Shipment is the usual trigger, but Woo cannot infer every merchant's agreement with a customer. For example, a merchant making a bespoke kitchen may have agreed on an advance payment. The merchant decides when to use the [Capture button](../Vipps.class.php#L2299-L2326). Its default status options are Processing and On hold, subject to `woo_vipps_show_capture_button` and the remaining balance.
+Shipment is the usual trigger, but Woo cannot infer every merchant's agreement with a customer. For example, a merchant making a bespoke kitchen may have agreed on an advance payment. The merchant decides when to use the [Capture button](../Vipps.class.php#L2303). Its default status options are Processing and On hold, subject to `woo_vipps_show_capture_button` and the remaining balance.
 
-The [button handler](../Vipps.class.php#L2260-L2277) requests **the entire outstanding eligible amount** through the same gateway method as a status change. It does not select a deposit amount or mark items as shipped. Completing the order still requests capture of any outstanding eligible balance.
+The [button handler](../Vipps.class.php#L2275) requests **the entire outstanding eligible amount** through the same gateway method as a status change. It does not select a deposit amount or mark items as shipped. Completing the order still requests capture of any outstanding eligible balance.
 
 ## Why we refresh before an operation and calculate balances afterwards
 
@@ -92,7 +93,7 @@ Use one payment reference, merchant and currency throughout a calculation. The [
 | Refunded | `_vipps_refunded` | Total returned through Vipps |
 | Cancelled | `_vipps_cancelled` | Total released from the reservation without capture |
 
-These are local copies of provider amounts. [Normalization](../lifecycle/VippsPaymentLifecycle.class.php#L888-L901) calculates balances from the payment details. [The gateway](../gateways/WC_Gateway_Vipps.class.php#L2236-L2274) stores them and also updates local amounts after successful operations. Check freshness and payment state before using them. An amount on a newly created payment alone does not establish authorization.
+These are local copies of provider amounts. [Normalization](../lifecycle/VippsPaymentLifecycle.class.php#L878) calculates balances from the payment details. [The gateway](../gateways/WC_Gateway_Vipps.class.php#L2313) stores them and also updates local amounts after successful operations. Check freshness and payment state before using them. An amount on a newly created payment alone does not establish authorization.
 
 | Question | Calculation |
 | --- | --- |
@@ -116,11 +117,11 @@ Choose the lookup according to what the caller knows about this payment attempt.
 
 Accounting reads the [ePayment endpoint](../api/VippsApi.class.php#L1248) directly. Hosted wallet and card payments use the same merchant credentials and payment reference, even while a Checkout session exists. See the [Checkout guide](https://developer.vippsmobilepay.com/docs/APIs/checkout-api/checkout-api-guide/) and [local API specifications](../../refactor/docs/README.md). The refresh verifies the reference, state presence, four explicit amounts, supplied currencies and accounting consistency before saving. It passes only financial details to the compatibility normalizer. Session polling, customer information and shipping remain in the payment lifecycle.
 
-**Legacy Finnish bank transfers** bypass ePayment. The [Checkout lifecycle](../lifecycle/VippsPaymentLifecycle.class.php#L846-L866) builds the captured balances for a successful transfer. A local snapshot remains available when those amounts are present. A forced refresh raises `VippsAccountingException` before making a request. Preserve the existing bank transfer exclusions when moving gateway callers. Review historical orders before removing this exception with Checkout.
+**Legacy Finnish bank transfers** bypass ePayment. The [Checkout lifecycle](../lifecycle/VippsPaymentLifecycle.class.php#L823) builds the captured balances for a successful transfer. A local snapshot remains available when those amounts are present. A forced refresh raises `VippsAccountingException` before making a request. Preserve the existing bank transfer exclusions when moving gateway callers. Review historical orders before removing this exception with Checkout.
 
 A failed lookup or invalid response stops recovery. The caller must report the error and stop the operation. Never retry a failed refresh by falling back to the previous local balances.
 
-Order metadata already represents minor units. The reader accepts integers, their decimal string representations and exact whole floats produced by the gateway's rounding. It never multiplies them by 100. Missing or malformed amounts raise `VippsAccountingException`. In particular, a missing cancellation amount on an older order needs investigation or a refresh before it can be treated as zero.
+The four provider amounts in order metadata already represent minor units. The reader accepts integers, their decimal string representations and exact whole floats produced by the gateway's rounding. It never multiplies them by 100. Missing or malformed amounts raise `VippsAccountingException`. In particular, a missing cancellation amount on an older order needs investigation or a refresh before it can be treated as zero.
 
 | Method | Result in minor units |
 | --- | --- |
@@ -129,9 +130,9 @@ Order metadata already represents minor units. The reader accepts integers, thei
 | `get_remaining_capturable_amount($order_total, $noncapturable)` | Outstanding capture on an open payment, checked against the reservation |
 | `VippsAccounting::calculate_refund($amount, $capturable, $refundable)` | An array with the **increase** in `noncapturable` and the **new** provider `refund` amount |
 
-For a line refund, supply only that line's eligible capture and refund balances. Withhold from future capture first. Only the excess requires a provider refund. If that amount is zero, skip the provider refund call. The current [API client](../api/VippsApi.class.php#L1209-L1214) substitutes the order total for a zero amount.
+For the planned fulfilment integration, supply only the refunded line's eligible capture and refund balances. Withhold from future capture first. Only the excess requires a provider refund. If that amount is zero, skip the provider refund call. The current [API client](../api/VippsApi.class.php#L1209-L1214) substitutes the order total for a zero amount.
 
-Invalid inputs (including strings, floats and negative amounts) raise `InvalidArgumentException`. Impossible balances or requests raise [VippsAccountingException](VippsAccountingException.class.php), a subclass of `DomainException`. Catch this specific exception to handle accounting discrepancies separately from other domain errors. The caller must validate and convert stored values before use and decide how to handle errors. For example, a payment can have valid provider balances even when the reservation falls short of an edited order total. The capture calculation then fails while the provider balances remain available.
+Invalid inputs to `VippsAccounting` (including strings, floats and negative amounts) raise `InvalidArgumentException`. Impossible balances or requests raise [VippsAccountingException](VippsAccountingException.class.php), a subclass of `DomainException`. Catch this specific exception to handle accounting discrepancies separately from other domain errors. The caller must validate and convert stored values before use and decide how to handle errors. For example, a payment can have valid provider balances even when the reservation falls short of an edited order total. The capture calculation then fails while the provider balances remain available.
 
 Run `php tests/payment-accounting.php` from the plugin root. [The standalone tests](../../tests/payment-accounting.php) cover examples 1–4 and inconsistent inputs. Example 5 belongs to the later allocation of amounts across fulfilments.
 
@@ -141,17 +142,17 @@ Run `php tests/payment-operations.php` to [compare snapshots](../../tests/paymen
 
 Even after an order reaches Completed, Refunded or Cancelled, Vipps may still hold funds the merchant no longer intends to collect. For example, if the customer cancels one item before shipment, the merchant captures less than the original reservation. Releasing the difference makes those funds available to the customer again.
 
-The status handlers currently use `_vipps_capture_complete` to tell [maybe_cancel_reserved_amount()](../gateways/WC_Gateway_Vipps.class.php) whether release may proceed. See [the distinction between capture history and release permission](#where-the-code-still-differs).
+[maybe_cancel_reserved_amount()](../gateways/WC_Gateway_Vipps.class.php) is the single automatic release path. It runs after the status handlers have dealt with capture or refund. See [capture history and release permission](#capture-history-and-release-permission).
 
-The defaults below are Woo triggers. `woo_vipps_captured_statuses` controls when to attempt capture. The branch currently calls the release filter `woo_vipps_final_statuses` (proposed name `woo_vipps_release_statuses`). It takes Woo status names without the `wc-` prefix. Adding `shipped` here schedules a release check with the same safeguards as Completed. It does not schedule a capture.
+`woo_vipps_captured_statuses` controls when to attempt capture. `woo_vipps_release_statuses` controls when to check for release. Register the filter before gateway hook registration and use Woo status names without the `wc-` prefix. Adding `shipped` to the release list applies the same safeguards as Completed. Capture still needs its own trigger.
 
 | Woo status | Before release |
 | --- | --- |
 | Completed | Finish capture first. Require evidence of an actual capture before releasing a surplus. |
 | Refunded | Finish the [Woo refund](refunds.md) first. A full refund before capture can leave the entire authorization to release. |
-| Cancelled | Check for a capture, including one made in the portal. Refund captured money through Woo first. An order older than the automatic refund threshold with captured money needs merchant review. Clear earlier release permission in that case. |
+| Cancelled | Check for a capture, including one made in the portal. Refund captured money through Woo first. An order older than the automatic refund threshold with captured money needs merchant review. Skip automatic release in that case. |
 
-`VippsOperations::should_release_reservation()` checks the flag and current status. The `woo_vipps_never_cancel_uncaptured_money` filter can prevent release on Completed and Refunded orders. An explicit cancellation overrides this opt-out. Historical bank transfers have no reservation to release.
+`VippsOperations::should_release_reservation()` requires finished capture, no block and an eligible status. It skips initiated and cancelled payments. The `woo_vipps_never_cancel_uncaptured_money` filter can prevent release on all eligible statuses except Cancelled. An explicit cancellation overrides this opt-out. Historical bank transfers have no reservation to release.
 
 Use the snapshot from the preceding operation. Recover missing or inconsistent amounts once from ePayment. The remaining reservation is the authorization less cumulative capture and cancellation. A cached `_vipps_capture_remaining` can be stale. A zero balance needs no request or note.
 
@@ -174,17 +175,17 @@ The merchant issued one Woo instruction. Two provider operations were necessary.
 
 ## Capture entry points
 
-- **Status change or admin button.** [maybe_capture_payment()](../gateways/WC_Gateway_Vipps.class.php#L1812) checks the existing completion guards and refreshes from ePayment before capture. A merchant may already have captured in the portal. A failed refresh takes the normal capture failure path, clears the release flag and puts the order on hold unless the merchant's filter opts out.
-- **Automatic capture.** [maybe_complete_payment()](../gateways/WC_Gateway_Vipps.class.php#L846) handles orders that need no processing before Woo completes payment. If authorization recorded only the amount and status, capture can require one additional ePayment lookup. The later status hook skips the duplicate capture.
-- **Shared gateway method.** [capture_payment()](../gateways/WC_Gateway_Vipps.class.php#L1870) reads the order balances, recovering missing or inconsistent data once. It checks legacy direct sales separately. A zero amount needs no capture request. A positive amount uses the existing order key and capture counter. Only success advances the counter and updates the local balances.
+- **Status change or admin button.** [maybe_capture_payment()](../gateways/WC_Gateway_Vipps.class.php#L1837) checks the existing completion guards and refreshes from ePayment before capture. A merchant may already have captured in the portal. A failed refresh takes the normal capture failure path, blocks automatic release and puts the order on hold unless the merchant's filter opts out.
+- **Automatic capture.** [maybe_complete_payment()](../gateways/WC_Gateway_Vipps.class.php#L865) handles orders that need no processing before Woo completes payment. If authorization recorded only the amount and status, capture can require one additional ePayment lookup. The later status hook skips the duplicate capture.
+- **Shared gateway method.** [capture_payment()](../gateways/WC_Gateway_Vipps.class.php#L1901) reads the order balances, recovering missing or inconsistent data once. It checks legacy direct sales separately. When nothing remains due, record that capture has finished without sending a capture request. A positive amount uses the existing order key and capture counter. Only a successful capture request advances the counter and updates the local balances.
 
-The ePayment capture response contains no updated balances. Vipps can process captures asynchronously, so an immediate payment lookup may still show the balances from before capture. The gateway therefore uses [dead reckoning](../gateways/WC_Gateway_Vipps.class.php#L1957) until the next refresh. It adds the captured amount to both the cumulative capture and the refundable balance, and subtracts it from the remaining reservation.
+The ePayment capture response contains no updated balances. Vipps can process captures asynchronously, so an immediate payment lookup may still show the balances from before capture. The gateway therefore uses [dead reckoning](../gateways/WC_Gateway_Vipps.class.php#L1988) until the next refresh. It adds the captured amount to both the cumulative capture and the refundable balance, and subtracts it from the remaining reservation.
 
 ## How much should we capture?
 
 Woo supplies the order total including tax, shipping, fees and discounts. Use the total **before deducting Woo refund records**. The plugin records the portion of gateway refunds that must reduce future capture in `_vipps_noncapturable`. Vipps has no corresponding operation at the time we make this commitment.
 
-For an open payment with consistent figures, the [capture calculation](VippsOperations.class.php#L155) is
+For an open payment with consistent figures, the [capture calculation](VippsOperations.class.php#L197) is
 
 > Outstanding capture = Woo order total − cumulative captured − noncapturable
 
@@ -216,13 +217,13 @@ An Express order totals 60.37 NOK. Vipps reserved 60.38 NOK because shipping was
 | Complete the order | Capture all outstanding eligible amounts even if Woo still shows unfulfilled items. Then release any surplus, subject to the existing release policy. |
 | Refund part through the gateway | Reduce future capture where possible. Return any balance from captured money. With partial capture, make this decision for each affected line. |
 | Refund the whole order | Account for prior refunds, return the remaining money owed and release any unused reservation. |
-| Cancel the order | Release reserved money. If funds were captured, handle the refund first, preserving the [age limit and exceptions](../gateways/WC_Gateway_Vipps.class.php#L666-L720). |
+| Cancel the order | Release reserved money. If funds were captured, handle the refund first, preserving the [age limit and exceptions](../gateways/WC_Gateway_Vipps.class.php#L683). |
 | Record a manual refund | Allow this only once no capture decisions remain. Woo records the merchant's adjustment without calling Vipps. |
 | Fulfil items early (opt-in, future) | Capture the eligible share of those lines. A valid shipment may require no capture. |
 
-**Finishing capture, releasing a reservation and refunding money are separate decisions.** A fully captured order can still be refundable. A completed Woo order can still have a reservation awaiting release. An immediately captured bank transfer has its own [refund restriction](../gateways/WC_Gateway_Vipps.class.php#L724-L739).
+**Finishing capture, releasing a reservation and refunding money are separate decisions.** A fully captured order can still be refundable. A completed Woo order can still have a reservation awaiting release. An immediately captured bank transfer has its own [refund restriction](../gateways/WC_Gateway_Vipps.class.php#L743).
 
-The current `_vipps_capture_complete` flag coordinates [the later release hook](../gateways/WC_Gateway_Vipps.class.php#L322-L342). Cancellation and refund handlers also set it. It cannot prove that every provider operation succeeded. The [manual refund guard](refunds.md#manual-refund-eligibility) checks whether capture has finished independently of this flag. Preserve that distinction when reviewing the fulfilments branch.
+The [manual refund guard](refunds.md#manual-refund-eligibility) checks balances independently of capture history. A merchant may have collected money in the portal. Preserve that distinction when reviewing the fulfilments branch.
 
 See the [Woo refund and status map](../../refactor/refactor-jobs/woocommerce-refunds.md) for hook priorities, manual refunds, failure cleanup and deletion. Woo's remaining refundable amount includes the effect of manual refunds. The Vipps balance does not.
 
@@ -257,10 +258,15 @@ For an unchanged line without refunds, calculate the cumulative share in minor u
 
 Shipping two units together must produce the same cumulative amount as shipping them separately. Replaying an unchanged fulfilment must collect nothing extra. Test edits, returns, shipping and fees separately before extending this calculation to them.
 
-## Where the code will live
+## Regression checks
 
-- **VippsAccounting** calculates balances and proposed amounts from supplied values. Its tests run without Woo, WordPress or network access.
-- **VippsOperations** reads and refreshes order amounts and calculates the capture due. It will later apply merchant policy, call [VippsApi](../api/VippsApi.class.php) for financial operations, persist results and report failures. Preserve gateway entry points, filters and retry identifiers.
-- **VippsFulfillments** will translate Woo fulfilment events into quantities and line identities when the feature is integrated.
+Run these from the plugin root. The tests use local fixtures.
 
-The [operations job](../../refactor/refactor-jobs/payment-operations.md) tracks extraction and integration checks. This design introduces no new metadata.
+- `php tests/payment-accounting.php` checks the arithmetic independently of Woo.
+- `php tests/payment-operations.php` checks provider balances, capture, release and retries.
+- `php tests/payment-refunds.php` checks refund decisions and the interaction between Woo status handlers.
+- `php tests/payment-initiation.php` checks payment restarts and recovery.
+
+In Woo, complete an order with a surplus reservation. Verify one capture and one release. Reopen it for editing, change the total, then complete it again. Verify there is no further capture. Move it to Pending or Failed and check that Vipps cannot start another payment. Compare with a genuine failed attempt that can be retried.
+
+Use the [refund checks](refunds.md) and [operations job](../../refactor/refactor-jobs/payment-operations.md) for failure cases and older orders.

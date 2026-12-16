@@ -316,7 +316,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
     // Run the release check after capture and refund handlers have finished. CDX 2026-12-16
     protected function register_reservation_release_hooks() {
-        foreach ($this->operations()->get_final_statuses() as $status) {
+        foreach ($this->operations()->get_release_statuses() as $status) {
             add_action('woocommerce_order_status_' . $status, [$this, 'maybe_cancel_reserved_amount'], 99, 1);
         }
     }
@@ -324,6 +324,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     // this function is called after an order is changed to complete/refunded/cancelled. It checks if there is reserved money that is not captured
     // if there still is money reserved, then this amount is cancelled  PMB 2024-11-21
     // Ensure we've updated the vipps status before calling this. IOK 2026-01-28
+    // These are the default statuses. woo_vipps_release_statuses can change when
+    // we check for release. The same payment safeguards still apply. CDX 2026-12-16
     public function maybe_cancel_reserved_amount ($orderid) {
         $order = wc_get_order($orderid);
         if (!$order) return;
@@ -632,7 +634,11 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         }, 11);
     }
 
-    // Called when orders reach the 'refunded' status. We'll add a complete refund and note that any rest is to be cancelled.
+    /**
+     * Refund the outstanding Woo balance when the order becomes Refunded.
+     * A failure must prevent both Woo's automatic manual refund and the later
+     * release of reserved funds. See payment/operations/refunds.md. CDX 2026-12-16
+     */
     public function maybe_refund_order($order_id) {
         $order = wc_get_order($order_id);
         if (! Vipps::is_vipps_order($order)) return false;
@@ -650,16 +656,21 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // This will create + process a refund for the captured amount (if any). IOK 2026-01-26
         // We always run this since woo will create a manual refund on this status change: we want the refund to be through our gw instead. LP 2026-06-10
         $result = $this->wc_order_fully_refunded($order_id);
-        if ($result === false && doing_action('woocommerce_order_status_refunded')) {
-            $this->failed_status_refunds[$order_id] = true;
+        if ($result === false) {
+            if (doing_action('woocommerce_order_status_refunded')) {
+                $this->failed_status_refunds[$order_id] = true;
+            }
+            $this->operations()->block_release($order);
+            return false;
         }
 
-        // True means the order is ready for cancellation of any remaining reservation.
+        // After a successful full refund we have finished capturing, even if we
+        // never collected anything. The order is ready for cancellation of any
+        // remaining reservation. CDX 2026-12-16
         // We used to cancel here and after a complete capture. Both paths now leave
         // cancellation to a single entry point, maybe_cancel_reserved_amount().
-        // Nothing left to refund is fine. On failure, clear the flag even if an earlier
-        // capture set it. CDX 2026-12-16
-        $order->update_meta_data('_vipps_capture_complete', $result !== false);
+        // An existing full Woo refund needs no further request. CDX 2026-12-16
+        $this->operations()->finish_capturing($order);
         $order->save();
     }
    
@@ -689,7 +700,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $msg = __("Error getting payment details before doing cancel: ", 'woo-vipps') . $e->getMessage();
             $this->log($msg, 'warning');
             $order->add_order_note($msg);
-            $order->update_meta_data('_vipps_capture_complete', false);
+            $this->operations()->block_release($order);
             $order->save();
             return false;
         }
@@ -708,7 +719,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 $order->add_order_note($note);
                 // An earlier capture may have enabled release. Leave this old
                 // payment untouched until the merchant reviews it. CDX 2026-12-16
-                $order->update_meta_data('_vipps_capture_complete', false);
+                $this->operations()->block_release($order);
                 $order->save();
                 $this->adminerr(__('Order', 'woo-vipps') . " " . $order->get_id() . ": " . $note);
                 Vipps::instance()->store_admin_notices();
@@ -719,10 +730,12 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // This will create + process a refund for the captured amount. IOK 2026-01-26
         // Only a failed refund prevents release. An existing full Woo refund
         // needs no second refund request. CDX 2026-12-16
-        $ready = !$needs_refund || $this->wc_order_fully_refunded($order_id) !== false;
-        $order->update_meta_data('_vipps_capture_complete', $ready);
+        if ($needs_refund && $this->wc_order_fully_refunded($order_id) === false) {
+            $this->operations()->block_release($order);
+            return false;
+        }
+        $this->operations()->finish_capturing($order);
         $order->save();
-        if (!$ready) return false;
     }
 
     // IOK 2024-09-01 In general, we can refund most Vipps Mobilepay orders through the api,
@@ -955,6 +968,12 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     }
 
     // This is the Woocommerce refund api called by the "Refund" actions. IOK 2018-05-11
+    /**
+     * Honour the refund Woo has just recorded. Before capture, reduce what we
+     * will collect. After capture, return the requested amount through Vipps.
+     * Woo supplies the amount in major units and removes its provisional record
+     * if we report an error. See payment/operations/refunds.md. CDX 2026-12-16
+     */
     public function process_refund($orderid,$amount=null,$reason='') {
         $order = wc_get_order($orderid);
 
@@ -1820,6 +1839,10 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         if (! Vipps::is_vipps_order($order)) return false;
         $ok = 0;
 
+        // A merchant can reopen a completed order to edit it. Changing its total
+        // or status must never collect more on a finished payment. CDX 2026-12-16
+        if (VippsOperations::has_finished_capturing($order)) return true;
+
         # Shortcut orders that have been directly captured
         $vippsstatus = $order->get_meta('_vipps_status');
         if ($vippsstatus == 'SALE' || $order->get_meta('_vipps_api') === 'banktransfer') {
@@ -1849,12 +1872,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         } catch (Exception $e) {
             $this->log(__("Error getting payment details before doing capture: ", 'woo-vipps') . $e->getMessage(), 'warning');
         }
-        if ($ok) {
-            // Signal other hooked actions that this one actually did something. IOK 2025-02-04
-            $order->update_meta_data('_vipps_capture_complete',true);
-            $order->save();
-        } else  {
-            $order->update_meta_data('_vipps_capture_complete',false);
+        if (!$ok) {
+            $this->operations()->block_release($order);
             $msg = sprintf(__("Could not capture %1\$s payment for this order!", 'woo-vipps'), $this->get_payment_method_name());
             $order->add_order_note($msg);
             $order->save();
@@ -1873,6 +1892,12 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
     // Capture (possibly partially) the order. Only full capture really supported by plugin at this point. IOK 2018-05-07
     // Except that we *do* note that money "refunded" through vipps before capture should be "uncapturable". IOK 2024-11-25
+    /**
+     * Collect the outstanding eligible balance and record that we have finished
+     * capturing. A repeat call succeeds without collecting any more money.
+     * Status changes refresh balances before calling this method. Direct callers
+     * use the saved balances if consistent. CDX 2026-12-16
+     */
     public function capture_payment($order) {
         $pm = $order->get_payment_method();
         if (! Vipps::is_vipps_order($pm)) { 
@@ -1880,6 +1905,9 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $this->adminerr(sprintf(__('Cannot capture payment on orders not made by %1$s','woo-vipps'), $this->get_payment_method_name()));
             return false;
         }
+
+        // Direct calls and automatic capture bypass the Woo status handler. CDX 2026-12-16
+        if (VippsOperations::has_finished_capturing($order)) return true;
 
         // This is an error - we should not ever get to the 'capture' branch if we are a banktransfer payment.
         // IOK 2024-01-09
@@ -1909,6 +1937,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         // If we already have captured everything, then we are ok! IOK 2017-05-07
         if ($amount === 0) {
+            $operations->finish_capturing($order);
+            $order->save();
             $order->add_order_note(__('Payment already captured','woo-vipps'));
             return true;
         }
@@ -1964,7 +1994,11 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         $order->add_order_note(sprintf(__('%1$s Payment captured:','woo-vipps'), $this->get_payment_method_name()) . ' ' .  sprintf("%0.2f",$captured/100) . ' ' . $currency);
 
 
-        // Since we succeeded, the next time we'll start a new transaction.
+        // Signal other hooked actions that this one actually did something. IOK 2025-02-04
+        // This method captures the entire eligible remainder. Future line captures
+        // must leave capture open while other lines are still due. CDX 2026-12-16
+        $operations->finish_capturing($order);
+        // Advance the request ID only after success. CDX 2026-12-16
         $order->update_meta_data('_vipps_capture_transid', $requestidnr+1);
         $order->save();
 
@@ -1973,6 +2007,11 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
 
     // Cancel (only completely) a reserved but not yet captured order IOK 2018-05-07
+    /**
+     * Release the entire unused reservation. This leaves captured money alone.
+     * Automatic callers first check release eligibility. Direct callers are
+     * explicitly asking to release the balance. CDX 2026-12-16
+     */
     public function cancel_payment($order) {
         $pm = $order->get_payment_method();
         if (! Vipps::is_vipps_order($pm)) {
@@ -1996,6 +2035,12 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
     // Refund (possibly partially) the captured order. IOK 2018-05-07
     // The caller must handle the errors.
+    /**
+     * Send a refund of captured money to Vipps and update the local balances.
+     * Amounts are in major units unless $cents is true. A zero amount means
+     * the order total in this legacy API, so process_refund() handles zero
+     * without calling this method. CDX 2026-12-16
+     */
     public function refund_payment($order,$amount=0,$cents=false) {
         $pm = $order->get_payment_method();
         if (! Vipps::is_vipps_order($pm)) {

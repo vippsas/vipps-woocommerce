@@ -94,6 +94,10 @@ class HostedResume extends VippsCheckout {
     public function resume() { return $this->vipps_checkout_current_pending_session(); }
 }
 class WC_Order {
+    public $paid = null;
+    public $completed = null;
+    public function get_date_paid($context) { return $this->paid; }
+    public function get_date_completed($context) { return $this->completed; }
     public $method = 'vipps';
     public function get_payment_method() { return $this->method; }
     public $meta = ['_vipps_msn'=>'101', '_vipps_checkout_session'=>['token'=>'live-session']];
@@ -109,6 +113,9 @@ expect(isset($result['error']), true, 'refuse hosted restart across environments
 expect($result['session'], false, 'withhold live iframe token');
 $gateway->settings['testmode'] = 'no';
 expect($hosted->resume()['session']['token'], 'live-session', 'same-environment hosted resume');
+$pending->completed = new DateTime();
+expect($hosted->resume()['session'], false, 'reopened order cannot reuse hosted iframe');
+$pending->completed = null;
 echo "Hosted Checkout resume checks passed.\n";
 
 // The label follows the payment even after a mode switch. CDX 2026-12-15
