@@ -2507,6 +2507,20 @@ msgstr "Lopetettu"
 msgid "Test API settings"
 msgstr ""
 
+#: payment/gateways/WC_Gateway_Vipps.class.php:909
+msgid "Manual refunds are unavailable until capture is finished. Use the gateway refund button instead."
+msgstr "Manuaalinen hyvitys on mahdollista vasta, kun veloitus on valmis. Käytä sen sijaan maksupalvelun hyvityspainiketta."
+
+#: payment/gateways/WC_Gateway_Vipps.class.php:954 payment/gateways/WC_Gateway_Vipps.class.php:963
+msgid "Could not verify the payment for a manual refund."
+msgstr "Maksua ei voitu vahvistaa manuaalista hyvitystä varten."
+
+#. translators: 1: refund amount, 2: order currency.
+#: payment/gateways/WC_Gateway_Vipps.class.php:985
+#, php-format
+msgid "%1$s %2$s refunded manually"
+msgstr "%1$s %2$s hyvitetty manuaalisesti"
+
 #: payment/Vipps.class.php:1134
 msgid "Vipps test order"
 msgstr "Vipps-testitilaus"

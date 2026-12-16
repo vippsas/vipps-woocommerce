@@ -421,3 +421,61 @@ expect($gateway->process_refund(42, 1) instanceof WP_Error, true, 'bank transfer
 expect($gateway->api->lookups, 3, 'bank transfer skips lookup');
 expect($gateway->api->calls, [], 'no unverified refunds');
 echo "Gateway refund integration checks passed.\n";
+
+// Re-render the order items after each change, as Woo does on AJAX updates.
+// The panel reads local balances. The server must check again on submission. CDX 2026-12-16
+function wp_json_encode($value, $flags) { return json_encode($value, $flags); }
+function refund_panel($gateway, $order) {
+    $before = $gateway->api->lookups;
+    ob_start();
+    $gateway->show_manual_refund_restriction($order);
+    $panel = ob_get_clean();
+    expect($gateway->api->lookups, $before, 'no provider lookup for the order screen');
+    return $panel;
+}
+function submit_manual_refund($gateway) {
+    try {
+        $gateway->woocommerce_create_refund(new stdClass(), ['order_id' => 42, 'refund_payment' => false]);
+        return true;
+    } catch (Exception $e) {
+        return $e->getMessage();
+    }
+}
+$gateway = new OperationsGateway();
+$order = clone $initial;
+expect(refund_panel($gateway, $order), '', 'older order needs verification');
+$gateway->api->response = $authorized;
+$blocked = submit_manual_refund($gateway);
+expect(is_string($blocked), true, 'uncaptured order blocked');
+$panel = refund_panel($gateway, $order);
+expect(str_contains($panel, 'button.do-manual-refund') && str_contains($panel, $blocked), true, 'manual button and explanation');
+expect(str_contains($panel, 'do-api-refund'), false, 'leave gateway button alone');
+$order->method = 'vipps_card';
+$gateway->api->response['aggregate']['capturedAmount']['value'] = 20000;
+$order->meta['_vipps_capture_complete'] = true;
+expect(submit_manual_refund($gateway), $blocked, 'partial capture with stale completion flag');
+expect(refund_panel($gateway, $order), $panel, 'card partial capture');
+$order->meta['_vipps_noncapturable'] = 10000;
+expect(refund_panel($gateway, $order), '', 'only withheld money remains');
+expect(submit_manual_refund($gateway), true, 'manual adjustment after earlier reduction');
+unset($order->meta['_vipps_noncapturable']);
+$gateway->api->response = $details;
+expect(submit_manual_refund($gateway), true, 'closed reservation after partial capture');
+expect(refund_panel($gateway, $order), '', 'no capture possible after release');
+$gateway->api->response = $authorized;
+$gateway->api->response['aggregate']['authorizedAmount']['value'] = 30001;
+$gateway->api->response['aggregate']['capturedAmount']['value'] = 30000;
+expect(submit_manual_refund($gateway), true, 'one surplus øre can only be released');
+expect(refund_panel($gateway, $order), '', 'rounding surplus keeps manual refund visible');
+$gateway->api->response = new Exception('Provider offline');
+expect(submit_manual_refund($gateway), 'Could not verify the payment for a manual refund.', 'reject stale balances');
+$lookups = $gateway->api->lookups;
+$order->meta['_vipps_api'] = 'banktransfer';
+expect(submit_manual_refund($gateway), true, 'manual refund for captured bank transfer');
+expect(refund_panel($gateway, $order), '', 'bank transfer has no gateway refund option');
+$order = clone $initial;
+$order->method = 'vipps_recurring';
+expect(submit_manual_refund($gateway), true, 'leave recurring alone');
+expect(refund_panel($gateway, $order), '', 'leave recurring panel alone');
+expect($gateway->api->lookups, $lookups, 'no ePayment lookup for bank transfer or recurring');
+echo "Manual refund eligibility checks passed.\n";

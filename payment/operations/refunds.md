@@ -10,7 +10,9 @@ The entry points below are in [WC_Gateway_Vipps](../gateways/WC_Gateway_Vipps.cl
 
 ## Starting with a refund
 
-Woo calls `wc_create_refund()` for both refund buttons. Our `woocommerce_create_refund()` runs before Woo saves the refund. A manual refund records an adjustment in Woo without asking Vipps to move money. The current guard rejects manual refunds before any capture because the plugin would otherwise lose track of how much to collect.
+Woo calls `wc_create_refund()` for both refund buttons. Our `woocommerce_create_refund()` runs before Woo saves the refund. A manual refund records an adjustment in Woo without asking Vipps to move money. A manual adjustment cannot tell us how much less to collect later. See [manual refund eligibility](#manual-refund-eligibility).
+
+After Woo saves a new manual refund, `woocommerce_refund_created` calls `note_manual_refund()`. The private order note reads “46.50 NOK refunded manually” for a manual refund of that amount. Rejected attempts, edits and gateway refunds skip this note.
 
 For a gateway refund Woo saves a provisional refund and passes the requested amount to `process_refund()`. Use the supplied amount directly. Recomputing it from the Woo balance after that save risks counting the request twice.
 
@@ -32,6 +34,34 @@ A partial capture in the portal does not tell us which items the merchant shippe
 After a successful provider request, `refund_payment()` advances the request counter and updates local totals by adding the amount sent. ePayment can process refunds asynchronously and does not supply updated balances in the response. A failed request leaves the counter unchanged for a retry.
 
 On a gateway error Woo removes the provisional refund. On success it marks the refund as handled through the gateway. A full refund can itself change the order status to Refunded. By then Woo usually has a zero balance, so the status handler has nothing further to request.
+
+## Manual refund eligibility
+
+`VippsOperations::can_refund_manually()` requires a capture and no outstanding capture decision. It checks the payment balances independently of Woo status and `_vipps_capture_complete`.
+
+| Payment | Manual refund |
+| --- | --- |
+| Nothing captured | Blocked |
+| Partial capture with more to collect | Blocked |
+| Capture finished, only rounding surplus or withheld funds remain reserved | Allowed |
+| Some money captured and the rest released | Allowed |
+
+The order items panel uses local balances. Woo renders `woocommerce_order_item_add_action_buttons` again when it reloads the panel over AJAX. For a blocked payment, `show_manual_refund_restriction()` adds CSS inside the panel to hide only the manual button and explain why. If local balances are incomplete or inconsistent, the panel leaves the control available for verification on submission.
+
+The pre-save guard refreshes ePayment balances before accepting a manual refund. If verification fails it rejects the request. Historical Checkout bank transfers have no ePayment lookup or gateway refund button. They retain the local check for a recorded capture.
+
+## Worked example from an Express order
+
+The Woo order total was 258.37 NOK. Rounding up the shipping reservation brought the authorization to 258.38 NOK. The merchant first refunded 11.88 NOK through the gateway before capture.
+
+| Event | Result |
+| --- | --- |
+| Complete the order | Capture 258.37 − 11.88 = 246.49 NOK. |
+| Release the remaining reservation | Cancel 258.38 − 246.49 = 11.89 NOK, including the extra øre. |
+| Record a manual refund of 46.50 NOK | Woo records the refund and the private note. Vipps still holds 246.49 NOK. |
+| Change the status to Refunded | Woo requests 258.37 − 11.88 − 46.50 = 199.99 NOK through Vipps. |
+
+Woo now has zero left to refund. Vipps still shows 246.49 − 199.99 = 46.50 NOK retained. The manual refund explains the difference. [The regression test](../../tests/payment-refunds.php) checks the sequence and the single manual refund note.
 
 ## Starting with a status change
 
@@ -56,6 +86,7 @@ Run `php tests/payment-operations.php` for balance checks and simulated provider
 
 ## Woo integration checks
 
+- Open the refund panel before capture and after Woo refreshes the order items. Check that only the manual button is hidden, the explanation appears and Cancel still works. Check again after capture and confirm the manual button returns.
 - Before capture, refund two parts of an order through the gateway. Complete it and check that only the remaining total was captured and the surplus released.
 - After capture, make a partial refund and then refund the balance. Check each request amount and the cumulative provider total. Repeat by changing the status directly to Refunded.
 - Refund part in the merchant portal. Confirm that Woo cannot refund more than the provider still holds. Check that the merchant sees an error without a new refund record.

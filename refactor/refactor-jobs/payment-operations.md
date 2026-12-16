@@ -10,7 +10,7 @@ The [standalone calculator](../../payment/operations/VippsAccounting.class.php) 
 
 **Capture accounting tested on 2026-12-16.** Iver reported that all capture test cases passed, including rounding and cancellation. The gateway now uses [accounting for capture](../../payment/operations/README.md#capture-entry-points). Status and admin captures require current balances. Direct and automatic capture recover missing or inconsistent local amounts once. Keep historical bank transfers out of ePayment refreshes. Review that exception at Checkout retirement.
 
-**Refund accounting ready for Woo testing, 2026-12-16.** Verify the [gateway calculations and status failure guard](../../payment/operations/refunds.md#woo-integration-checks). Next address the [manual refund guard and order screen](woocommerce-refunds.md#manual-refund-guard-and-order-screen). Keep cancellation of the remaining reservation as the last operation.
+**Refund accounting ready for Woo testing, 2026-12-16.** Verify the [gateway calculations and status failure guard](../../payment/operations/refunds.md#woo-integration-checks). The [manual refund guard and order screen](woocommerce-refunds.md#manual-refund-guard-and-order-screen) are ready for testing. Next review refund deletion. Keep cancellation of the remaining reservation as the last operation.
 
 1. Agree on the accounting examples. Turn them into standalone tests for integer amounts. Separate expected results from tests that document existing discrepancies.
 2. Introduce `VippsAccounting` and replace calculations incrementally. Compare local balances with normalized provider responses for the same payment reference. Preserve existing metadata and public methods.
@@ -31,7 +31,7 @@ In the sandbox, compare `_vipps_cancelled` and `_vipps_capture_remaining` immedi
 
 ## Before
 
-`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds before capture. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../../payment/gateways/WC_Gateway_Vipps.class.php#L884) · [Capture](../../payment/gateways/WC_Gateway_Vipps.class.php#L1820) · [ePayment calls](../../payment/api/VippsApi.class.php#L1153)
+`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds until capture is finished. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../../payment/gateways/WC_Gateway_Vipps.class.php#L884) · [Capture](../../payment/gateways/WC_Gateway_Vipps.class.php#L1820) · [ePayment calls](../../payment/api/VippsApi.class.php#L1153)
 
 ## After
 

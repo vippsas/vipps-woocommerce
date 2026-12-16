@@ -216,6 +216,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         // we need to disallow certain types of refunds; mostly manual refunds done before capture. IOK 2026-02-24
         add_action( 'woocommerce_create_refund', array($this, 'woocommerce_create_refund'), 10, 2);
+        add_action('woocommerce_order_item_add_action_buttons', [$this, 'show_manual_refund_restriction']);
+        add_action('woocommerce_refund_created', [$this, 'note_manual_refund'], 10, 2);
 
         // We can't guarantee any particular product type being supported, so we must enumerate those we are certain about
         // IOK 2020-04-21 Add support for WooCommerce Product Bundles
@@ -903,9 +905,36 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         return true;
     }
 
-    // This filter runs on *all* refunds, including manual refunds. Its main job here is to
-    // disallow creating manual refunds on orders that have not been captured yet, since this makes the capture/cancel logic
-    // very confusing
+    private function manual_refund_restriction() {
+        return __('Manual refunds are unavailable until capture is finished. Use the gateway refund button instead.', 'woo-vipps');
+    }
+
+    /**
+     * Hide the manual button and explain why in Woo's refund panel. Woo renders
+     * this hook again when it replaces the order items via AJAX. Use only local
+     * balances here and let the submission check recover older orders. CDX 2026-12-16
+     */
+    public function show_manual_refund_restriction($order) {
+        if (!Vipps::is_vipps_order($order) || !$this->can_refund_order($order)) return;
+        try {
+            $accounting = $this->operations()->get_accounting($order);
+            if ($this->operations()->can_refund_manually($order, $accounting)) return;
+        } catch (VippsAccountingException $e) {
+            return;
+        }
+
+        // Woo provides no action inside .refund-actions. Quote the translated
+        // text as a CSS string and keep it inside the refund panel. CDX 2026-12-16
+        $message = wp_json_encode($this->manual_refund_restriction(), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE);
+        echo '<style>
+            #woocommerce-order-items .refund-actions button.do-manual-refund { display: none !important; }
+            #woocommerce-order-items .refund-actions::before { content: ' . $message . '; display: block; margin-bottom: 1em; }
+        </style>';
+    }
+
+    // Reject manual refunds before Woo saves them if capture is unfinished.
+    // A manual refund would leave us unable to tell how much to collect later.
+    // Gateway refunds can reduce future capture in process_refund(). CDX 2026-12-16
     public function woocommerce_create_refund ($refund, $args) {
         $order_id = intval($args['order_id'] ?? 0);
         $order = $order_id ? wc_get_order( $order_id ) : null;
@@ -918,19 +947,44 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             if (isset($this->failed_status_refunds[$order_id]) && empty($args['line_items'])) {
                 throw new Exception(sprintf(__('Could not refund %1$s payment','woo-vipps'), $this->get_payment_method_name()));
             }
-            try {
-                $order = $this->update_vipps_payment_details($order);
-            } catch (Exception $e) {
-                //Do nothing with this for now
-                $this->log(__("Error getting payment details before doing refund: ", 'woo-vipps') . $e->getMessage(), 'warning');
+            // Historical Checkout bank transfers were captured immediately and
+            // have no ePayment lookup. Keep the original capture check. CDX 2026-12-16
+            if ($order->get_meta('_vipps_api') === 'banktransfer') {
+                if ((int) $order->get_meta('_vipps_captured') > 0) return;
+                throw new Exception(__('Could not verify the payment for a manual refund.', 'woo-vipps'));
             }
-            // This would be *per order line* in the fulfilment branch. IOK 2026-02-24 FIXME
-            $captured = intval($order->get_meta('_vipps_captured'));
-            if (!$captured) {
-                $msg = sprintf(__("Order %2\$d: It is not possible to create a manual refund for a %1\$s order before it has been captured - doing so makes it impossible to track how much to capture and how much to release. If you create the refund through %1\$s, a note will be made internally so that the amount to be refunded will *not* be captured - please do this instead if possible. Otherwise, capture the order then refund either manually or through %1\$s", 'woo-vipps'), $this->get_payment_method_name(), $order_id);
-                throw new Exception($msg);
+
+            try {
+                $accounting = $this->operations()->refresh_accounting($order, $this);
+                // This would be *per order line* in the fulfilment branch. IOK 2026-02-24 FIXME
+                $allowed = $this->operations()->can_refund_manually($order, $accounting);
+            } catch (Exception $e) {
+                $this->log(__("Error getting payment details before doing refund: ", 'woo-vipps') . $e->getMessage(), 'warning');
+                throw new Exception(__('Could not verify the payment for a manual refund.', 'woo-vipps'));
+            }
+            if (!$allowed) {
+                throw new Exception($this->manual_refund_restriction());
             }
         }
+    }
+
+    /**
+     * Add manual refunds to the order log. This helps explain why Woo's refund
+     * total can exceed the amount returned through Vipps.
+     * Wait until Woo has saved a new refund so rejected requests and edits do
+     * not appear as additional manual refunds in the order history. CDX 2026-12-16
+     */
+    public function note_manual_refund($refund_id, $args) {
+        if (!empty($args['refund_payment']) || !empty($args['refund_id'])) return;
+
+        $order = wc_get_order($args['order_id']);
+        if (!$order || !Vipps::is_vipps_order($order)) return;
+
+        $order->add_order_note(sprintf(
+            /* translators: 1: refund amount, 2: order currency. */
+            __('%1$s %2$s refunded manually', 'woo-vipps'),
+            number_format_i18n($args['amount'], wc_get_price_decimals()), $order->get_currency()
+        ));
     }
 
     // This is the Woocommerce refund api called by the "Refund" actions. IOK 2018-05-11

@@ -120,6 +120,22 @@ final class VippsOperations {
     }
 
     /**
+     * Can Woo record a manual refund without affecting what we must capture?
+     *
+     * Require a capture first. Once the reservation is closed we cannot collect
+     * any more. While it is open, check whether anything is still due. A rounding
+     * surplus or an earlier refund may leave money reserved only for release.
+     * CDX 2026-12-16
+     *
+     * @throws VippsAccountingException If we cannot establish the outstanding capture.
+     */
+    public function can_refund_manually(WC_Order $order, VippsAccounting $accounting): bool {
+        if (!$accounting->has_capture()) return false;
+        return $accounting->get_remaining_reserved_amount() === 0
+            || $this->get_capture_amount($order, $accounting) === 0;
+    }
+
+    /**
      * How should the gateway honour this Woo refund?
      *
      * Woo supplies the new refund in major units and has already saved its

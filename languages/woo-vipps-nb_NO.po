@@ -3657,6 +3657,20 @@ msgstr "Testmiljø"
 msgid "Test merchant Serial Number"
 msgstr "Merchant Serial Number (test)"
 
+#: payment/gateways/WC_Gateway_Vipps.class.php:909
+msgid "Manual refunds are unavailable until capture is finished. Use the gateway refund button instead."
+msgstr "Manuell refusjon er ikke tilgjengelig før betalingen er ferdig belastet. Bruk knappen for refusjon gjennom betalingsløsningen i stedet."
+
+#: payment/gateways/WC_Gateway_Vipps.class.php:954 payment/gateways/WC_Gateway_Vipps.class.php:963
+msgid "Could not verify the payment for a manual refund."
+msgstr "Kunne ikke bekrefte betalingen for manuell refusjon."
+
+#. translators: 1: refund amount, 2: order currency.
+#: payment/gateways/WC_Gateway_Vipps.class.php:985
+#, php-format
+msgid "%1$s %2$s refunded manually"
+msgstr "%1$s %2$s refundert manuelt"
+
 #: payment/Vipps.class.php:1134
 msgid "Vipps test order"
 msgstr "Testordre med Vipps"

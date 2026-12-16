@@ -160,7 +160,7 @@ An Express order totals 60.37 NOK. Vipps reserved 60.38 NOK because shipping was
 
 **Finishing capture, releasing a reservation and refunding money are separate decisions.** A fully captured order can still be refundable. A completed Woo order can still have a reservation awaiting release. An immediately captured bank transfer has its own [refund restriction](../gateways/WC_Gateway_Vipps.class.php#L738-L752).
 
-The current `_vipps_capture_complete` flag coordinates [the later release hook](../gateways/WC_Gateway_Vipps.class.php#L318-L372). Cancellation and refund handlers also set it. It cannot prove that every provider operation succeeded. The current manual-refund guard tests whether anything was captured. The fulfilments branch tests this flag. Neither test alone establishes that all capture decisions are finished.
+The current `_vipps_capture_complete` flag coordinates [the later release hook](../gateways/WC_Gateway_Vipps.class.php#L318-L372). Cancellation and refund handlers also set it. It cannot prove that every provider operation succeeded. The [manual refund guard](refunds.md#manual-refund-eligibility) checks whether capture has finished independently of this flag. Preserve that distinction when reviewing the fulfilments branch.
 
 See the [Woo refund and status map](../../refactor/refactor-jobs/woocommerce-refunds.md) for hook priorities, manual refunds, failure cleanup and deletion. Woo's remaining refundable amount includes the effect of manual refunds. The Vipps balance does not.
 
