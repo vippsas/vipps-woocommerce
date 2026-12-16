@@ -4,6 +4,18 @@ The [gateway](../gateways/WC_Gateway_Vipps.class.php) uses [VippsOperations](Vip
 
 Start with two questions. **How much is still reserved at Vipps? How much of it should the merchant collect?** The answers can differ. For example, if a customer cancels one item before shipment, its price can remain reserved even though the merchant must never capture it.
 
+## Why we refresh before an operation and calculate balances afterwards
+
+With the original eCom API, the plugin could assume it knew about every capture, refund and cancellation. Operations completed synchronously. Each response included the updated balances, later called the aggregate. The plugin could save those amounts and use them for the next operation.
+
+In 2019 Vipps introduced the merchant portal. A merchant could now capture, refund or cancel a payment without Woo knowing. Even a perfectly consistent set of local balances could be out of date. The plugin began refreshing payment details before financial operations so merchants would not have to remember to synchronize orders manually.
+
+The transition to ePayment changed what the plugin could know **after** an operation. Vipps can process some payments asynchronously, including card payments. The operation response no longer supplied updated balances, and an immediate lookup could still show the previous amounts. The plugin therefore began using dead reckoning. After a successful request it applies the amount to the balances it had before the request.
+
+For a time Express still required eCom, so each operation had separate code for both APIs. Wallet and card operations now use ePayment throughout. The two reasons for keeping the local balances up to date remain independent. A refresh accounts for changes made elsewhere. Dead reckoning accounts for our own latest request while Vipps catches up.
+
+When reviewing a caller, check where it obtained its balances. A successful arithmetic check alone cannot establish freshness. Conversely, an immediate second lookup can overwrite a more recent local calculation. The [capture entry points](#capture-entry-points) describe when the gateway currently performs a lookup.
+
 ## One payment, four amounts
 
 Use one payment reference, merchant and currency throughout a calculation. The [payment lifecycle](../lifecycle/README.md) identifies the attempt. Use integer minor units (øre for NOK). The examples display NOK for readability.
@@ -77,7 +89,9 @@ The merchant issued one Woo instruction. Two provider operations were necessary.
 
 - **Status change or admin button.** [maybe_capture_payment()](../gateways/WC_Gateway_Vipps.class.php#L1763) checks the existing completion guards and refreshes from ePayment before capture. A merchant may already have captured in the portal. A failed refresh takes the normal capture failure path, clears the release flag and puts the order on hold unless the merchant's filter opts out.
 - **Automatic capture.** [maybe_complete_payment()](../gateways/WC_Gateway_Vipps.class.php#L858) handles orders that need no processing before Woo completes payment. If authorization recorded only the amount and status, capture can require one additional ePayment lookup. The later status hook skips the duplicate capture.
-- **Shared gateway method.** [capture_payment()](../gateways/WC_Gateway_Vipps.class.php#L1820) reads the order balances, recovering missing or inconsistent data once. It checks legacy direct sales separately. A zero amount needs no capture request. A positive amount uses the existing order key and capture counter. Only success advances the counter and updates the local balances. The provider may take time to reflect the capture.
+- **Shared gateway method.** [capture_payment()](../gateways/WC_Gateway_Vipps.class.php#L1820) reads the order balances, recovering missing or inconsistent data once. It checks legacy direct sales separately. A zero amount needs no capture request. A positive amount uses the existing order key and capture counter. Only success advances the counter and updates the local balances.
+
+The ePayment capture response contains no updated balances. Vipps can process captures asynchronously, so an immediate payment lookup may still show the balances from before capture. The gateway therefore uses [dead reckoning](../gateways/WC_Gateway_Vipps.class.php#L1898) until the next refresh. It adds the captured amount to both the cumulative capture and the refundable balance, and subtracts it from the remaining reservation.
 
 ## How much should we capture?
 
@@ -126,6 +140,10 @@ The current `_vipps_capture_complete` flag coordinates [the later release hook](
 See the [Woo refund and status map](../../refactor/refactor-jobs/woocommerce-refunds.md) for hook priorities, manual refunds, failure cleanup and deletion. Woo's remaining refundable amount includes the effect of manual refunds. The Vipps balance does not.
 
 ## Partial capture by order line
+
+**Planned internal API.** A caller identifies the order, the order lines and the quantities to capture. `VippsAccounting` calculates the eligible amount. `VippsOperations` checks the request, performs any necessary capture and records the result against the lines. Neither class needs a Woo fulfilment object. A future merchant interface could use the same API.
+
+Woo fulfilments will be the first caller. Merchants must explicitly enable capture through fulfilments. Only then may the integration restrict actions such as editing or deleting a shipment whose items have been captured. Each restriction should explain which financial record it protects. Completing the order still captures the outstanding eligible amount, regardless of the setting.
 
 These examples are acceptance criteria for the later fulfilments work. The current gateway handles refunds [before or after capture](../gateways/WC_Gateway_Vipps.class.php#L907-L954). The fulfilments branch adds a third case where part of a line has been captured.
 

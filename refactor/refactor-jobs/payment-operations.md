@@ -12,7 +12,10 @@ The gateway now uses [accounting for capture](../../payment/operations/README.md
 2. Introduce `VippsAccounting` and replace calculations incrementally. Compare local balances with normalized provider responses for the same payment reference. Preserve existing metadata and public methods.
 3. Extract `VippsOperations` and move hooks one path at a time. Verify retries, hook priorities and the order of provider calls and local saves.
 4. Review and fix discrepancies separately. Include failed gateway refunds followed by Woo's manual fallback, manual-refund eligibility and messaging, and protection against deleting gateway refunds while allowing Woo to clean up failed attempts.
-5. Extend accounting to line allocations and cumulative rounding. Review the fulfilments branch against those tests before integrating its opt-in Woo hooks.
+5. Implement and test the [internal partial capture API](../../payment/operations/README.md#partial-capture-by-order-line) with Woo fulfilments unavailable. Cover line allocations, cumulative rounding, refunds, zero capture, retries and completion after partial capture. Agree on shipping and fee allocation before implementation.
+6. Review the fulfilments branch against those tests. Add the opt-in integration separately. Verify that disabling it leaves Woo fulfilment actions unrestricted by the plugin. With it enabled, document and test the reason for each restriction, including edits, deletion and portal operations that leave the line allocation unknown.
+
+Woo fulfilments provide the initial merchant interface. A separate UI can use the same internal API later if merchants need one. No public partial capture API or additional UI is planned for this extraction.
 
 ## Regression case for cancellation after capture
 

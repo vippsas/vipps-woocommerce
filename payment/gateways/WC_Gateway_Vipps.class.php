@@ -1785,8 +1785,9 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             }
         }
 
-        // A merchant may have captured elsewhere. If the lookup fails, leave
-        // the reservation untouched and use the normal failure path. CDX 2026-12-16
+        // IOK 2019-10-03 it is now possible to do capture via other tools than Woo, so we must now first check to see if
+        // the order is capturable by getting full payment details.
+        // If the lookup fails, leave the reservation untouched and use the normal failure path. CDX 2026-12-16
         try {
             $this->operations()->refresh_accounting($order, $this);
             $ok = $this->capture_payment($order);
@@ -1825,6 +1826,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             return false;
         }
 
+        // This is an error - we should not ever get to the 'capture' branch if we are a banktransfer payment.
+        // IOK 2024-01-09
         // Checkout bank transfers are captured immediately outside ePayment. CDX 2026-12-16
         if ($order->get_meta('_vipps_api') === 'banktransfer') {
             return $order->get_meta('_vipps_status') === 'SALE' || intval($order->get_meta('_vipps_captured')) > 0;
@@ -1832,12 +1835,14 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         try {
             $operations = $this->operations();
+            // Ensure 'SALE' direct captured orders work
             // Direct callers can encounter an older SALE without a recorded capture. CDX 2026-12-16
             if ($order->get_meta('_vipps_status') === 'SALE' && !$order->get_meta('_vipps_captured')) {
                 $accounting = $operations->refresh_accounting($order, $this);
             } else {
                 $accounting = $operations->get_or_refresh_accounting($order, $this);
             }
+            // Partial capture can happen if the order is edited IOK 2017-12-19
             $amount = $operations->get_capture_amount($order, $accounting);
         } catch (Exception $e) {
             $msg = sprintf(__('Could not capture %1$s payment for order_id:','woo-vipps'), $this->get_payment_method_name()) . ' ' . $order->get_id();
@@ -1847,6 +1852,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             return false;
         }
 
+        // If we already have captured everything, then we are ok! IOK 2017-05-07
         if ($amount === 0) {
             $order->add_order_note(__('Payment already captured','woo-vipps'));
             return true;
@@ -1868,6 +1874,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             }
 
             $requestid = $requestidnr . ":" . $order->get_order_key();
+            // Now the only other api is 'epayment' IOK 2026-08-18
             $this->api->epayment_capture_payment($order, $amount, $requestid);
         } catch (TemporaryVippsApiException $e) {
             $this->log(sprintf(__('Could not capture %1$s payment for order id:', 'woo-vipps'), $this->get_payment_method_name()) . ' ' . $order->get_id() . "\n" .$e->getMessage(),'error');
@@ -1888,8 +1895,12 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         $currency = $order->get_currency();
 
-        // The ePayment response can precede updated provider totals. Apply the
-        // successful capture to the balances used for this request. CDX 2026-12-16
+        // Previously, we got this from the transactionInfo field of the Vipps data - this is no longer provided. IOK 2025-08-12
+        //  We simply have to keep track: There is no way of knowing what the correct values are here yet, as we only get these values async, after
+        // the fact.
+        // The ePayment capture response has no updated balances and an immediate lookup may still
+        // show the old amounts. We use dead reckoning here. Add the capture amount to the captured and refundable
+        // balances and subtract it from the remaining reservation. CDX 2026-12-16
         $captured = intval($order->get_meta('_vipps_captured')) + $amount;
         $order->update_meta_data('_vipps_captured', $captured);
         $order->update_meta_data('_vipps_capture_remaining', $accounting->get_remaining_reserved_amount() - $amount);
