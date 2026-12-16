@@ -4,6 +4,8 @@ Start with the [accounting model and worked examples](../../payment/operations/R
 
 ## Extraction sequence
 
+The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. Production integration has not started. Next, compare the calculator with the current gateway and normalized provider amounts before replacing any arithmetic.
+
 1. Agree on the accounting examples. Turn them into standalone tests for integer amounts. Separate expected results from tests that document existing discrepancies.
 2. Introduce `VippsAccounting` and replace calculations incrementally. Compare local balances with normalized provider responses for the same payment reference. Preserve existing metadata and public methods.
 3. Extract `VippsOperations` and move hooks one path at a time. Verify retries, hook priorities and the order of provider calls and local saves.

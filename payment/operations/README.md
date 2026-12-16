@@ -1,6 +1,6 @@
 # Payment operations
 
-**Design for review.** The [gateway](../gateways/WC_Gateway_Vipps.class.php) still implements these operations. The examples below specify expected accounting results. Partial capture through fulfilments is planned separately.
+The [gateway](../gateways/WC_Gateway_Vipps.class.php) still implements the live operations. [VippsAccounting](VippsAccounting.class.php) implements the calculations below independently. The gateway does not load it yet. Partial capture through fulfilments is planned separately.
 
 Start with two questions. **How much is still reserved at Vipps? How much of it should the merchant collect?** The answers can differ. For example, if a customer cancels one item before shipment, its price can remain reserved even though the merchant must never capture it.
 
@@ -26,6 +26,23 @@ These are local copies of provider amounts. [Normalization](../lifecycle/VippsPa
 Capture moves money out of the reservation. A refund returns captured money to the customer and never restores the reservation. Cancellation releases **all** remaining reserved money. It cannot return captured money.
 
 All amounts must be nonnegative. Captured plus cancelled cannot exceed authorized. Refunded cannot exceed captured. If these checks fail, reconcile the figures before deciding what to do. Rounding a negative balance up to zero would hide the discrepancy.
+
+## Using VippsAccounting
+
+Create a snapshot with the four amounts above in table order. Supply a new snapshot after an operation changes the provider balances. No method reads or writes an order.
+
+| Method | Result in minor units |
+| --- | --- |
+| `get_remaining_reserved_amount()` | Reservation still open at Vipps, including any surplus |
+| `get_remaining_refundable_amount()` | Captured money still held, before checking payment method restrictions or manual refunds |
+| `get_remaining_capturable_amount($order_total, $noncapturable)` | Outstanding capture on an open payment, checked against the reservation |
+| `VippsAccounting::calculate_refund($amount, $capturable, $refundable)` | An array with the **increase** in `noncapturable` and the **new** provider `refund` amount |
+
+For a line refund, supply only that line's eligible capture and refund balances. Withhold from future capture first. Only the excess requires a provider refund. If that amount is zero, skip the provider refund call. The current [API client](../api/VippsApi.class.php#L1209-L1214) substitutes the order total for a zero amount.
+
+Invalid inputs (including strings, floats and negative amounts) raise `InvalidArgumentException`. Impossible balances or requests raise `DomainException`. The caller must validate and convert stored values before use and decide how to handle errors. For example, a payment can have valid provider balances even when the reservation falls short of an edited order total. The capture calculation then fails while the provider balances remain available.
+
+Run `php tests/payment-accounting.php` from the plugin root. [The standalone tests](../../tests/payment-accounting.php) cover examples 1–4 and inconsistent inputs. Example 5 belongs to the later allocation of amounts across fulfilments.
 
 ### Example 1. Cancel an order after partial capture
 
@@ -113,7 +130,7 @@ Shipping two units together must produce the same cumulative amount as shipping 
 
 ## Where the code will live
 
-- **VippsAccounting** will calculate balances and proposed amounts from supplied values. Tests should run without Woo, WordPress or network access.
+- **VippsAccounting** calculates balances and proposed amounts from supplied values. Its tests run without Woo, WordPress or network access.
 - **VippsOperations** will collect and reconcile inputs, apply merchant policy, call [VippsApi](../api/VippsApi.class.php), persist results and report failures. Preserve gateway entry points, filters and retry identifiers.
 - **VippsFulfillments** will translate Woo fulfilment events into quantities and line identities when the feature is integrated.
 
