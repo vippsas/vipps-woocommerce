@@ -3,6 +3,7 @@
 // Exercise the gateway in Woo's status hook order without moving money. CDX 2026-12-16
 if (PHP_SAPI !== 'cli') exit;
 define('ABSPATH', dirname(__DIR__) . '/');
+define('DAY_IN_SECONDS', 86400);
 class WC_Payment_Gateway {}
 require ABSPATH . 'shared/shared.php';
 require ABSPATH . 'payment/Vipps.class.php';
@@ -10,6 +11,7 @@ require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
 
 class WC_Order {
     public $id;
+    public $age = 0;
     public $status = 'refunded';
     public $method = 'vipps';
     public $total = 10;
@@ -28,7 +30,7 @@ class WC_Order {
     public function get_order_key() { return 'order-key'; }
     public function get_total_refunded() { return $this->refunded; }
     public function get_currency() { return 'NOK'; }
-    public function get_date_created() { return new DateTime(); }
+    public function get_date_created() { return new DateTime("-$this->age days"); }
     public function get_items($types) { return []; }
     public function get_meta($key) { return $this->meta[$key] ?? ''; }
     public function update_meta_data($key, $value) { $this->meta[$key] = $value; }
@@ -137,6 +139,18 @@ $gateway->maybe_cancel_order(3);
 $gateway->maybe_cancel_reserved_amount(3);
 check(!$gateway->releases && !$orders[3]->meta['_vipps_capture_complete'], 'Released after cancellation refund failed');
 
+// An accidental cancellation of an old completed order must not use release
+// permission left over from its original capture. CDX 2026-12-16
+$orders[8] = new WC_Order(8);
+$orders[8]->status = 'cancelled';
+$orders[8]->age = 31;
+$before_cancel = $gateway->requests;
+$gateway->maybe_cancel_order(8);
+$gateway->maybe_cancel_reserved_amount(8);
+check($gateway->requests === $before_cancel && !$gateway->releases, 'Old order automatically refunded or released');
+check(str_contains($orders[8]->notes[0], 'older than 30 days'), 'Age warning missing');
+check(!$orders[8]->meta['_vipps_capture_complete'], 'Old order still marked ready for release');
+
 $attempts = [];
 $gateway->fail = false;
 $gateway->requests = [];
@@ -196,6 +210,9 @@ check($order->get_meta('_vipps_noncapturable') === 1188, 'Wrong pre-capture redu
 $order->status = 'completed';
 $gateway->maybe_capture_payment(5);
 $gateway->maybe_cancel_reserved_amount(5);
+$release_notes = array_slice($order->notes, -1);
+check($release_notes === ['11,89 NOK released from the reservation at Vipps.'], 'Missing release amount');
+check(!preg_grep('/Payment cancelled|cancelled to free up/', $order->notes), 'Misleading cancellation note');
 check($gateway->api->captured === 24649 && $gateway->api->cancelled === 1189, 'Rounding surplus should be released');
 check(!is_wp_error(wc_create_refund($manual)), 'Manual refund failed');
 check($gateway->api->refunded === 0, 'Manual refund moved money');
@@ -216,3 +233,49 @@ $order->method = 'vipps_recurring';
 $gateway->note_manual_refund(7351, $manual);
 check(count($order->notes) === $count, 'Unrelated gateway logged a manual refund');
 echo "Payment refund checks passed.\n";
+
+// Exercise Woo's pre-delete filter separately from the order editor. A null
+// result lets Woo proceed with deletion. A false result vetoes it. CDX 2026-12-16
+function add_filter($hook, $callback, $priority = 10, $args = 1) {
+    add_action($hook, $callback, $priority, $args);
+}
+
+class WC_Order_Refund {
+    private $parent;
+    private $processed;
+    public function __construct($parent, $processed) {
+        $this->parent = $parent;
+        $this->processed = $processed;
+    }
+    public function get_parent_id($context) { return $this->parent; }
+    public function get_refunded_payment($context) { return $this->processed; }
+}
+
+VippsOperations::register_refund_deletion_hooks();
+$before = $hooks['woocommerce_before_delete_order'][PHP_INT_MAX][0];
+$after = $hooks['woocommerce_delete_order'][0][0];
+$delete = $hooks['woocommerce_pre_delete_order_refund'][10][0];
+$orders[6] = new WC_Order(6);
+$orders[6]->meta['_vipps_captured'] = 0;
+$orders[6]->meta['_vipps_noncapturable'] = 1188;
+$orders[7] = new WC_Order(7);
+$orders[7]->method = 'vipps_card';
+$withheld = new WC_Order_Refund(6, true);
+$paid = new WC_Order_Refund(7, true);
+$manual = new WC_Order_Refund(7, false);
+check($delete(null, $withheld) === false, 'Deletion would obscure the reduction in future capture');
+check($delete(null, $paid) === false, 'Deletion would obscure a card refund');
+check($delete(null, $manual) === null, 'Manual correction or failed attempt blocked');
+check($delete(false, $manual) === false, 'Existing manual refund veto lost');
+check($delete(null, new WC_Order_Refund(5, true)) === null, 'Recurring refund blocked');
+check($delete(null, new WC_Order_Refund(0, true)) === null, 'Unattached refund blocked');
+$before(6);
+check($delete(null, $withheld) === null, 'Parent deletion would orphan the refund');
+check($delete(null, $paid) === false, 'Parent deletion affected another order');
+$before(7);
+check($delete(null, $paid) === null, 'Nested parent deletion blocked');
+$after(7);
+check($delete(null, $paid) === false && $delete(null, $withheld) === null, 'Nested cleanup lost parent scope');
+$after(6);
+check($delete(null, $withheld) === false, 'Parent deletion exception outlived the operation');
+echo "Refund deletion checks passed.\n";

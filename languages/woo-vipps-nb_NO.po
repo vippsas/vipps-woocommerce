@@ -3665,6 +3665,12 @@ msgstr "Manuell refusjon er ikke tilgjengelig før betalingen er ferdig belastet
 msgid "Could not verify the payment for a manual refund."
 msgstr "Kunne ikke bekrefte betalingen for manuell refusjon."
 
+#. translators: 1: amount released, 2: currency, 3: payment provider.
+#: payment/operations/VippsOperations.class.php:271
+#, php-format
+msgid "%1$s %2$s released from the reservation at %3$s."
+msgstr "%1$s %2$s av reservasjonen hos %3$s er frigitt."
+
 #. translators: 1: refund amount, 2: order currency.
 #: payment/gateways/WC_Gateway_Vipps.class.php:985
 #, php-format

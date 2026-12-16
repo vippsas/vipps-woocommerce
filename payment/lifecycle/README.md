@@ -112,6 +112,8 @@ The return poll and shared callback and failsafe handler currently set the times
 
 ## When a failed payment can be retried
 
+See the [payment state map](../operations/README.md#payment-states-for-one-order) for the distinction between a failed attempt and a paid order moved back to Failed or Pending. Recovering a payment already authorized by Vipps does not require another charge.
+
 The return poll and waiting-page checks pass `$allow_retry = true` so the shopper can retry from the failure page via pay-for-order. The delayed callback worker is the first failsafe for shoppers who never return. It also passes `true` because a shopper may still be waiting or returning from the app. A failure should have the same retry policy whichever request handles it first.
 
 The periodic failsafe passes `false`. At this point the plugin assumes the shopper has left and cancels failed payments. A payment that is still in progress can remain pending.

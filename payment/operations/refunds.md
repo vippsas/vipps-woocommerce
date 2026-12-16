@@ -78,6 +78,19 @@ Changing the status to **Cancelled** also calls the gateway's full-refund helper
 
 The age limit came from a real incident. A merchant accidentally cancelled an old, high-value completed order. For orders older than the threshold, measured from order creation, the gateway warns the merchant and skips the automatic refund. Preserve this safeguard when changing cancellation handling. It applies specifically to cancellation, so the merchant can still deliberately request a refund on an older order.
 
+## Deleting a refund
+
+Deleting a Woo record cannot reverse a Vipps payout. Before capture, it would also erase the explanation for a reduction in future capture. [VippsOperations::is_gateway_refund()](VippsOperations.class.php) checks Woo's `refunded_payment` flag and the parent order's payment method. The order editor hides the delete link for these wallet and card refunds. On Woo 8.1 and later, `woocommerce_pre_delete_order_refund` also returns false when a caller tries to delete one through Woo's refund object.
+
+| Situation | What Woo can delete |
+| --- | --- |
+| Gateway refund succeeds, including a reduction before capture | The individual refund is protected, even if a later hook throws and Woo attempts cleanup. Check the saved record before retrying. |
+| Gateway refund fails | Woo can remove the provisional record because it has yet to set the flag. |
+| Manual refund | Woo's existing deletion rules still apply. Deleting a genuine external payout can make the amount available for refund again in Woo. |
+| Permanent deletion of the parent order | HPOS can remove that order's own child refunds between `woocommerce_before_delete_order` and `woocommerce_delete_order`. Protection remains active on other orders. |
+
+Woo 8.0 lacks the veto filter. Direct post or data store deletion can also bypass the object API. The [Woo source map](../../refactor/refactor-jobs/woocommerce-refunds.md#what-deleting-a-refund-does) covers these limits. In particular, Woo's AJAX handler can emit `woocommerce_refund_deleted` after a veto. Reload the order and check the actual refund and totals.
+
 ## Diagnosing a failure
 
 **The order can still say Refunded or Cancelled after a failed request.** Check the gateway error in the order notes. Woo may add its own reminder to return funds even if its manual fallback was rejected. Check the actual refund records and the provider transaction before retrying, especially after a timeout. The plugin does not automatically reverse the status or retry the request.
@@ -91,5 +104,7 @@ Run `php tests/payment-operations.php` for balance checks and simulated provider
 - After capture, make a partial refund and then refund the balance. Check each request amount and the cumulative provider total. Repeat by changing the status directly to Refunded.
 - Refund part in the merchant portal. Confirm that Woo cannot refund more than the provider still holds. Check that the merchant sees an error without a new refund record.
 - Check a hosted wallet order and an order with a rounded-up reservation. Confirm the surplus øre stays separate from refunds.
+
+On disposable sandbox orders with both HPOS and post storage, check that the delete link is absent for gateway refunds and that a forced Woo REST deletion leaves the refund and totals intact on Woo 8.1+. Confirm that a failed refund leaves no provisional record. Separately verify that permanently deleting a test parent removes its children.
 
 For a failure check, use a sandbox order with captured funds and force the gateway refund to fail. Change the status to Refunded and reload. Verify the error note, unchanged Woo refund balance, absence of a replacement manual refund and no release request. Repeat with a recent Cancelled order. On a successful full refund after a partial one, verify exactly one new request for the outstanding balance.

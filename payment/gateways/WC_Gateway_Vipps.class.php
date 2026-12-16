@@ -265,9 +265,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // if so, we need to cancel this amount PMB 2024-11-21
         // nb: note very late priority - we must have captured before, please
         // Also for orders that have been partially or completely refunded, or need to be set to cancelled IOK 2026-01-26
-        add_action('woocommerce_order_status_completed', array($this, 'maybe_cancel_reserved_amount'), 99);
-        add_action('woocommerce_order_status_refunded', array($this, 'maybe_cancel_reserved_amount'), 99, 1);
-        add_action('woocommerce_order_status_cancelled', array($this, 'maybe_cancel_reserved_amount'), 99, 1);
+        $this->register_reservation_release_hooks();
 
         // New handling for callbacks in the action scheduler. LP 2026-03-27
         add_action('woo_vipps_action_process_callback', [$this, 'action_process_callback'], 10, 5);
@@ -316,6 +314,13 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         });
     }
 
+    // Run the release check after capture and refund handlers have finished. CDX 2026-12-16
+    protected function register_reservation_release_hooks() {
+        foreach ($this->operations()->get_final_statuses() as $status) {
+            add_action('woocommerce_order_status_' . $status, [$this, 'maybe_cancel_reserved_amount'], 99, 1);
+        }
+    }
+
     // this function is called after an order is changed to complete/refunded/cancelled. It checks if there is reserved money that is not captured
     // if there still is money reserved, then this amount is cancelled  PMB 2024-11-21
     // Ensure we've updated the vipps status before calling this. IOK 2026-01-28
@@ -324,62 +329,15 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         if (!$order) return;
         if (! Vipps::is_vipps_order($order)) return false;
 
-        // Check that the normal maybe_capture_order hook has actually ran *and* done something,
-        // it's only after this we know we have captured 'everything' so if there is anything left, 
-        // it should be cancelled. IOK 2025-05-04                                                              
-        // Also set in maybe_cancel and maybe_refund now - in all "final status" hooks. IOK 2026-01-28
-        if (! $order->get_meta('_vipps_capture_complete')) {
-            return false;
-        }
-
-        $order_status = $order->get_status();
-
-        if ('completed' == $order_status) {
-            // For safety, on  completed orders also only want to do this for orders that have had *something* captured. IOK 2025-02-04
-            $captured = intval($order->get_meta('_vipps_captured'));
-            if ($captured < 1) {
-                return false;
-            }
-        }
-        if ('cancelled' != $order_status) {
-            // If not in the 'cancelled' state, allow merchants that do not reserve large amounts to opt out for safety IOK 2025-02-04
-            if (apply_filters('woo_vipps_never_cancel_uncaptured_money', false, $order)) {
-                return false;
-            }
-        }
-
-        $ok = true;
-
-        $remaining = intval($order->get_meta('_vipps_capture_remaining'));
-
-        if ($remaining > 0) {
-            $this->log(sprintf(__("maybe_cancel_reserved_amount we have remaining reserved after capture of total %1\$s ",'woo-vipps'), $remaining),'debug');
-        } else {
-            // IOK 2026-06-15 Nothing left to cancel, just return
-            return false;
-        }
-
-        $currency = $order->get_currency();
         try {
+            if (!$this->operations()->should_release_reservation($order, $this)) return false;
             $ok = $this->cancel_payment($order);
-            if ($ok && $remaining && 'completed' == $order_status) {
-                $amount = number_format($remaining/100, 2) . " " . $currency;
-                $note = sprintf(__('Order %1$s: %2$s is cancelled to free up the reservation in the customers bank account.', 'woo-vipps'), $orderid, $amount);
-                $order->add_order_note($note);
-            }
         } catch (Exception $e) {
             $ok = false;
             // if this happens, we just log it - we may not have an active admin
             $msg = sprintf(__('Was not able to cancel remaining amount for the order %1$s: %2$s','woo-vipps'), $orderid, $e->getMessage());
             $order->add_order_note($msg);
             $this->log($msg,'error');
-        }
-
-        // We need to update the order details after the fact. We can't fix errors here though. IOK 2024-11-22
-        try {
-            $this->update_vipps_payment_details($order);
-        } catch (Exception $e) {
-            // noop
         }
 
         // we just return true from this function for now PMB 2024-11-21
@@ -698,64 +656,73 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         // True means the order is ready for cancellation of any remaining reservation.
         // We used to cancel here and after a complete capture. Both paths now leave
-        // cancellation to a single entry point, maybe_cancel_reserved_amount() at priority 99.
+        // cancellation to a single entry point, maybe_cancel_reserved_amount().
         // Nothing left to refund is fine. On failure, clear the flag even if an earlier
         // capture set it. CDX 2026-12-16
         $order->update_meta_data('_vipps_capture_complete', $result !== false);
         $order->save();
     }
    
-    // Called when orders reach the 'cancelled'-status. When this happens, orders will be *refunded*
-    // when they have been captured, but for added safety, this is only done when the orders are relatively new. 
+    /**
+     * When the merchant cancels an order, refund any money already collected
+     * before allowing the remaining reservation to be released. Old orders with
+     * captured funds need merchant review. An order with only a reservation
+     * needs no Woo refund. CDX 2026-12-16
+     */
     public function maybe_cancel_order($order_id) {
         $order = wc_get_order($order_id);
-        if (! Vipps::is_vipps_order($order)) return false;
+        if (!$order || !Vipps::is_vipps_order($order)) return false;
 
+        $payment = VippsPaymentLifecycle::get_payment_status($this, $order);
+        $sale = $order->get_meta('_vipps_status') === 'SALE';
         try {
-            $order = $this->update_vipps_payment_details($order); 
+            if ($payment === 'authorized' && $order->get_meta('_vipps_api') !== 'banktransfer') {
+                // The merchant may have captured in the portal. Verify that before
+                // deciding whether cancellation also requires a refund. CDX 2026-12-16
+                $this->operations()->refresh_accounting($order, $this);
+            } else {
+                // Unfinished payments can still require the Checkout session.
+                // Bank transfers have no ePayment balances. CDX 2026-12-16
+                $order = $this->update_vipps_payment_details($order);
+            }
         } catch (Exception $e) {
-            //Do nothing with this for now
-            $this->log(__("Error getting payment details before doing cancel: ", 'woo-vipps') . $e->getMessage(), 'warning');
+            $msg = __("Error getting payment details before doing cancel: ", 'woo-vipps') . $e->getMessage();
+            $this->log($msg, 'warning');
+            $order->add_order_note($msg);
+            $order->update_meta_data('_vipps_capture_complete', false);
+            $order->save();
+            return false;
         }
 
         $payment = VippsPaymentLifecycle::get_payment_status($this, $order);
-        if ($payment == 'initiated' || $payment == 'cancelled') {
+        if ($payment === 'initiated' || $payment === 'cancelled') {
             return true; // Can't cancel these
         }
 
-        $days_threshold = apply_filters('woo_vipps_cancel_refund_days_threshold', 30);
-        $order_date = $order->get_date_created();
-        $days_since_order = (time() - $order_date->getTimestamp()) / (60 * 60 * 24);
-
-        $captured = intval($order->get_meta('_vipps_captured'));
-        $vippsstatus = $order->get_meta('_vipps_status');
-
-        // If we have captured some funds, we must first create a refund for the amount we've captured. 
-        // However, we will only do this if the order is relatively fresh, to avoid accidentally refunding
-        // old orders. 
-        if ($captured > 0 || $vippsstatus == 'SALE') {
-            // If this is true then the order is *too old to refund* which would happen on maybe_cancel_payment. 
-            // add a note instead.
-            if ($days_since_order > $days_threshold) {
+        $needs_refund = $sale || $payment === 'complete' || (int) $order->get_meta('_vipps_captured') > 0;
+        if ($needs_refund) {
+            $days_threshold = apply_filters('woo_vipps_cancel_refund_days_threshold', 30);
+            $age = time() - $order->get_date_created()->getTimestamp();
+            if ($age > $days_threshold * DAY_IN_SECONDS) {
                 $note = sprintf(__('Order with captured funds older than %d days cancelled - because the order is this old, it will not be automatically refunded at Vipps. Manual refund may be required.', 'woo-vipps'), $days_threshold);
                 $order->add_order_note($note);
-                // Add an admin notice in case this is interactive
-                $msg = sprintf(__("Could not cancel %1\$s payment", 'woo-vipps'), $this->get_payment_method_name());
-                $this->adminerr(__('Order', 'woo-vipps') . " " . $order->get_id() . ": " . $note);
+                // An earlier capture may have enabled release. Leave this old
+                // payment untouched until the merchant reviews it. CDX 2026-12-16
+                $order->update_meta_data('_vipps_capture_complete', false);
                 $order->save();
+                $this->adminerr(__('Order', 'woo-vipps') . " " . $order->get_id() . ": " . $note);
                 Vipps::instance()->store_admin_notices();
                 return false;
             }
-            // This will create + process a refund for the captured amount. IOK 2026-01-26
-            if ($this->wc_order_fully_refunded($order_id) === false) {
-                $order->update_meta_data('_vipps_capture_complete', false);
-                $order->save();
-                return false;
-            }
         }
-        // Release any remaining reservation at priority 99. CDX 2026-12-16
-        $order->update_meta_data('_vipps_capture_complete',true);
+
+        // This will create + process a refund for the captured amount. IOK 2026-01-26
+        // Only a failed refund prevents release. An existing full Woo refund
+        // needs no second refund request. CDX 2026-12-16
+        $ready = !$needs_refund || $this->wc_order_fully_refunded($order_id) !== false;
+        $order->update_meta_data('_vipps_capture_complete', $ready);
         $order->save();
+        if (!$ready) return false;
     }
 
     // IOK 2024-09-01 In general, we can refund most Vipps Mobilepay orders through the api,
@@ -2013,20 +1980,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $this->adminerr(sprintf(__('Cannot cancel payment on orders not made by %1$s','woo-vipps'), $this->get_payment_method_name()));
             return false;
         }
-        // We'll use the same transaction id for all cancel jobs, as we can only do it completely. IOK 2018-05-07
-        // IOK 2026-08-18 actually, epayment does *not* support partial cancellation - all remaining funds are cancelled.
-        $api = $order->get_meta('_vipps_api');
         try {
-            $requestid = "";
-            if ($api == 'banktransfer') {
-                // If we are here, and the order is somehow not captured, just do nothing. IOK 2024-01-09
-                $content = [];
-            } else {
-                // api is here 'epayment'. IOK 2026-07-18
-                $requestid = 1;
-                // This will cancel any remaining, not-captured amount IOK 2026-01-28
-                $content =  $this->api->epayment_cancel_payment($order,$requestid);
-            } 
+            return $this->operations()->release_reservation($order, $this);
         } catch (TemporaryVippsApiException $e) {
             $this->log(sprintf(__('Could not cancel %1$s payment for order_id:', 'woo-vipps'), $this->get_payment_method_name()) . ' ' . $order->get_id() . "\n" .$e->getMessage(),'error');
             $this->adminerr(sprintf(__('%1$s is temporarily unavailable.','woo-vipps'), $this->get_payment_method_name()) . ' ' . $e->getMessage());
@@ -2037,28 +1992,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $this->adminerr($msg);
             return false;
         }
-
-        // the epay v2 API would return transactionInfo and Summary with the result, the new epayment api returns nothing.
-        // Removed epay branch 2025-08-12 IOK
-        $total = intval($order->get_meta('_vipps_amount'));
-        $captured = intval($order->get_meta('_vipps_captured'));
-        // Cancellation releases all uncaptured funds. Refunding a capture never restores the reservation. CDX 2026-12-15
-        $cancelled = $total - $captured;
-
-        $order->update_meta_data('_vipps_cancel_timestamp',time());
-        $order->update_meta_data('_vipps_cancelled', $cancelled);
-        $order->update_meta_data('_vipps_capture_remaining', 0);
-
-
-        // Set status from Vipps, ignore errors, use statusdata if we have it.
-        try {
-            $status = $this->get_vipps_order_status($order);
-            if ($status) $order->update_meta_data('_vipps_status',$status);
-            $order->add_order_note(sprintf(__('%1$s Payment cancelled:','woo-vipps'), $this->get_payment_method_name()));
-            $order->save();
-        } catch (Exception $e)  {
-        }
-        return true;
     }
 
     // Refund (possibly partially) the captured order. IOK 2018-05-07

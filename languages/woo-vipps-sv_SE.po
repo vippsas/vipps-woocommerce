@@ -3660,6 +3660,12 @@ msgstr "Manuell återbetalning är tillgänglig först när debiteringen är kla
 msgid "Could not verify the payment for a manual refund."
 msgstr "Det gick inte att verifiera betalningen för manuell återbetalning."
 
+#. translators: 1: amount released, 2: currency, 3: payment provider.
+#: payment/operations/VippsOperations.class.php:271
+#, php-format
+msgid "%1$s %2$s released from the reservation at %3$s."
+msgstr "%1$s %2$s av reservationen hos %3$s har frigjorts."
+
 #. translators: 1: refund amount, 2: order currency.
 #: payment/gateways/WC_Gateway_Vipps.class.php:985
 #, php-format

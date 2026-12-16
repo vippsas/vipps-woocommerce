@@ -39,6 +39,7 @@ require_once __DIR__ . '/checkout/VippsClassicCheckout.class.php';
 require_once __DIR__ . '/express/VippsExpress.class.php';
 require_once __DIR__ . '/express/VippsExpressFrontend.class.php';
 require_once __DIR__ . '/lifecycle/VippsPaymentLifecycle.class.php';
+require_once __DIR__ . '/operations/VippsOperations.class.php';
 
 class Vipps {
     /* Rest api consts. LP 2026-03-30 */
@@ -188,6 +189,7 @@ class Vipps {
 
     public static function register_hooks() {
         $Vipps = static::instance();
+        VippsOperations::register_refund_deletion_hooks();
         register_activation_hook(WC_VIPPS_MAIN_FILE, array($Vipps,'activate'));
         register_deactivation_hook(WC_VIPPS_MAIN_FILE,array('Vipps','deactivate'));
         if (is_admin()) {
@@ -425,17 +427,13 @@ class Vipps {
 
         // Don't allow deletion of refunds made through Vipps IOK 2025-11-17
         add_action('woocommerce_after_order_refund_item_name', function ($refund) {
-            $orderid = $refund->get_parent_id();
-            $order = wc_get_order($orderid);
-            if (is_a($order, 'WC_Order')  && self::is_vipps_order($order)) {
-                $id = $refund->get_id();
-                $gw = $refund->get_refunded_payment();
-                if ($gw) {
-                    $msg = sprintf(__('Refunded through %1$s', 'woo-vipps'), $this->get_payment_method_name()); 
-                    echo "<style>#woocommerce-order-items tr.refund[data-order_refund_id=\"" . intval($id) . "\"] .wc-order-edit-line-item .wc-order-edit-line-item-actions a.delete_refund { display: none; }</style>";
-                    echo "<i>" . esc_html($msg) . "</i>";
-                }
-            }});
+            if (!VippsOperations::is_gateway_refund($refund)) return;
+
+            $id = $refund->get_id();
+            $msg = sprintf(__('Refunded through %1$s', 'woo-vipps'), $this->get_payment_method_name());
+            echo "<style>#woocommerce-order-items tr.refund[data-order_refund_id=\"" . intval($id) . "\"] .wc-order-edit-line-item .wc-order-edit-line-item-actions a.delete_refund { display: none; }</style>";
+            echo "<i>" . esc_html($msg) . "</i>";
+        });
 
         require_once(dirname(__FILE__) . "/admin/banners/VippsDismissibleAdminBanners.class.php");
         VippsDismissibleAdminBanners::add();

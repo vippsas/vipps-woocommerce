@@ -33,12 +33,17 @@ class WC_Order {
     public function save() { $this->saves++; $this->saved = $this->meta; }
 }
 
+function number_format_i18n($amount, $decimals) { return number_format($amount, $decimals, ',', ' '); }
 function __($message, $domain) { return $message; }
 function wc_format_decimal($amount, $precision) { return (string) $amount; }
 function wc_get_order($id) { return $GLOBALS['order']; }
 function did_action($hook) { return $GLOBALS['payment_completing'] ?? false; }
-function apply_filters($hook, $value, ...$args) { return $value; }
-function add_action($hook, $callback) {}
+function apply_filters($hook, $value, ...$args) {
+    return $GLOBALS['test_filters'][$hook] ?? $value;
+}
+function add_action($hook, $callback, $priority = 10) {
+    $GLOBALS['test_actions'][$hook][$priority] = $callback;
+}
 
 // Record the gateway's outgoing arguments without performing any network requests. CDX 2026-12-16
 class OperationsApi {
@@ -47,6 +52,7 @@ class OperationsApi {
     public $response;
     public $capture_error;
     public $refund_error;
+    public $cancel_error;
     public function epayment_get_payment($order) {
         $this->lookups++;
         if ($this->response === null) throw new LogicException('Unexpected provider lookup');
@@ -64,6 +70,7 @@ class OperationsApi {
     }
     public function epayment_cancel_payment($order, $requestid) {
         $this->calls[] = ['cancel', $requestid];
+        if ($this->cancel_error) throw $this->cancel_error;
     }
 }
 
@@ -73,6 +80,7 @@ class OperationsGateway extends WC_Gateway_Vipps {
     public function get_vipps_order_status($order, $statusdata = null) { return 'AUTHORIZED'; }
     public function get_payment_details($order) { throw new LogicException('Unexpected lifecycle lookup'); }
     public function log($what, $type = 'info') {}
+    public function register_release_hooks() { $this->register_reservation_release_hooks(); }
     public function auto_capture($order) { return $this->maybe_complete_payment($order); }
 }
 
@@ -308,6 +316,10 @@ expect($order->saved['_vipps_capture_complete'], true, 'ready for release');
 $gateway->maybe_cancel_reserved_amount(42);
 expect($gateway->api->calls[1], ['cancel', 1], 'release surplus after capture');
 expect($order->saved['_vipps_cancelled'], 10000, 'released only the withheld amount');
+expect($gateway->api->lookups, 2, 'one financial lookup after release');
+expect($order->saved['_vipps_captured'], 20000, 'stale provider reply must not undo local capture');
+expect($gateway->maybe_cancel_reserved_amount(42), false, 'repeated release skipped');
+expect(count($gateway->api->calls), 2, 'no duplicate release after delayed provider update');
 
 // A portal capture overrides valid-looking local balances. CDX 2026-12-16
 $gateway = new OperationsGateway();
@@ -479,3 +491,90 @@ expect(submit_manual_refund($gateway), true, 'leave recurring alone');
 expect(refund_panel($gateway, $order), '', 'leave recurring panel alone');
 expect($gateway->api->lookups, $lookups, 'no ePayment lookup for bank transfer or recurring');
 echo "Manual refund eligibility checks passed.\n";
+
+// The status handler refreshes before deciding whether a refund is needed.
+// Release the remaining reservation only after any required refund succeeds. CDX 2026-12-16
+$gateway = new OperationsGateway();
+$gateway->api->response = $authorized;
+$order = clone $initial;
+$order->status = 'cancelled';
+$order->meta['_vipps_capture_complete'] = true;
+$gateway->api->response = new Exception('Provider unavailable');
+expect($gateway->maybe_cancel_order(42), false, 'failed cancellation lookup');
+expect($order->saved['_vipps_capture_complete'], false, 'clear permission from earlier status');
+expect($gateway->maybe_cancel_reserved_amount(42), false, 'no release after lookup failure');
+$gateway->api->response = $authorized;
+$gateway->maybe_cancel_order(42);
+expect($gateway->api->calls, [], 'preparing a cancelled order does not itself release funds');
+$order->status = 'completed';
+expect($gateway->maybe_cancel_reserved_amount(42), false, 'completion requires a capture');
+$order->status = 'refunded';
+$test_filters['woo_vipps_never_cancel_uncaptured_money'] = true;
+expect($gateway->maybe_cancel_reserved_amount(42), false, 'merchant opts out on refund');
+$order->status = 'cancelled';
+$gateway->api->cancel_error = new Exception('Cancellation refused');
+expect($gateway->maybe_cancel_reserved_amount(42), false, 'release error reported');
+expect($order->saved['_vipps_cancelled'], 0, 'failed request preserves balances');
+expect($order->get_meta('_vipps_cancel_timestamp'), '', 'failed request has no timestamp');
+expect(preg_grep('/released from/', $order->notes), [], 'failed request has no success note');
+$gateway->api->cancel_error = null;
+$gateway->api->response['aggregate']['cancelledAmount']['value'] = 30000;
+expect($gateway->maybe_cancel_reserved_amount(42), true, 'cancellation overrides release opt-out');
+expect($gateway->api->calls, [['cancel', 1], ['cancel', 1]], 'same request ID on release retry');
+expect($order->saved['_vipps_cancelled'], 30000, 'release the entire uncaptured payment');
+expect($order->saved['_vipps_capture_remaining'], 0, 'no reservation after cancellation');
+expect(array_values(preg_grep('/released from/', $order->notes)), ['300,00 NOK released from the reservation at Vipps.'], 'one release note');
+unset($test_filters['woo_vipps_never_cancel_uncaptured_money']);
+
+$gateway = new OperationsGateway();
+$order = clone $initial;
+$order->status = 'refunded';
+$order->meta['_vipps_capture_complete'] = true;
+$gateway->api->response = $details;
+expect($gateway->maybe_cancel_reserved_amount(42), false, 'old order already released in portal');
+expect($gateway->api->lookups, 1, 'recover missing amounts once');
+expect($gateway->api->calls, [], 'no unnecessary release');
+// The provider may have accepted a request before the connection failed. CDX 2026-12-16
+$order = clone $initial;
+$order->status = 'cancelled';
+$gateway->api->response = $authorized;
+$gateway->maybe_cancel_order(42);
+$gateway->api->cancel_error = new Exception('Timeout after sending the request');
+$gateway->api->response['aggregate']['cancelledAmount']['value'] = 30000;
+expect($gateway->maybe_cancel_reserved_amount(42), false, 'timeout is reported');
+expect($order->get_meta('_vipps_cancelled'), 30000, 'provider confirms release after timeout');
+expect($gateway->maybe_cancel_reserved_amount(42), false, 'confirmed release is not repeated');
+expect($gateway->api->calls, [['cancel', 1]], 'only one release request');
+echo "Release policy checks passed.\n";
+
+// A custom final status may trigger release but never authorizes it by itself. CDX 2026-12-16
+$gateway = new OperationsGateway();
+$test_actions = [];
+$gateway->register_release_hooks();
+expect(array_keys($test_actions), [
+    'woocommerce_order_status_completed', 'woocommerce_order_status_refunded', 'woocommerce_order_status_cancelled',
+], 'default release hooks');
+
+$test_actions = [];
+$test_filters['woo_vipps_final_statuses'] = ['shipped', 'refunded', 'cancelled'];
+$gateway = new OperationsGateway();
+$gateway->register_release_hooks();
+unset($test_filters['woo_vipps_final_statuses']);
+expect(isset($test_actions['woocommerce_order_status_completed']), false, 'removed status has no release hook');
+$shipped = $test_actions['woocommerce_order_status_shipped'][99];
+$order = clone $initial;
+$order->status = 'shipped';
+$gateway->api->response = $authorized;
+expect($shipped(42), false, 'custom status alone cannot enable release');
+$order->meta['_vipps_capture_complete'] = true;
+expect($shipped(42), false, 'custom status requires actual capture');
+$order->meta['_vipps_captured'] = 29999;
+$order->status = 'completed';
+expect($shipped(42), false, 'recheck current status against configured list');
+$order->status = 'shipped';
+$test_filters['woo_vipps_never_cancel_uncaptured_money'] = true;
+expect($shipped(42), false, 'custom status respects merchant opt-out');
+unset($test_filters['woo_vipps_never_cancel_uncaptured_money']);
+expect($shipped(42), true, 'custom status releases remaining reservation');
+expect($gateway->api->calls, [['cancel', 1]], 'custom final status never starts capture');
+echo "Custom final status checks passed.\n";

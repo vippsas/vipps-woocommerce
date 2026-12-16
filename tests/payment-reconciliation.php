@@ -20,6 +20,7 @@ class WC_Order {
     }
 
     public function get_id() { return $this->id; }
+    public function get_currency() { return 'NOK'; }
     public function get_payment_method() { return $this->method; }
     public function has_shipping_address() { return false; }
     public function has_billing_address() { return false; }
@@ -46,6 +47,7 @@ class WC_Order {
 function expect($actual, $expected, $label) {
     if ($actual !== $expected) throw new RuntimeException($label . ' got ' . var_export($actual, true));
 }
+function number_format_i18n($amount, $decimals) { return number_format($amount, $decimals, ',', ' '); }
 function __($message, $domain) { return $message; }
 function wc_get_order($id) { return $GLOBALS['orders'][$id]; }
 function wc_get_orders($args) {
@@ -279,6 +281,7 @@ echo "Return, delayed processing and periodic recovery checks passed.\n";
 // Releasing the reservation must leave captured money alone, even after a refund. CDX 2026-12-15
 $gateway->api = new class {
     public function epayment_cancel_payment($order, $requestid) { return []; }
+    public function epayment_get_payment($order) { throw new Exception('Status temporarily unavailable'); }
 };
 foreach ([
     // Authorized, captured, refunded, expected cancelled (øre). CDX 2026-12-15
@@ -289,6 +292,7 @@ foreach ([
 ] as [$authorized, $captured, $refunded, $cancelled]) {
     $order = new WC_Order(18);
     $gateway->states[18] = 'AUTHORIZED';
+    $order->meta['_vipps_cancelled'] = 0;
     $order->meta['_vipps_amount'] = $authorized;
     $order->meta['_vipps_captured'] = $captured;
     $order->meta['_vipps_refunded'] = $refunded;

@@ -6,11 +6,15 @@ Separate feature for later discussion — [persistent notices for failed capture
 
 ## Extraction sequence
 
+Use the [payment state map](../../payment/operations/README.md#payment-states-for-one-order) to review the remaining differences between capture history and release permission. Test a paid order reopened for editing, a failed first capture followed by a retry, a failed refund after capture, a failed release, and a paid order moved back to Pending or Failed. Include a genuinely failed attempt as a control. Review the proposed release filter name before publishing it.
+
 The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. The [order reader](../../payment/operations/VippsOperations.class.php) has [comparison tests](../../tests/payment-operations.php) against both normalized aggregate formats, local capture, refund and cancellation writes, and recovery of incomplete or inconsistent metadata.
 
 **Capture accounting tested on 2026-12-16.** Iver reported that all capture test cases passed, including rounding and cancellation. The gateway now uses [accounting for capture](../../payment/operations/README.md#capture-entry-points). Status and admin captures require current balances. Direct and automatic capture recover missing or inconsistent local amounts once. Keep historical bank transfers out of ePayment refreshes. Review that exception at Checkout retirement.
 
-**Refund accounting ready for Woo testing, 2026-12-16.** Verify the [gateway calculations and status failure guard](../../payment/operations/refunds.md#woo-integration-checks). The [manual refund guard and order screen](woocommerce-refunds.md#manual-refund-guard-and-order-screen) are ready for testing. Next review refund deletion. Keep cancellation of the remaining reservation as the last operation.
+**Refund accounting ready for Woo testing, 2026-12-16.** Verify the [gateway calculations and status failure guard](../../payment/operations/refunds.md#woo-integration-checks). The [manual refund guard and order screen](woocommerce-refunds.md#manual-refund-guard-and-order-screen) are ready for testing. [Refund deletion protection](../../payment/operations/refunds.md#deleting-a-refund) has standalone coverage and needs Woo testing. Manual refund deletion remains open for discussion.
+
+**[Release of remaining reservations](../../payment/operations/README.md#releasing-the-remaining-reservation) ready for Woo testing.** Verify a reservation without capture, a completed order with a surplus, a refund before capture and the age safeguard on a captured order. Confirm one release note and no generic payment cancellation note. Then review the operations module as a whole before moving on to fulfilments.
 
 1. Agree on the accounting examples. Turn them into standalone tests for integer amounts. Separate expected results from tests that document existing discrepancies.
 2. Introduce `VippsAccounting` and replace calculations incrementally. Compare local balances with normalized provider responses for the same payment reference. Preserve existing metadata and public methods.
@@ -25,9 +29,9 @@ Require Processing as the reservation status for fulfilment-based capture. Expla
 
 ## Regression case for cancellation after capture
 
-[cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L1943-L1963) now records only the uncaptured amount as cancelled and clears the remaining reservation. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
+[cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L1970) now records only the uncaptured amount as cancelled and clears the remaining reservation. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
 
-In the sandbox, compare `_vipps_cancelled` and `_vipps_capture_remaining` immediately after cancellation and again after a full payment refresh. The immediate status lookup alone does not write the normalized balances. Repeat with the 60.38 NOK reservation below and with no prior capture. When integrating the fulfilments branch, omit its two writes to the retired `_vipps_cancel_remaining` field.
+In the sandbox, compare `_vipps_cancelled` and `_vipps_capture_remaining` immediately after cancellation and again after a full payment refresh. The immediate financial lookup now checks that the reservation is closed before updating local balances. Repeat with the 60.38 NOK reservation below and with no prior capture. When integrating the fulfilments branch, omit its two writes to the retired `_vipps_cancel_remaining` field.
 
 ## Before
 
