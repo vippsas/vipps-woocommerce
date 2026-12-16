@@ -4,6 +4,31 @@ The [gateway](../gateways/WC_Gateway_Vipps.class.php) uses [VippsOperations](Vip
 
 Start with two questions. **How much is still reserved at Vipps? How much of it should the merchant collect?** The answers can differ. For example, if a customer cancels one item before shipment, its price can remain reserved even though the merchant must never capture it.
 
+## Why capture follows shipment
+
+The original design followed Norwegian merchants' practice of reserving money at checkout and collecting it when the goods shipped. This addressed concerns about advance payment (*forskuddsbetaling*). Vipps supported separate authorization and capture from the start. Immediate capture through `SALE` originally required a separate merchant agreement. This history explains the plugin's defaults. It does not establish today's legal or contractual requirements.
+
+Woo had no dedicated order status for an authorized payment awaiting capture. An early gateway used On hold for authorization and Processing to trigger capture as shipping began. Completed meant the goods had already shipped. Waiting until then risked discovering a failed capture after the parcel had left the warehouse.
+
+The difficulty with On hold was what it communicated. Customers could receive emails suggesting a payment problem even though the reservation had succeeded. The plugin let merchants choose the reservation status and changed the default to Processing in December 2023, in line with other gateways and merchant workflows. See the [original gateway comments](../gateways/WC_Gateway_Vipps.class.php#L554-L575).
+
+| [Reservation setting](../gateways/WC_Gateway_Vipps.class.php#L1307-L1320) | Status after authorization | Later statuses that trigger capture with the standard hooks |
+| --- | --- | --- |
+| Processing (current default) | Processing | Completed |
+| On hold (original default) | On hold | Processing or Completed |
+
+The [gateway registers capture hooks](../gateways/WC_Gateway_Vipps.class.php#L226-L244) after removing the configured reservation status from the list supplied by `woo_vipps_captured_statuses`. This is why the same Processing status can mean different things in two stores. Check the payment balances before concluding that money has moved.
+
+For immediately deliverable goods, Woo can report that the order needs no processing. The gateway checks [needs_processing()](../gateways/WC_Gateway_Vipps.class.php#L858-L878) and attempts capture before Woo completes payment. This covers orders consisting entirely of virtual, downloadable products. It is a separate path from a payment Vipps has already captured as `SALE`.
+
+The planned [fulfilments integration](#partial-capture-by-order-line) will require **Processing** as the reservation status. With On hold, moving the order to Processing could capture the entire balance before the first shipment. On hold remains a supported legacy choice for merchants who keep fulfilment-based capture disabled.
+
+## Why merchants can capture manually
+
+Shipment is the usual trigger, but Woo cannot infer every merchant's agreement with a customer. For example, a merchant making a bespoke kitchen may have agreed on an advance payment. The merchant decides when to use the [Capture button](../Vipps.class.php#L2299-L2326). Its default status options are Processing and On hold, subject to `woo_vipps_show_capture_button` and the remaining balance.
+
+The [button handler](../Vipps.class.php#L2260-L2277) requests **the entire outstanding eligible amount** through the same gateway method as a status change. It does not select a deposit amount or mark items as shipped. Completing the order still requests capture of any outstanding eligible balance.
+
 ## Why we refresh before an operation and calculate balances afterwards
 
 With the original eCom API, the plugin could assume it knew about every capture, refund and cancellation. Operations completed synchronously. Each response included the updated balances, later called the aggregate. The plugin could save those amounts and use them for the next operation.

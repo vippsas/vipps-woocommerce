@@ -17,6 +17,8 @@ The gateway now uses [accounting for capture](../../payment/operations/README.md
 
 Woo fulfilments provide the initial merchant interface. A separate UI can use the same internal API later if merchants need one. No public partial capture API or additional UI is planned for this extraction.
 
+Require Processing as the reservation status for fulfilment-based capture. Explain the conflict when enabling the feature with On hold or switching back while it is enabled. Preserve the legacy On hold workflow for stores that leave the feature disabled. Test both settings directions and keep the explicit Capture button available at the merchant's discretion. After a partial shipment, verify that manual capture collects only the eligible remainder and later shipments cannot collect it again.
+
 ## Regression case for cancellation after capture
 
 [cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L1943-L1963) now records only the uncaptured amount as cancelled and clears the remaining reservation. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
