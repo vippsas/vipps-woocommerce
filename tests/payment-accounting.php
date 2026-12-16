@@ -72,11 +72,11 @@ expect(VippsAccounting::calculate_refund(15000, 0, $payment->get_remaining_refun
 foreach ([-1, '1', 1.5, null, false] as $invalid) {
     expect_error(InvalidArgumentException::class, fn() => new VippsAccounting(100, $invalid, 0, 0), 'invalid amount');
 }
-expect_error(DomainException::class, fn() => new VippsAccounting(100, 101, 0, 0), 'overcapture');
-expect_error(DomainException::class, fn() => new VippsAccounting(100, 80, 0, 21), 'excess cancellation');
-expect_error(DomainException::class, fn() => new VippsAccounting(100, 80, 81, 0), 'excess provider refund');
-expect_error(DomainException::class, fn() => $payment->get_remaining_capturable_amount(30001, 0), 'short reservation');
-expect_error(DomainException::class, fn() => $payment->get_remaining_capturable_amount(30000, 10001), 'excess withheld');
-expect_error(DomainException::class, fn() => VippsAccounting::calculate_refund(15001, 0, 15000), 'excess second refund');
+expect_error(VippsAccountingException::class, fn() => new VippsAccounting(100, 101, 0, 0), 'overcapture');
+expect_error(VippsAccountingException::class, fn() => new VippsAccounting(100, 80, 0, 21), 'excess cancellation');
+expect_error(VippsAccountingException::class, fn() => new VippsAccounting(100, 80, 81, 0), 'excess provider refund');
+expect_error(VippsAccountingException::class, fn() => $payment->get_remaining_capturable_amount(30001, 0), 'short reservation');
+expect_error(VippsAccountingException::class, fn() => $payment->get_remaining_capturable_amount(30000, 10001), 'excess withheld');
+expect_error(VippsAccountingException::class, fn() => VippsAccounting::calculate_refund(15001, 0, 15000), 'excess second refund');
 
 echo "Payment accounting checks passed.\n";

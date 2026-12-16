@@ -29,7 +29,7 @@ All amounts must be nonnegative. Captured plus cancelled cannot exceed authorize
 
 ## Using VippsAccounting
 
-Create a snapshot with the four amounts above in table order. Supply a new snapshot after an operation changes the provider balances. No method reads or writes an order.
+The operations module will read the four amounts from the order for the same payment attempt, verify that they are current and convert them to integer minor units. If a required balance is missing or stale, refresh the payment details before constructing the snapshot. Supply a new snapshot after an operation changes the provider balances. No method reads or writes an order.
 
 | Method | Result in minor units |
 | --- | --- |
@@ -40,7 +40,7 @@ Create a snapshot with the four amounts above in table order. Supply a new snaps
 
 For a line refund, supply only that line's eligible capture and refund balances. Withhold from future capture first. Only the excess requires a provider refund. If that amount is zero, skip the provider refund call. The current [API client](../api/VippsApi.class.php#L1209-L1214) substitutes the order total for a zero amount.
 
-Invalid inputs (including strings, floats and negative amounts) raise `InvalidArgumentException`. Impossible balances or requests raise `DomainException`. The caller must validate and convert stored values before use and decide how to handle errors. For example, a payment can have valid provider balances even when the reservation falls short of an edited order total. The capture calculation then fails while the provider balances remain available.
+Invalid inputs (including strings, floats and negative amounts) raise `InvalidArgumentException`. Impossible balances or requests raise [VippsAccountingException](VippsAccountingException.class.php), a subclass of `DomainException`. Catch this specific exception to handle accounting discrepancies separately from other domain errors. The caller must validate and convert stored values before use and decide how to handle errors. For example, a payment can have valid provider balances even when the reservation falls short of an edited order total. The capture calculation then fails while the provider balances remain available.
 
 Run `php tests/payment-accounting.php` from the plugin root. [The standalone tests](../../tests/payment-accounting.php) cover examples 1–4 and inconsistent inputs. Example 5 belongs to the later allocation of amounts across fulfilments.
 
