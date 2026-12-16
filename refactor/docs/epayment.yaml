@@ -1,0 +1,2723 @@
+openapi: 3.0.0
+info:
+  description: >-
+    The ePayment API enables you to create Vipps MobilePay payments for online
+    and in-person payments.
+
+    See the [ePayment API
+    Guide](https://developer.vippsmobilepay.com/docs/APIs/epayment-api)
+
+    for more details.
+  version: 1.8.5
+  title: ePayment API
+  contact:
+    name: Vipps MobilePay AS
+    url: https://developer.vippsmobilepay.com/
+  license:
+    name: MIT
+    url: https://choosealicense.com/licenses/mit/
+  termsOfService: https://vippsmobilepay.com/legal/terms-and-conditions/
+  x-logo:
+    url: /img/logos/vipps-orange.svg
+    backgroundColor: '#FFFFFF'
+    altText: Logo
+servers:
+  - url: https://api.vipps.no/epayment
+    description: >-
+      Production environment (uses the production API keys, the official app and
+      live data)
+  - url: https://apitest.vipps.no/epayment
+    description: Test environment (uses the test API keys, the test app and test data)
+security:
+  - Bearer-Authorization: []
+tags:
+  - description: ePayment API endpoint for creating payments.
+    name: CreatePayments
+  - description: ePayment API endpoints for getting payment details and events.
+    name: QueryPayments
+  - description: ePayment API endpoints for cancelling, capturing, and refunding payments.
+    name: AdjustPayments
+  - description: >-
+      ePayment API endpoint used for testing. Authorize payments through the
+      API.
+    name: ForceApprove
+  - name: Merchant Endpoints
+    description: >-
+      These endpoints are used by Vipps MobilePay to communicate with you as the
+      merchant, and must be implemented on your side.
+paths:
+  /v1/payments:
+    parameters:
+      - $ref: '#/components/parameters/Idempotency-Key'
+      - $ref: '#/components/parameters/APIM-Subscription-Key'
+      - $ref: '#/components/parameters/Psp-Id'
+      - $ref: '#/components/parameters/Merchant-Serial-Number'
+      - $ref: '#/components/parameters/Vipps-System-Name'
+      - $ref: '#/components/parameters/Vipps-System-Version'
+      - $ref: '#/components/parameters/Vipps-System-Plugin-Name'
+      - $ref: '#/components/parameters/Vipps-System-Plugin-Version'
+    post:
+      operationId: createPayment
+      summary: Create a payment
+      tags:
+        - CreatePayments
+      description: Create a new payment
+      requestBody:
+        description: New `CreatePaymentRequest` body.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      callbacks:
+        shippingDetails:
+          /merchant-dynamic-shipping-callback:
+            post:
+              summary: Merchant dynamic shipping callback (for Express only)
+              description: >-
+                Vipps MobilePay calls this endpoint with the user's address
+                during checkout. Your server responds with the available
+                shipping options, which are presented to the user in the app.
+                See [Merchant dynamic shipping
+                callback](/api/epayment/#tag/Merchant-Endpoints) for the
+                expected request and response format.
+              operationId: getMerchantDynamicExpressGroupsCallback
+              parameters:
+                - $ref: '#/components/parameters/AuthorizationHeader'
+              responses:
+                '200':
+                  $ref: '#/components/responses/ShippingGroupsResponse'
+              requestBody:
+                content:
+                  application/json;charset=UTF-8:
+                    schema:
+                      $ref: '#/components/schemas/DynamicShippingGroupsRequest'
+                description: Available shipping groups.
+                required: true
+        cardCallback:
+          /psp-card-callback:
+            post:
+              summary: PSP card callback
+              description: >-
+                Vipps MobilePay sends a POST request to your `psp.callbackUrl`
+                containing card details during a PSP card passthrough payment.
+                Your server must respond with the authorization result.
+              operationId: pspCardCallback
+              responses:
+                '200':
+                  $ref: '#/components/responses/CardCallbackResponse'
+              requestBody:
+                content:
+                  application/json:
+                    schema:
+                      $ref: '#/components/schemas/CardCallbackRequest'
+                description: Card callback request.
+                required: true
+      responses:
+        '201':
+          $ref: '#/components/responses/CreatePaymentResponse'
+        '400':
+          $ref: '#/components/responses/ProblemResponse'
+        '403':
+          $ref: '#/components/responses/ProblemResponse'
+        '409':
+          $ref: '#/components/responses/ProblemResponse'
+  /v1/payments/{Reference}:
+    parameters:
+      - $ref: '#/components/parameters/Payment-Reference-ID'
+      - $ref: '#/components/parameters/Merchant-Serial-Number'
+      - $ref: '#/components/parameters/APIM-Subscription-Key'
+      - $ref: '#/components/parameters/Psp-Id'
+    get:
+      summary: Get a payment
+      tags:
+        - QueryPayments
+      responses:
+        '200':
+          $ref: '#/components/responses/GetPaymentResponse'
+      operationId: getPayment
+      description: Get a payment object by its `reference` id.
+  /v1/payments/{Reference}/events:
+    parameters:
+      - $ref: '#/components/parameters/Payment-Reference-ID'
+      - $ref: '#/components/parameters/Merchant-Serial-Number'
+      - $ref: '#/components/parameters/APIM-Subscription-Key'
+      - $ref: '#/components/parameters/Psp-Id'
+    get:
+      summary: Get a payment's event log
+      tags:
+        - QueryPayments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentEvent'
+      operationId: getPaymentEventLog
+      security:
+        - Bearer-Authorization: []
+      description: Get event log for the specified payment's `reference` id.
+  /v1/payments/{Reference}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Payment-Reference-ID'
+      - $ref: '#/components/parameters/Merchant-Serial-Number'
+      - $ref: '#/components/parameters/APIM-Subscription-Key'
+      - $ref: '#/components/parameters/Psp-Id'
+      - $ref: '#/components/parameters/Vipps-System-Name'
+      - $ref: '#/components/parameters/Vipps-System-Version'
+      - $ref: '#/components/parameters/Vipps-System-Plugin-Name'
+      - $ref: '#/components/parameters/Vipps-System-Plugin-Version'
+    post:
+      summary: Cancel a payment
+      operationId: cancelPayment
+      requestBody:
+        description: New `CancelModificationRequest` body.
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelModificationRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdjustResponse'
+        '400':
+          $ref: '#/components/responses/ProblemResponse'
+        '404':
+          $ref: '#/components/responses/ProblemResponse'
+        '409':
+          $ref: '#/components/responses/ProblemResponse'
+      description: Cancel the payment with the specified `reference` id.
+      security:
+        - Bearer-Authorization: []
+      tags:
+        - AdjustPayments
+  /v1/payments/{Reference}/capture:
+    parameters:
+      - $ref: '#/components/parameters/Payment-Reference-ID'
+      - $ref: '#/components/parameters/Merchant-Serial-Number'
+      - $ref: '#/components/parameters/APIM-Subscription-Key'
+      - $ref: '#/components/parameters/Psp-Id'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      - $ref: '#/components/parameters/Vipps-System-Name'
+      - $ref: '#/components/parameters/Vipps-System-Version'
+      - $ref: '#/components/parameters/Vipps-System-Plugin-Name'
+      - $ref: '#/components/parameters/Vipps-System-Plugin-Version'
+    post:
+      summary: Capture a payment
+      operationId: capturePayment
+      responses:
+        '200':
+          $ref: '#/components/responses/AdjustResponse'
+        '400':
+          $ref: '#/components/responses/ProblemResponse'
+        '404':
+          $ref: '#/components/responses/ProblemResponse'
+        '409':
+          $ref: '#/components/responses/ProblemResponse'
+      description: Capture the given payment
+      security:
+        - Bearer-Authorization: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaptureModificationRequest'
+        description: Requested capture modification
+      tags:
+        - AdjustPayments
+  /v1/payments/{Reference}/refund:
+    parameters:
+      - $ref: '#/components/parameters/Payment-Reference-ID'
+      - $ref: '#/components/parameters/Merchant-Serial-Number'
+      - $ref: '#/components/parameters/APIM-Subscription-Key'
+      - $ref: '#/components/parameters/Psp-Id'
+      - $ref: '#/components/parameters/Idempotency-Key'
+      - $ref: '#/components/parameters/Vipps-System-Name'
+      - $ref: '#/components/parameters/Vipps-System-Version'
+      - $ref: '#/components/parameters/Vipps-System-Plugin-Name'
+      - $ref: '#/components/parameters/Vipps-System-Plugin-Version'
+    post:
+      summary: Refund a payment
+      operationId: refundPayment
+      responses:
+        '200':
+          $ref: '#/components/responses/AdjustResponse'
+        '400':
+          $ref: '#/components/responses/ProblemResponse'
+        '404':
+          $ref: '#/components/responses/ProblemResponse'
+        '409':
+          $ref: '#/components/responses/ProblemResponse'
+      description: Refund the given payment
+      security:
+        - Bearer-Authorization: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundModificationRequest'
+        description: Requested refund modification
+      tags:
+        - AdjustPayments
+  /v1/test/payments/{Reference}/approve:
+    parameters:
+      - $ref: '#/components/parameters/Payment-Reference-ID'
+      - $ref: '#/components/parameters/Merchant-Serial-Number'
+      - $ref: '#/components/parameters/APIM-Subscription-Key'
+      - $ref: '#/components/parameters/Psp-Id'
+    post:
+      summary: Force approve a payment
+      tags:
+        - ForceApprove
+      responses:
+        '200':
+          description: OK
+      operationId: forceApprove
+      description: >-
+        This endpoint is only available in the test environment.
+
+        It allows developers to approve a payment through the ePayment API
+
+        without the use of the Vipps or MobilePay app. This is useful for
+        automated testing.
+
+        Express is not supported for this endpoint.
+
+        Attempted use in production is not allowed, and will fail.
+
+        Important: All test users must manually approve at least one payment
+
+        in the Vipps or MobilePay app before this endpoint can be used for that
+        user.
+      security:
+        - Bearer-Authorization: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForceApprove'
+        description: Force approve request body
+  /merchant-dynamic-shipping-callback:
+    parameters:
+      - $ref: '#/components/parameters/AuthorizationHeader'
+    post:
+      tags:
+        - Merchant Endpoints
+      summary: Merchant dynamic shipping callback
+      description: >-
+        Implement this endpoint on your server to provide dynamic shipping
+        options. Vipps MobilePay will POST to this URL with the user's address
+        and a token. Your response must include an array of shipping groups.
+
+        Your URL must use HTTPS and a common port (80, 443, or 8080). See the
+        [API
+        guide](https://developer.vippsmobilepay.com/docs/knowledge-base/url-validation/)
+        for URL validation requirements.
+      operationId: getMerchantDynamicExpressGroupsPOST
+      requestBody:
+        content:
+          application/json;charset=UTF-8:
+            schema:
+              $ref: '#/components/schemas/DynamicShippingGroupsRequest'
+        description: Available shipping groups.
+        required: true
+      responses:
+        '200':
+          $ref: '#/components/responses/ShippingGroupsResponse'
+  /psp-card-callback:
+    post:
+      tags:
+        - Merchant Endpoints
+      summary: PSP card callback
+      operationId: cardCallbackUrl
+      description: >-
+        **This endpoint is only relevant if you are a PSP (Payment Services
+        Provider).**
+
+
+        This is the endpoint where Vipps MobilePay will send card information to
+        the PSP as part of the card passthrough flow. Either a network token or
+        an encrypted PAN will be sent, depending on the `cardDataType` field in
+        the request. The PSP should use this information to perform the
+        authorization and return the result.
+
+
+        The PSP must respond with a status of `RESERVE`, `SOFT_DECLINE`, or
+        `FAIL`.
+
+        - If the status is `RESERVE`, include `networkTransactionReference` when
+        you have one. It is returned to the merchant in GET payment and in the
+        `AUTHORIZED` webhook.
+
+        - If the status is `SOFT_DECLINE`, the `softDeclineUrl` must be
+        included.
+
+        - If the status is `FAIL`, `errorCode` and `errorMessage` must be
+        included.
+
+
+        **Request authentication**
+
+
+        All requests to this endpoint are signed using HMAC-SHA256 with the
+        PSP's `client_secret` as the signing key. To verify a received request:
+
+
+        1. **Verify payload integrity** — compute the SHA-256 hash of the raw
+        request body, base64-encode it, and compare the result against the
+        `x-ms-content-sha256` header value.
+
+
+        2. **Verify the signature** — construct the string to sign by
+        concatenating the HTTP method, path and query string, date, host, and
+        content hash in the following format (note: `\n` newlines, not `\r\n`):
+
+            ```
+            POST\n<pathAndQuery>\n<date>;<host>;<contentHash>
+            ```
+
+            Sign this string with HMAC-SHA256 using the PSP's `client_secret` and base64-encode
+            the result. It must match the `Signature` value in the `Authorization` header.
+
+
+        Both `Authorization` and `X-Vipps-Authorization` use the same signing
+        scheme and can be verified independently.
+      parameters:
+        - $ref: '#/components/parameters/HMAC-Authorization'
+        - $ref: '#/components/parameters/X-Vipps-Authorization'
+        - $ref: '#/components/parameters/X-Ms-Date'
+        - $ref: '#/components/parameters/X-Ms-Content-Sha256'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardCallbackRequest'
+            example:
+              pspReference: 7686f7788898767977
+              authorizationAttemptId: 731C95C5-7E8B-40C3-A6EA-713B24694E6E
+              merchantSerialNumber: '123456'
+              softDeclineCompletedRedirectUrl: https://vipps.no/mobileintercept?token=aY32sdsds423=
+              cardInfo:
+                maskedCardNumber: 47969485XXXX1234
+                cardType: VISA-DEBIT
+                cardIssuedInCountryCode: DK
+                cardDataType: TOKEN
+                networkToken:
+                  number: '5000000000000000001'
+                  cryptogram: aFgdgjdkfgjdFDF=
+                  expiryMonth: '03'
+                  expiryYear: '2030'
+                  tokenType: VISA
+                  eci: '7'
+                  paymentAccountReference: 5001BO8B9NXVVIXCT0HAJU98I512Z
+              amount:
+                value: 1000
+                currency: DKK
+      responses:
+        '200':
+          description: Card authorization result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardCallbackResponse'
+              examples:
+                reserve:
+                  summary: Successful reservation
+                  value:
+                    status: RESERVE
+                    networkTransactionReference: ABC123XYZ
+                softDecline:
+                  summary: Soft decline
+                  value:
+                    status: SOFT_DECLINE
+                    softDeclineUrl: https://psp.example.com/3ds-challenge?token=abc
+                fail:
+                  summary: Failed authorization
+                  value:
+                    status: FAIL
+                    errorCode: 300
+                    errorMessage: Refused by issuer
+components:
+  schemas:
+    Customer:
+      title: Customer
+      type: object
+      description: >-
+        The target customer if the identity is known.
+
+        The customer can be specified with either the phone number, the customer
+        token,
+
+        or the user's personal QR code.
+
+        Specifying more than one of these will result in an error.
+      oneOf:
+        - $ref: '#/components/schemas/CustomerPhoneNumber'
+        - $ref: '#/components/schemas/PersonalQrCode'
+        - $ref: '#/components/schemas/CustomerToken'
+      x-examples:
+        example phonenumber:
+          phoneNumber: '4712345678'
+        example personal Qr:
+          personalQr: https://qr.vipps.no/p/{{internationalMobileNumber}}
+    CustomerPhoneNumber:
+      title: Customer phone number
+      type: object
+      description: >-
+        The customer's phone number, if available.
+
+
+        **Please note:** The phone number (and QR code) is optional and should
+        only be sent if it is
+
+        already known. Users should never be asked for the phone number, as they
+        will
+
+        either be automatically app-switched to the Vipps or MobilePay app, or
+        they will be presented
+
+        with the landing page. The exception to this is "manual POS"
+        integration,
+
+        where the cashier asks the customer for the number, and then enters it
+        manually on the POS.
+
+
+        If the customer's phone number is needed by the merchant,
+
+        use `scope` and the [Userinfo
+        API](https://developer.vippsmobilepay.com/docs/APIs/userinfo-api/).
+
+        See also [Landing
+        page](https://developer.vippsmobilepay.com/docs/knowledge-base/landing-page/).
+      properties:
+        phoneNumber:
+          type: string
+          description: >-
+            The phone number of the user paying the transaction with Vipps
+            MobilePay.
+
+            The format is MSISDN: Digits only: Country code and subscriber
+            number, but no prefix.
+
+            If the phone number is a Norwegian phone number `(+47) 12 34 56 78`,
+            the MSISDN representation is `4712345678`.
+
+            See: https://en.wikipedia.org/wiki/MSISDN
+          minLength: 9
+          maxLength: 15
+          example: '4712345678'
+          pattern: ^\d{9,15}$
+    PersonalQrCode:
+      title: Personal QR code
+      type: object
+      description: >-
+        The full content of the user's personal QR code in the app, used in
+        'merchant scan' scenarios. 
+
+        After the personal QR code has been scanned in a physical context, send
+        the complete QR
+
+        code content in this field to initiate a payment from the user (and do
+        not send `phoneNumber`).
+
+
+        **Important:** The content of the QR code can change at any time,
+        without warning.
+
+        It is very important to send the _complete content of the QR code_, like
+        the complete URL in the example below.
+
+        While the personal QR code does reveal the user's phone number in this
+        example, that may change.
+
+        The [Userinfo
+        API](https://developer.vippsmobilepay.com/docs/APIs/userinfo-api/)
+
+        should be used if you need the user to share personal information, 
+
+        such as phone number, email address, etc.
+      properties:
+        personalQr:
+          type: string
+          description: >-
+            The full content of the user's personal QR code in the Vipps or
+            MobilePay app.
+          minLength: 5
+          maxLength: 255
+          example: https://qr.vipps.no/28/2/01/031/4712345678?v=1
+    CustomerToken:
+      title: Customer token
+      type: object
+      description: >-
+        A token identifying the customer. Present only when the customer has
+        checked in.
+
+        Sent as part of the `user.checked-in.v1` webhook event when a user scans
+        a merchant callback QR code.
+      properties:
+        customerToken:
+          type: string
+          description: A distinct token per customer.
+          example: ey%382jf8+qk3nnfdsao0i5jlalidugujnakgo9t8ghn
+    Amount:
+      description: Amount object, containing a `value` and a `currency`.
+      type: object
+      properties:
+        currency:
+          $ref: '#/components/schemas/Currency'
+        value:
+          type: integer
+          minimum: 1
+          maximum: 65000000
+          example: 49900
+          format: int64
+          description: >-
+            Amount in minor units (the smallest unit of the currency). For
+            example, 10.00 EUR is 1000.
+
+
+            Minimum amounts:
+
+            - NOK: 100 (1.00 NOK)
+
+            - DKK: 1 (0.01 DKK)
+
+            - EUR: 1 (0.01 EUR)
+
+            - SEK: 100 (1.00 SEK) - Payment Services Providers only
+
+            - USD: 1 (0.01 USD) - Payment Services Providers only
+
+            - GBP: 1 (0.01 GBP) - Payment Services Providers only
+
+
+            Maximum: 65000000 (e.g., 650000.00 NOK).
+      required:
+        - value
+        - currency
+    Currency:
+      type: string
+      example: NOK
+      enum:
+        - NOK
+        - DKK
+        - EUR
+        - SEK
+        - USD
+        - GBP
+      description: >-
+        ISO 4217 currency code. Supported values: NOK, DKK, EUR (all merchants),
+        and SEK, USD, GBP (Payment Services Providers only).
+    Metadata:
+      type: object
+      description: >-
+        Metadata is a key-value map that can be used to store additional
+
+        information about the payment. The metadata is not used by Vipps
+
+        MobilePay, but is passed through in the `GetPaymentResponse` object.
+
+        Key length is limited to 100 characters, and value length is limited to
+        500 characters.
+
+        Max capacity is 5 key-value pairs.
+      additionalProperties:
+        type: string
+      maxProperties: 5
+      example:
+        key1: value1
+        key2: value2
+        key3: value3
+      nullable: true
+    ShippingDetails:
+      title: Shipping Details
+      type: object
+      description: Shipping details for the order.
+      properties:
+        address:
+          type: object
+          description: Address object containing the shipping address for the order.
+          properties:
+            addressLine1:
+              type: string
+              description: >-
+                The first line of the recipient's address (e.g., street name and
+                number).
+              example: Robert Levins gate 5
+            addressLine2:
+              type: string
+              description: >-
+                Additional address information, such as apartment, suite, or
+                attention line. Optional.
+              example: 'Att: Rune Garborg'
+            city:
+              type: string
+              description: The city or locality of the address.
+              example: Oslo
+            country:
+              type: string
+              description: >-
+                The country of the address in ISO 3166-1 alpha-2 format (e.g.,
+                NO for Norway, DK for Denmark, FI for Finland).
+              example: 'NO'
+            postCode:
+              type: string
+              description: The postal code of the address in local country format.
+              example: '0154'
+          required:
+            - addressLine1
+            - city
+            - country
+            - postCode
+        shippingCost:
+          type: integer
+          example: 9900
+          description: The cost of shipping, in minor units.
+        shippingOptionId:
+          type: string
+          example: posten-servicepakke-1
+          description: The ID of the selected shipping option.
+        shippingOptionName:
+          type: string
+          example: A-post
+          description: The name of the selected shipping option.
+      required:
+        - address
+        - shippingCost
+        - shippingOptionId
+        - shippingOptionName
+    UserDetails:
+      title: User Details
+      type: object
+      description: User details for the payment.
+      properties:
+        email:
+          type: string
+          description: The user's email address.
+          format: email
+          example: user@example.com
+        firstName:
+          type: string
+          description: The user's first name.
+          example: Ada
+        lastName:
+          type: string
+          description: The user's last name.
+          example: Lovelace
+        mobileNumber:
+          type: string
+          description: The user's mobile phone number, with country code.
+          example: '4712345678'
+        dateOfBirth:
+          type: string
+          description: >-
+            Optional date of birth information for the user, in ISO 8601 format
+            (YYYY-MM-DD).
+          example: '1988-12-31'
+        addresses:
+          type: array
+          description: Array of user addresses.
+          items:
+            type: object
+            title: Address
+            description: Address object containing the shipping address for the order.
+            properties:
+              addressLine1:
+                type: string
+                description: >-
+                  The first line of the recipient's address (e.g., street name
+                  and number).
+                example: Robert Levins gate 5
+              addressLine2:
+                type: string
+                description: >-
+                  Additional address information, such as apartment, suite, or
+                  attention line. Optional.
+                example: 'Att: Rune Garborg'
+              city:
+                type: string
+                description: The city or locality of the address.
+                example: Oslo
+              country:
+                type: string
+                description: >-
+                  The country of the address in ISO 3166-1 alpha-2 format (e.g.,
+                  NO for Norway, DK for Denmark, FI for Finland).
+                example: 'NO'
+              postCode:
+                type: string
+                description: The postal code of the address in local country format.
+                example: '0154'
+            required:
+              - addressLine1
+              - city
+              - country
+              - postCode
+      required:
+        - email
+        - firstName
+        - lastName
+        - mobileNumber
+    CreatePaymentRequest:
+      title: Create payment request
+      description: The `CreatePaymentRequest` object.
+      type: object
+      x-examples:
+        example with order lines:
+          amount:
+            value: 1234
+            currency: NOK
+          paymentMethod:
+            type: WALLET
+          customer:
+            phoneNumber: '4712345678'
+          reference: acme-shop-123-order123abc
+          userFlow: PUSH_MESSAGE
+          returnUrl: https://example.com/redirect?reference=577531713174689605
+          expiresAt: '2024-05-01T13:03:56+02:00'
+          paymentDescription: Purchase of socks
+          merchantLegalLinks:
+            termsOfSaleUrl: https://example.com/terms-of-sale
+            privacyPolicyUrl: https://example.com/privacy-policy
+          receipt:
+            orderLines:
+              - $ref: '#/components/examples/SocksOrderLine/value'
+            bottomLine:
+              - $ref: '#/components/examples/BottomLine/value'
+        example with personal Qr:
+          amount:
+            value: 1234
+            currency: NOK
+          paymentMethod:
+            type: WALLET
+          customer:
+            personalQr: https://qr.vipps.no/p/4796844569
+          reference: acme-shop-123-order123abc
+          userFlow: PUSH_MESSAGE
+          returnUrl: https://example.com/redirect?reference=577531713174932058
+          paymentDescription: Purchase of socks
+        example with user info:
+          amount:
+            value: 1234
+            currency: NOK
+          paymentMethod:
+            type: WALLET
+          customer:
+            phoneNumber: '4712345678'
+          reference: acme-shop-123-order123abc
+          userFlow: PUSH_MESSAGE
+          returnUrl: https://example.com/redirect?reference=577531713175705837
+          paymentDescription: Purchase of socks
+          profile:
+            scope: name phoneNumber address birthDate
+        example with card passthrough:
+          amount:
+            value: 1234
+            currency: NOK
+          paymentMethod:
+            type: CARD_PASSTHROUGH
+          psp:
+            pspReference: psp-reference
+            callbackUrl: https://callback.example
+            allowedCardTypes:
+              - VISA_DEBIT
+            preferVisaPartOfVisaDankort: false
+            publicEncryptionKeyId: public-key-id
+          reference: acme-shop-123-order123abc
+          userFlow: WEB_REDIRECT
+          returnUrl: https://example.com/redirect?reference=577531713175705999
+      properties:
+        amount:
+          $ref: '#/components/schemas/Amount'
+        customer:
+          $ref: '#/components/schemas/Customer'
+        minimumUserAge:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 100
+          example: 16
+          description: Minimum age in years required for the customer to make the purchase.
+        customerInteraction:
+          type: string
+          description: >-
+            The type of customer interaction that triggers the purchase.
+
+            - `CUSTOMER_PRESENT`: The customer is physically present at the
+            point of sale, typically in a store.
+
+            - `CUSTOMER_NOT_PRESENT`: The customer is not physically present,
+            typically for online or remote payments.
+          enum:
+            - CUSTOMER_PRESENT
+            - CUSTOMER_NOT_PRESENT
+          x-enum-varnames:
+            - CUSTOMER_PRESENT
+            - CUSTOMER_NOT_PRESENT
+          example: CUSTOMER_NOT_PRESENT
+          default: CUSTOMER_NOT_PRESENT
+        industryData:
+          $ref: '#/components/schemas/IndustryData'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+        profile:
+          $ref: '#/components/schemas/ProfileRequest'
+        reference:
+          $ref: '#/components/schemas/Reference'
+        returnUrl:
+          type: string
+          maxLength: 2500
+          example: https://example.com/redirect?orderId=acme-shop-123-order123abc
+          description: |-
+            The URL the user is returned to after the payment session.
+            The URL must use the `https://` scheme or a custom URL scheme.
+        userFlow:
+          type: string
+          enum:
+            - PUSH_MESSAGE
+            - NATIVE_REDIRECT
+            - WEB_REDIRECT
+            - QR
+          x-enum-varnames:
+            - PUSH_MESSAGE
+            - NATIVE_REDIRECT
+            - WEB_REDIRECT
+            - QR
+          example: WEB_REDIRECT
+          description: >-
+            The flow for bringing the user to the Vipps or MobilePay app's
+            payment confirmation screen.
+
+            If `userFlow` is `PUSH_MESSAGE`, a valid value for `customer` is
+            required.
+
+            If `userFlow` is `WEB_REDIRECT`, a valid value for `returnUrl` is
+            required.
+
+            `WEB_REDIRECT` is the normal flow for browser-based payment flows. 
+
+            If on a mobile device, the Vipps or MobilePay app will open. A valid
+            value for `returnUrl` is required.
+
+            Otherwise, the [landing
+            page](https://developer.vippsmobilepay.com/docs/knowledge-base/landing-page/)
+            will open.
+
+            `PUSH_MESSAGE` is to skip the landing page for payments initiated on
+            a device other than the user's phone.
+
+            The user gets a push message that opens the payment in the app. This
+            requires a valid `customer` field.
+
+            `QR` returns a QR code that can be scanned to complete the payment.
+
+            `NATIVE_REDIRECT` is not recommended, except in some cases where the
+            merchant doesn't have a web presence.
+
+            It provides automatic app-switch between the merchant's native app
+            and the Vipps or MobilePay app.
+
+            We recommend using `WEB_REDIRECT` instead.
+        expiresAt:
+          type: string
+          example: '2023-02-26T17:32:28Z'
+          pattern: >-
+            ^((?:(\d{4}-\d{2}-\d{2})(T|t)(\d{2}:\d{2}:\d{2}(?:\.\d+)?))(Z|z|([+-](?:2[0-3]|[01][0-9]):[0-5][0-9])))$
+          nullable: true
+          description: >-
+            Only relevant for
+
+            [Long-living payment
+            requests](https://developer.vippsmobilepay.com/docs/APIs/epayment-api/api-guide/features/long-living-payments/),
+
+            which require special approval.
+
+
+            The payment will expire at the given date and time.
+
+            The format must adhere to RFC 3339.
+
+            The value must be more than 10 minutes and less than 60 days in the
+            future.
+
+
+            If `ExpiresAt` is set, `receipt` also must be set.
+
+            See [Long-living
+            legal](https://developer.vippsmobilepay.com/docs/APIs/epayment-api/api-guide/features/long-living-payments/#legal-terms).
+        qrFormat:
+          nullable: true
+          type: object
+          description: >-
+            Optional setting that is only applicable when `userFlow` is set to
+            `QR`.
+
+            This is used to set the format for the QR code.
+          properties:
+            format:
+              type: string
+              enum:
+                - TEXT/TARGETURL
+                - IMAGE/SVG+XML
+                - IMAGE/PNG
+              example: IMAGE/SVG+XML
+              description: >-
+                If `userFlow` is `QR` and `qrFormat` is not set, the QR code
+                image will be returned as `SVG+XML`, by default.
+              default: IMAGE/SVG+XML
+            size:
+              type: integer
+              example: 1024
+              description: >-
+                Pixel dimensions (width and height) for the QR code image.
+
+                Only applicable when the format is `IMAGE/PNG`.
+
+                Must be between 100 and 2000 inclusive.
+
+                For example, if the value is 200, then 200x200 px is set as the
+                dimension for the QR code.
+
+                Defaults to `1024` when not provided.
+              minimum: 100
+              maximum: 2000
+              nullable: true
+          required:
+            - format
+        paymentDescription:
+          type: string
+          minLength: 3
+          maxLength: 100
+          description: >-
+            The payment description summary that will be provided to the user
+
+            through the Vipps MobilePay app, the [business
+            portal](https://portal.vippsmobilepay.com/), and the settlement
+            files.
+
+            See the [recommendations for description
+            text](/docs/knowledge-base/transactiontext/).
+          example: >-
+            Temporary reservation of maximum amount. You will only be charged
+            for the actual use.
+        merchantLegalLinks:
+          $ref: '#/components/schemas/MerchantLegalLinks'
+        receipt:
+          $ref: '#/components/schemas/Receipt'
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        receiptUrl:
+          type: string
+          description: |-
+            The URL where a receipt can be viewed or downloaded.
+            The URL must use the `https://` scheme or a custom URL scheme.
+          example: https://example.com/receipt/9876543210
+          nullable: true
+        shipping:
+          $ref: '#/components/schemas/Shipping'
+        psp:
+          $ref: '#/components/schemas/CardPassthrough'
+      required:
+        - amount
+        - paymentMethod
+        - reference
+        - userFlow
+    MerchantLegalLinks:
+      title: Merchant legal links
+      type: object
+      nullable: true
+      description: >-
+        Merchant-provided legal links shown to the user in the Vipps MobilePay
+        app. At least one URL is required when this object is provided.
+      properties:
+        termsOfSaleUrl:
+          type: string
+          nullable: true
+          maxLength: 2500
+          format: uri
+          description: HTTPS URL to the merchant's terms of sale for this payment.
+          example: https://example.com/terms-of-sale
+        privacyPolicyUrl:
+          type: string
+          nullable: true
+          maxLength: 2500
+          format: uri
+          description: HTTPS URL to the merchant's privacy policy for this payment.
+          example: https://example.com/privacy-policy
+    CreatePaymentResponse:
+      title: Create payment response
+      description: The `CreatePaymentResponse` object.
+      type: object
+      properties:
+        redirectUrl:
+          type: string
+          format: uri
+          example: https://landing.vipps.no?token=abc123
+          description: |-
+            The URL to which the user is redirected when continuing the payment
+            for `NATIVE_REDIRECT` and `WEB_REDIRECT`. When `userFlow` is `QR`,
+            a link to the QR image (or the target URL) will be returned.
+            Nothing will be returned when `userFlow` is `PUSH_MESSAGE`.
+        reference:
+          $ref: '#/components/schemas/Reference'
+      required:
+        - reference
+    GetPaymentResponse:
+      title: Get payment response
+      description: The `GetPaymentResponse` object.
+      type: object
+      x-examples: {}
+      properties:
+        aggregate:
+          $ref: '#/components/schemas/Aggregate'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        state:
+          $ref: '#/components/schemas/State'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethodResponse'
+        profile:
+          $ref: '#/components/schemas/ProfileResponse'
+        pspReference:
+          $ref: '#/components/schemas/PspReference'
+        redirectUrl:
+          type: string
+          format: uri
+          example: https://landing.vipps.no?token=abc123
+          description: >-
+            The URL you should redirect the user to continue with the payment.
+
+            This is the URL to the Vipps MobilePay landing page.
+
+            See:
+            https://developer.vippsmobilepay.com/docs/knowledge-base/landing-page/
+        reference:
+          $ref: '#/components/schemas/Reference'
+        paymentDescription:
+          type: string
+          description: The description supplied when the payment was created, if available.
+          example: Purchase of socks
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+        shippingDetails:
+          $ref: '#/components/schemas/ShippingDetails'
+        userDetails:
+          $ref: '#/components/schemas/UserDetails'
+        captureGuaranteedUntil:
+          type: string
+          format: date-time
+          description: >
+            The merchant is guaranteed to be able to capture the payment until
+            this timestamp.
+          example: '2026-07-01T11:18:38.246Z'
+        networkTransactionReference:
+          type: string
+          description: >-
+            The card network transaction reference from the successful
+            authorization.
+
+            For CARD_PASSTHROUGH payments this is the value the PSP returned in
+            its card callback response.
+
+            Omitted when no reference is available.
+          example: '123456789'
+      required:
+        - aggregate
+        - amount
+        - state
+        - paymentMethod
+        - profile
+        - pspReference
+        - reference
+    IndustryData:
+      description: Additional compliance data related to the transaction.
+      type: object
+      properties:
+        airlineData:
+          $ref: '#/components/schemas/AirlineData'
+    AirlineData:
+      title: AirlineData
+      type: object
+      required:
+        - agencyInvoiceNumber
+        - airlineCode
+        - airlineDesignatorCode
+        - passengerName
+      description: |-
+        Airline related data.
+        If present, `passengerName`, `airlineCode`, `airlineDesignatorCode`,
+        and `agencyInvoiceNumber` are all required.
+      properties:
+        agencyInvoiceNumber:
+          type: string
+          description: Reference number for the invoice, issued by the agency.
+          minLength: 1
+          maxLength: 6
+        airlineCode:
+          type: string
+          description: |-
+            IATA 3-digit accounting code (PAX); numeric.
+            It identifies the carrier (e.g. KLM = 074).
+          format: IATA 3-digit accounting code (PAX)
+          example: '074'
+          minLength: 3
+          maxLength: 3
+        airlineDesignatorCode:
+          type: string
+          description: |-
+            IATA 2-letter accounting code (PAX); alphabetical.
+            It identifies the carrier (e.g., KLM = KL).
+          format: IATA 2-letter airline code
+          example: KL
+          minLength: 2
+          maxLength: 2
+        passengerName:
+          type: string
+          description: Passenger name, initials, and a title.
+          format: last name + first name or initials + title.
+          example: FLYER / MARY MS.
+          minLength: 1
+          maxLength: 49
+        ticketNumber:
+          type: string
+          description: The ticket's unique identifier.
+          minLength: 1
+          maxLength: 150
+          example: 123-1234567890
+    Aggregate:
+      title: Aggregate
+      type: object
+      properties:
+        authorizedAmount:
+          $ref: '#/components/schemas/Amount'
+        cancelledAmount:
+          $ref: '#/components/schemas/Amount'
+        capturedAmount:
+          $ref: '#/components/schemas/Amount'
+        refundedAmount:
+          $ref: '#/components/schemas/Amount'
+      required:
+        - authorizedAmount
+        - cancelledAmount
+        - capturedAmount
+        - refundedAmount
+    CancelModificationRequest:
+      title: CancelModificationRequest
+      type: object
+      x-examples: {}
+      properties:
+        cancelTransactionOnly:
+          type: boolean
+          description: >-
+            Only cancel transaction if it has not been authorized.
+
+            If this flag is set and the transaction has been authorized, the
+            reserved amount will not be canceled.
+    CaptureModificationRequest:
+      title: CaptureModificationRequest
+      type: object
+      x-examples: {}
+      properties:
+        modificationAmount:
+          $ref: '#/components/schemas/Amount'
+      required:
+        - modificationAmount
+    RefundModificationRequest:
+      title: RefundModificationRequest
+      type: object
+      x-examples: {}
+      properties:
+        modificationAmount:
+          $ref: '#/components/schemas/Amount'
+      required:
+        - modificationAmount
+    ModificationResponse:
+      title: ModificationResponse
+      type: object
+      properties:
+        amount:
+          $ref: '#/components/schemas/Amount'
+        state:
+          $ref: '#/components/schemas/State'
+        aggregate:
+          $ref: '#/components/schemas/Aggregate'
+        pspReference:
+          $ref: '#/components/schemas/PspReference'
+        reference:
+          $ref: '#/components/schemas/Reference'
+      required:
+        - amount
+        - state
+        - aggregate
+        - pspReference
+        - reference
+    MSN:
+      type: string
+      title: MSNType
+      pattern: ^[0-9]{4,10}$
+      minLength: 4
+      maxLength: 10
+      example: '1234567'
+      description: The merchant serial number (MSN) for the sales unit.
+    Receipt:
+      title: Receipt
+      type: object
+      x-examples:
+        ReceiptExample:
+          orderLines:
+            - $ref: '#/components/examples/SocksOrderLine/value'
+          bottomLine:
+            - $ref: '#/components/examples/BottomLine/value'
+      properties:
+        orderLines:
+          type: array
+          description: >-
+            All amounts are in minor units (the smallest unit of the currency).
+            For example, 10.00 EUR is 1000.
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        bottomLine:
+          $ref: '#/components/schemas/BottomLine'
+      required:
+        - orderLines
+        - bottomLine
+    OrderLine:
+      title: OrderLine
+      type: object
+      description: >-
+        All amounts are in minor units (the smallest unit of the currency). For
+        example, 10.00 EUR is 1000.
+      x-examples:
+        OrderLineExample:
+          value:
+            orderLines:
+              - $ref: '#/components/examples/SocksOrderLine/value'
+      properties:
+        name:
+          type: string
+          description: Name of the product in the order line.
+          example: socks
+        id:
+          type: string
+          description: The product ID
+          example: '1234567890'
+        totalAmount:
+          type: integer
+          description: >-
+            Total amount of the order line, including tax and discount, in minor
+            units.
+          example: 1000
+          format: int64
+        totalAmountExcludingTax:
+          type: integer
+          description: >-
+            Total amount of the order line with discount, excluding tax, in
+            minor units.
+          example: 800
+          format: int64
+        totalTaxAmount:
+          type: integer
+          description: Total tax amount for the order line, in minor units.
+          example: 250
+          format: int64
+        taxPercentage:
+          type: integer
+          description: >-
+            Tax percentage for the order line. Between 0-100. Either this or
+            taxRate must be set.
+          example: 25
+          deprecated: true
+          minimum: 0
+          maximum: 100
+          nullable: true
+        taxRate:
+          type: integer
+          description: >-
+            Tax percentage for the order line, represented with 0.01 decimal
+            points. 5000 equals 50%. Between 0-10000. Either this or
+            taxPercentage must be set.
+          example: 2500
+          minimum: 0
+          maximum: 10000
+          nullable: true
+        unitInfo:
+          $ref: '#/components/schemas/UnitInfo'
+        discount:
+          type: integer
+          description: Total discount for the order line, in minor units.
+          example: 2000
+          minimum: 0
+          format: int64
+          nullable: true
+        productUrl:
+          type: string
+          description: Optional URL linking back to the product at the merchant.
+          example: https://example.com/store/socks
+          nullable: true
+        isReturn:
+          type: boolean
+          example: false
+          description: >-
+            Flag for marking the order line as returned. This will make it count
+            negative towards all the sums in bottomLine.
+          nullable: true
+        isShipping:
+          example: false
+          type: boolean
+          description: >-
+            Flag for marking the order line as a shipping line. This will be
+            shown differently in the app.
+          nullable: true
+      required:
+        - name
+        - id
+        - totalAmount
+        - totalAmountExcludingTax
+        - totalTaxAmount
+    BottomLine:
+      title: BottomLine
+      type: object
+      description: >-
+        Summary of the order. All amounts are in minor units (the smallest unit
+        of the currency). For example, 10.00 EUR is 1000.
+      x-examples:
+        BottomLineExample:
+          value:
+            - $ref: '#/components/examples/BottomLine/value'
+      properties:
+        currency:
+          $ref: '#/components/schemas/Currency'
+        tipAmount:
+          type: integer
+          description: Tip amount for the order, in minor units.
+          example: 2000
+          minimum: 0
+          format: int64
+          nullable: true
+        giftCardAmount:
+          type: integer
+          description: Amount paid by gift card or coupon.
+          example: 20000
+          minimum: 0
+          format: int64
+          deprecated: true
+          nullable: true
+        posId:
+          type: string
+          description: POS ID is the device number of the POS terminal.
+          nullable: true
+        totalAmount:
+          type: integer
+          description: >-
+            Deprecated. Sum will be calculated based on the sum of the
+            orderLines
+          format: int64
+          deprecated: true
+          nullable: true
+        totalTax:
+          type: integer
+          description: >-
+            Deprecated. Tax will be calculated based on the sum of the
+            totalTaxAmount field on each orderLine
+          minimum: 0
+          format: int64
+          deprecated: true
+          nullable: true
+        totalDiscount:
+          type: integer
+          description: >-
+            Deprecated. Discount will be calculated based on the sum of the
+            discount field on each orderLine
+          minimum: 0
+          format: int64
+          deprecated: true
+          nullable: true
+        shippingAmount:
+          type: integer
+          description: >-
+            Deprecated, use a regular orderLine with "isShipping" flag. Using
+            this will result in faulty calculation of sum and tax.
+          minimum: 0
+          format: int64
+          deprecated: true
+          nullable: true
+        shippingInfo:
+          $ref: '#/components/schemas/ShippingInfo'
+        paymentSources:
+          $ref: '#/components/schemas/PaymentSources'
+        barcode:
+          $ref: '#/components/schemas/Barcode'
+        receiptNumber:
+          type: string
+          nullable: true
+        terminalId:
+          type: string
+          description: Deprecated. Use "posId" instead.
+          nullable: true
+          deprecated: true
+      required:
+        - currency
+    UnitInfo:
+      title: UnitInfo
+      type: object
+      description: >-
+        Optional. If no quantity info is provided, the order line will default
+        to 1.
+      x-examples:
+        example-1:
+          value:
+            quantity: '0.822'
+            unitPrice: 15000
+            quantityUnit: KG
+        example-2:
+          value:
+            quantity: '2'
+            unitPrice: 20000
+            quantityUnit: PCS
+      properties:
+        unitPrice:
+          type: integer
+          minimum: 0
+          format: int64
+          description: Total price per unit, including tax and excluding discount
+          nullable: true
+        quantity:
+          type: string
+          maxLength: 10
+          pattern: ^\d+([\.]\d{1,8})?$
+          example: '0.822'
+          description: Quantity as an integer or decimal fraction.
+        quantityUnit:
+          type: string
+          title: QuantityUnitEnum
+          enum:
+            - PCS
+            - KG
+            - KM
+            - MINUTE
+            - LITRE
+            - KWH
+          description: Available units for quantity. Will default to PCS, if not set.
+          default: PCS
+          nullable: true
+      required:
+        - unitPrice
+        - quantity
+    ShippingInfo:
+      title: ShippingInfo
+      type: object
+      description: >-
+        Deprecated. Use a regular orderLine with "isShipping" flag. Using this
+        will result in faulty calculation of sum and tax.
+      deprecated: true
+      properties:
+        amount:
+          type: integer
+          minimum: 0
+          format: int64
+          description: Total amount for the shipping, including tax and discount
+          example: 1000
+          nullable: true
+        amountExcludingTax:
+          type: integer
+          minimum: 0
+          format: int64
+          description: Total amount for shipping excluding tax
+          example: 1000
+          nullable: true
+        taxAmount:
+          type: integer
+          minimum: 0
+          format: int64
+          description: Total tax amount paid for the shipping
+          example: 250
+          nullable: true
+        taxPercentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Tax-percentage for the shipping
+          example: 25
+          nullable: true
+      required:
+        - amount
+        - amountExcludingTax
+        - taxAmount
+        - taxPercentage
+    PaymentSources:
+      type: object
+      x-examples:
+        PaymentSourcesExample:
+          giftCard: 200
+          card: 50
+          voucher: 25
+          cash: 25
+      properties:
+        giftCard:
+          type: integer
+          nullable: true
+        card:
+          type: integer
+          nullable: true
+        voucher:
+          type: integer
+          nullable: true
+        cash:
+          type: integer
+          nullable: true
+    Barcode:
+      title: Barcode
+      type: object
+      properties:
+        format:
+          type: string
+          title: BarcodeFormatEnum
+          enum:
+            - EAN-13
+            - CODE 39
+            - CODE 128
+          nullable: true
+        data:
+          type: string
+          nullable: true
+      required:
+        - format
+        - data
+    Reference:
+      type: string
+      title: ReferenceType
+      description: >-
+        The `reference` is the unique identifier for the payment, specified when
+        initiating the payment. The reference must be unique for the sales unit
+        (MSN), but is not _globally_ unique, so several MSNs may use the same
+        reference. See the [recommendations](/docs/knowledge-base/orderid/).
+      pattern: ^[a-zA-Z0-9-]{8,64}$
+      minLength: 8
+      maxLength: 64
+      example: acme-shop-123-order123abc
+      x-examples: {}
+    PaymentEventName:
+      type: string
+      description: |-
+        The name of the payment event.
+        Possible values are:
+        - CREATED
+        - AUTHORIZED
+        - CAPTURED
+        - CANCELLED
+        - REFUNDED
+        - ABORTED
+        - EXPIRED
+        - TERMINATED
+      enum:
+        - CREATED
+        - ABORTED
+        - EXPIRED
+        - CANCELLED
+        - CAPTURED
+        - REFUNDED
+        - AUTHORIZED
+        - TERMINATED
+      example: AUTHORIZED
+      x-enum-varnames:
+        - CREATED
+        - ABORTED
+        - EXPIRED
+        - CANCELLED
+        - CAPTURED
+        - REFUNDED
+        - AUTHORIZED
+        - TERMINATED
+    PspReference:
+      type: string
+      title: PspReference
+      description: >-
+        Each payment operation (i.e., create, capture, refund, cancel) will have
+        a unique `pspReference`, defined by Vipps MobilePay.
+
+        One of:
+
+        - The *Get event log* response contains each event and its unique
+        `pspReference` value.
+
+        - The *Get payment* response contains the PSP-supplied reference when
+        available; otherwise, the payment creation reference.
+
+        - The *Adjustment* response, returned by Cancel, Capture, and Refund
+        requests, contains the `pspReference` for the payment creation event.
+      example: '3343121302'
+    ProfileRequest:
+      title: Profile
+      type: object
+      properties:
+        scope:
+          type: string
+          example: name phoneNumber
+          description: >-
+            A space-separated string list of the required user information
+            (e.g., "name phoneNumber") for the payment, in
+
+            accordance with the OpenID Connect specification. For Express
+            payments, the scope must include `address`.
+
+            See the
+
+            [Userinfo user
+            guide](https://developer.vippsmobilepay.com/docs/APIs/userinfo-api/userinfo-api-guide#scope)
+
+            for details.
+
+            Possible values are:
+
+            - name
+
+            - address
+
+            - email
+
+            - phoneNumber
+
+            - birthDate
+
+            - nin
+    ProfileResponse:
+      title: Profile
+      type: object
+      properties:
+        sub:
+          type: string
+          description: >-
+            If `profile.scope` was requested in `createPayment`, this value will
+            be populated once
+
+            `state` is `AUTHORIZED`. This can be used towards the
+
+            [Userinfo
+            endpoint](https://developer.vippsmobilepay.com/api/userinfo#operation/getUserinfo)
+
+            to fetch required user data.
+    PaymentMethod:
+      title: PaymentMethod
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/PaymentMethodType'
+        blockedSources:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlockedPaymentSources'
+      required:
+        - type
+    PaymentMethodResponse:
+      title: PaymentMethodResponse
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/PaymentMethodType'
+        cardBin:
+          description: |-
+            The payment card's Bank Identification Number (BIN) that
+            identifies which bank has issued the card.
+            The BIN will be returned, if available.
+          minLength: 6
+          maxLength: 6
+          type: string
+          example: '540185'
+        paymentAccountReference:
+          type: string
+          description: >-
+            The payment account reference (PAR) for the card used to authorize
+            the payment, when available.
+      required:
+        - type
+    PaymentMethodType:
+      type: string
+      enum:
+        - WALLET
+        - CARD
+        - CARD_PASSTHROUGH
+      example: WALLET
+      default: WALLET
+      description: >-
+        The payment method type.
+
+
+        - `WALLET`: Payment using a card stored in the Vipps or MobilePay app.
+
+        - `CARD`: Freestanding card payment, processed outside the Vipps or
+        MobilePay app. Must be combined with a `userFlow` of `WEB_REDIRECT`.
+
+        - `CARD_PASSTHROUGH`: PSP-initiated card payment using passthrough data.
+        Must be combined with `psp` details. Available to Payment Services
+        Providers only.
+    BlockedPaymentSources:
+      type: string
+      enum:
+        - COMMERCIAL_CARDS
+      example: COMMERCIAL_CARDS
+      description: >-
+        Payment sources that are eligible for blocking when using `WALLET` as
+        payment method type. Applies only for Danish and Finnish markets.
+    PaymentAdjustment:
+      title: PaymentAdjustment
+      type: object
+      properties:
+        modificationAmount:
+          $ref: '#/components/schemas/Amount'
+        modificationReference:
+          $ref: '#/components/schemas/Reference'
+      required:
+        - modificationAmount
+        - modificationReference
+    WebhookEvent:
+      title: WebhookEvent
+      type: object
+      x-examples: {}
+      properties:
+        msn:
+          $ref: '#/components/schemas/MSN'
+        reference:
+          $ref: '#/components/schemas/Reference'
+        pspReference:
+          $ref: '#/components/schemas/PspReference'
+        name:
+          $ref: '#/components/schemas/PaymentEventName'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        timestamp:
+          type: string
+          format: date-time
+          example: '2024-12-31T00:00:00Z'
+        idempotencyKey:
+          type: string
+          description: >-
+            A unique key that prevents duplicate requests from being processed
+            more than once.
+
+            See
+            [idempotency](https://developer.vippsmobilepay.com/docs/knowledge-base/http-headers#idempotency)
+          example: fb492b5e-7907-4d83-ba20-c7fb60ca35de
+          nullable: true
+        success:
+          type: boolean
+          description: |-
+            The outcome of this payment operation:
+            `true` means that the operation was successful.
+        shippingDetails:
+          $ref: '#/components/schemas/ShippingDetails'
+        userDetails:
+          $ref: '#/components/schemas/UserDetails'
+        sub:
+          type: string
+          description: >-
+            If `profile.scope` was requested in `createPayment`, this value will
+            be populated once
+
+            `state` is `AUTHORIZED`. This can be used towards the
+
+            [Userinfo
+            endpoint](https://developer.vippsmobilepay.com/api/userinfo#operation/getUserinfo)
+
+            to fetch required user data.
+        captureGuaranteedUntil:
+          type: string
+          format: date-time
+          description: >
+            The merchant is guaranteed to be able to capture the payment until
+            this timestamp.
+          example: '2026-07-01T11:18:38.246Z'
+        networkTransactionReference:
+          type: string
+          description: >-
+            The card network transaction reference from the successful
+            authorization.
+
+            For CARD_PASSTHROUGH payments this is the value the PSP returned in
+            its card callback response.
+
+            Present on the AUTHORIZED event only, and omitted when no reference
+            is available.
+          example: '123456789'
+        paymentAccountReference:
+          type: string
+          description: >-
+            The payment account reference (PAR) for the card used to authorize
+            the payment.
+
+            Included on successful AUTHORIZED events when available.
+      required:
+        - msn
+        - reference
+        - pspReference
+        - name
+        - amount
+        - timestamp
+        - success
+    PaymentEvent:
+      title: PaymentEvent
+      type: object
+      x-examples: {}
+      properties:
+        reference:
+          $ref: '#/components/schemas/Reference'
+        pspReference:
+          $ref: '#/components/schemas/PspReference'
+        name:
+          $ref: '#/components/schemas/PaymentEventName'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        timestamp:
+          type: string
+          format: date-time
+          example: '2022-12-31T00:00:00Z'
+        idempotencyKey:
+          type: string
+          description: >-
+            A unique key that prevents duplicate requests from being processed
+            more than once.
+
+            See
+            [idempotency](https://developer.vippsmobilepay.com/docs/knowledge-base/http-headers#idempotency)
+          example: fb492b5e-7907-4d83-ba20-c7fb60ca35de
+          nullable: true
+          maxLength: 50
+        success:
+          type: boolean
+          description: The outcome of the event
+      required:
+        - reference
+        - pspReference
+        - name
+        - amount
+        - timestamp
+        - success
+    Problem:
+      title: Problem
+      description: |-
+        The standard error object, based on RFC 7807.
+        See https://developer.vippsmobilepay.com/docs/knowledge-base/errors
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+          description: A URI reference that identifies the problem type.
+        title:
+          type: string
+          description: >-
+            A short, human-readable summary of the problem type. It will not
+            change from occurrence to occurrence of the problem.
+        detail:
+          type: string
+          description: >-
+            A human-readable explanation specific to this occurrence of the
+            problem.
+        status:
+          type: integer
+          description: The HTTP response code.
+        traceId:
+          type: string
+          description: An ID that can be used to trace the error.
+        extraDetails:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/ExtraDetail'
+      required:
+        - type
+        - title
+        - status
+        - traceId
+    State:
+      type: string
+      title: State
+      description: >-
+        The state of the Payment.
+
+        One of:
+
+        - `CREATED`: The user has not yet acted upon the payment.
+          Example: The user has received a push message, but not yet opened it.
+        - `ABORTED`: The user has aborted the payment before authorization. This
+        is a final state.
+          Example: The user cancelled instead of accepting the payment.
+        - `EXPIRED`: The user did not act on the payment within the payment
+        expiration time. This is a final state.
+          Example: The user received a push message, but did nothing before the payment request timed out.
+        - `AUTHORIZED`: The user has approved the payment. This is a final
+        state.
+          Example: A payment that has been refunded may have one or more refund events, but the state would be `AUTHORIZED`. 
+        - `TERMINATED`: The merchant has terminated the payment via the
+        cancelPayment endpoint. This is a final state.
+          Example: The merchant was not able to provide the product or service, and has cancelled the payment.
+      enum:
+        - CREATED
+        - ABORTED
+        - EXPIRED
+        - AUTHORIZED
+        - TERMINATED
+      example:
+        - AUTHORIZED
+      x-enum-varnames:
+        - CREATED
+        - ABORTED
+        - EXPIRED
+        - AUTHORIZED
+        - TERMINATED
+    ExtraDetail:
+      title: ExtraDetail
+      type: object
+      properties:
+        name:
+          type: string
+        reason:
+          type: string
+      required:
+        - name
+        - reason
+    ForceApprove:
+      title: ForceApprove
+      type: object
+      properties:
+        customer:
+          $ref: '#/components/schemas/Customer'
+        token:
+          type: string
+          description: >-
+            The token value received in the `redirectUrl` property in the Create
+            payment response
+    Shipping:
+      title: Shipping
+      type: object
+      description: >-
+        Shipping options used in Express. These can be either `dynamicOptions`
+        or `fixedOptions`.
+
+        See the [Express
+        section](https://developer.vippsmobilepay.com/docs/APIs/epayment-api/api-guide/features/express/)
+
+        of the ePayment API guide for more details.
+      properties:
+        dynamicOptions:
+          $ref: '#/components/schemas/DynamicOptions'
+        fixedOptions:
+          $ref: '#/components/schemas/FixedOptions'
+        allowedCountries:
+          type: array
+          items:
+            type: string
+          description: >-
+            A list of ISO 3166-1 alpha-2 country codes that are allowed for
+            shipping.
+    DynamicOptions:
+      type: object
+      description: >-
+        The merchant supplies a callback server for providing dynamic shipping
+        options based on the customer's address.
+
+        Provide the callback URL and token which Vipps MobilePay will use to
+        contact your server and supply the address.
+
+        Then your server responds with the shipping options, which are displayed
+        to the user.
+      properties:
+        callbackUrl:
+          type: string
+          description: >-
+            The URL to the callback server.
+
+            Note: URLs passed to Vipps MobilePay must be valid, see the
+
+            [API
+            guide](https://developer.vippsmobilepay.com/docs/knowledge-base/url-validation/).
+
+            We do not send requests to all ports, so use common ports such as:
+            80, 443, 8080.
+
+            The URL must use HTTPS.
+        callbackAuthorizationToken:
+          type: string
+          description: >-
+            An optional authorization token that the merchant could share to
+            make callbacks more secure.
+
+            If provided, this token will be returned as an Authorization header
+            for our callbacks.
+
+            This includes shipping details and callback.
+      required:
+        - callbackUrl
+    FixedOptions:
+      type: array
+      description: >-
+        The merchant supplies static shipping options that will be presented to
+        the customer.
+      items:
+        $ref: '#/components/schemas/ShippingGroup'
+    ShippingGroup:
+      title: ShippingGroup
+      type: object
+      description: >-
+        A grouping of shipping options. For example, there may be several
+        companies that may provide shipping
+
+        and each company may provide several options.
+
+        Thus, you would group each company's options into one shipping group
+        object.
+      properties:
+        isDefault:
+          type: boolean
+          description: Selected as the default shipping option.
+        priority:
+          type: integer
+          description: >-
+            The priority determines the order in which shipping groups will be
+            displayed,
+
+            with lower numbers appearing higher.
+        type:
+          $ref: '#/components/schemas/ShippingType'
+        brand:
+          $ref: '#/components/schemas/ShippingBrand'
+        options:
+          type: array
+          description: >-
+            An array of the different alternatives available in this group
+            (e.g., different addresses for pickup).
+          items:
+            $ref: '#/components/schemas/ShippingOption'
+      required:
+        - type
+        - brand
+        - options
+    ShippingType:
+      title: ShippingType
+      type: string
+      enum:
+        - HOME_DELIVERY
+        - PICKUP_POINT
+        - MAILBOX
+        - IN_STORE
+        - OTHER
+      description: Determines the type of delivery.
+    ShippingBrand:
+      title: ShippingBrand
+      description: The brand or company providing the shipping service.
+      type: string
+      enum:
+        - POSTEN
+        - BRING
+        - POSTNORD
+        - HELTHJEM
+        - PORTERBUDDY
+        - DHL
+        - INSTABOX
+        - FEDEX
+        - MATKAHUOLTO
+        - GLS
+        - POSTI
+        - GORDON
+        - OTHER
+      example: POSTEN
+    ShippingOption:
+      title: ShippingOption
+      type: object
+      description: >-
+        A shipping option object contains all the information relating to one
+        shipping alternative.
+      properties:
+        id:
+          type: string
+          description: Unique identifier used for this shipping option.
+          example: pickup-123
+        isDefault:
+          type: boolean
+          description: Determines whether the shipping option is pre-selected by default.
+        amount:
+          $ref: '#/components/schemas/Amount'
+        name:
+          type: string
+          description: Name of the delivery option or name of the store.
+          example: Pickup at Posten Store
+        priority:
+          type: integer
+          description: >-
+            Determines the order that options appear in the app, with lower
+            numbers appearing higher.
+          example: 1
+        meta:
+          type: string
+          description: >-
+            Extra field which can be used to show other information, such as the
+            store address.
+          example: Keybox code required
+        estimatedDelivery:
+          type: string
+          description: |-
+            Delivery timeframe or store opening hours.
+            Examples:
+            - "Ready in 2 hours"
+            - "1-2 days"
+            - "3-5 business days"
+            - "Tomorrow 10:00-16:00"
+      required:
+        - id
+        - amount
+        - name
+    DynamicShippingGroupsRequest:
+      type: object
+      description: >-
+        Request sent to merchant's dynamic shipping callback to request shipping
+        options.
+      required:
+        - reference
+        - AddressLine1
+        - City
+        - PostCode
+        - Country
+      properties:
+        reference:
+          $ref: '#/components/schemas/Reference'
+        AddressLine1:
+          type: string
+          description: >-
+            The first line of the recipient's address (e.g., street name and
+            number).
+          example: Robert Levins gate 5
+        AddressLine2:
+          type: string
+          description: >-
+            Additional address information, such as apartment, suite, or
+            attention line. Optional.
+          example: Apt 3
+          nullable: true
+        City:
+          type: string
+          description: The city or locality of the address.
+          example: Oslo
+        PostCode:
+          type: string
+          description: The postal code of the address in local country format.
+          example: '0154'
+        Country:
+          type: string
+          description: >-
+            The country of the address in ISO 3166-1 alpha-2 format (e.g., NO
+            for Norway, DK for Denmark, FI for Finland).
+          example: 'NO'
+    CardPassthrough:
+      title: CardPassthrough
+      type: object
+      description: 'PSPs only: Card passthrough details for PSP initiated card payments.'
+      properties:
+        pspReference:
+          type: string
+          maxLength: 64
+          description: PSP reference for the passthrough transaction.
+          example: psp-reference
+        callbackUrl:
+          type: string
+          description: >-
+            Callback URL used for PSP authorization callbacks. Must use https://
+            scheme.
+          example: https://callback.example
+        allowedCardTypes:
+          type: array
+          description: Allowed card types for card passthrough payments.
+          items:
+            $ref: '#/components/schemas/CardPassthroughAllowedCardType'
+        preferVisaPartOfVisaDankort:
+          type: boolean
+          description: If `true`, the Visa part of a Visa/Dankort card is preferred.
+          default: false
+        publicEncryptionKeyId:
+          type: string
+          description: Public encryption key id for the card passthrough flow.
+          example: public-key-id
+      required:
+        - pspReference
+        - callbackUrl
+        - allowedCardTypes
+    CardPassthroughAllowedCardType:
+      type: string
+      description: 'PSPs only: Allowed card types for card passthrough payments.'
+      enum:
+        - VISA_DEBIT
+        - VISA_CREDIT
+        - MC_CREDIT
+        - MC_DEBIT
+        - DANKORT
+        - ELEC_DEBIT
+    NetworkToken:
+      title: NetworkToken
+      type: object
+      description: >-
+        Network token details included in the card callback when `cardDataType`
+        is `TOKEN`.
+      properties:
+        number:
+          type: string
+          description: The token number.
+          example: '5000000000000000001'
+        cryptogram:
+          type: string
+          description: The cryptogram for the transaction.
+          example: AAAAAAAAAAAAAAA=
+        expiryMonth:
+          type: string
+          description: Token expiry month.
+          example: '03'
+        expiryYear:
+          type: string
+          description: Token expiry year.
+          example: '2030'
+        tokenType:
+          type: string
+          description: Token network type.
+          example: VISA
+        eci:
+          type: string
+          description: Electronic Commerce Indicator.
+          example: '7'
+        paymentAccountReference:
+          type: string
+          description: Stable reference across token renewals.
+          example: AAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      required:
+        - number
+        - cryptogram
+        - expiryMonth
+        - expiryYear
+        - tokenType
+        - eci
+        - paymentAccountReference
+    CardInfo:
+      title: CardInfo
+      type: object
+      description: Card details included in the PSP card callback.
+      properties:
+        maskedCardNumber:
+          type: string
+          description: The masked card number.
+          example: 47969485XXXX1234
+        cardType:
+          type: string
+          description: The card type.
+          example: VISA-DEBIT
+        cardIssuedInCountryCode:
+          type: string
+          description: The ISO 3166-1 alpha-2 country code where the card was issued.
+          example: DK
+        cardDataType:
+          type: string
+          description: The type of card data included in the callback.
+          enum:
+            - TOKEN
+            - PAN
+          example: TOKEN
+        networkToken:
+          allOf:
+            - $ref: '#/components/schemas/NetworkToken'
+          description: Network token details. Present when `cardDataType` is `TOKEN`.
+          nullable: true
+        encryptedPan:
+          type: string
+          description: Encrypted PAN. Present when `cardDataType` is `PAN`.
+          nullable: true
+      required:
+        - maskedCardNumber
+        - cardType
+        - cardIssuedInCountryCode
+        - cardDataType
+    CardCallbackRequest:
+      title: CardCallbackRequest
+      type: object
+      description: >-
+        Request body sent by Vipps MobilePay to your `psp.callbackUrl` for PSP
+        card passthrough payments.
+      properties:
+        pspReference:
+          type: string
+          description: >-
+            Your unique reference for this payment, as provided in the create
+            payment request.
+          example: 7686f7788898767977
+        authorizationAttemptId:
+          type: string
+          description: Unique identifier for this authorization attempt.
+          format: uuid
+          example: d8f9a1d7-b9d3-4c2f-b5c2-7d8b93df12ab
+        merchantSerialNumber:
+          type: string
+          description: The merchant serial number for the payment.
+          example: '123456'
+        amount:
+          $ref: '#/components/schemas/Amount'
+        softDeclineCompletedRedirectUrl:
+          type: string
+          description: URL to redirect to after a soft decline is resolved.
+          example: >-
+            https://vipps.no/mobileintercept?transactionId=123456789&responsecode=OK
+        cardInfo:
+          $ref: '#/components/schemas/CardInfo'
+      required:
+        - pspReference
+        - authorizationAttemptId
+        - merchantSerialNumber
+        - amount
+        - softDeclineCompletedRedirectUrl
+        - cardInfo
+    CardCallbackResponse:
+      title: CardCallbackResponse
+      type: object
+      description: >-
+        Response body your server must return to Vipps MobilePay after receiving
+        a PSP card callback.
+
+        Must be returned within 20 seconds.
+      properties:
+        status:
+          type: string
+          description: >-
+            The payment authorization result. One of:
+
+            - `RESERVE` - The authorization succeeded and the amount was
+            reserved.
+
+            - `SOFT_DECLINE` - Additional cardholder action is required. Include
+            `softDeclineUrl`.
+
+            - `FAIL` - The authorization failed. Include `errorCode` and
+            `errorMessage`.
+          enum:
+            - RESERVE
+            - SOFT_DECLINE
+            - FAIL
+          example: RESERVE
+        networkTransactionReference:
+          type: string
+          description: >-
+            Your reference for the network transaction. Include this when the
+            authorization succeeded and you have such a reference.
+          example: '123456789'
+          nullable: true
+        softDeclineUrl:
+          type: string
+          description: >-
+            URL the user should be redirected to in order to complete a soft
+            decline flow. Required when `status` is `SOFT_DECLINE`.
+          example: https://example.com/3ds
+          nullable: true
+        errorCode:
+          type: integer
+          description: >-
+            Numeric error code describing why the authorization failed. Required
+            when `status` is `FAIL`.
+          example: 300
+          nullable: true
+        errorMessage:
+          type: string
+          description: >-
+            Human-readable description of the failure. Required when `status` is
+            `FAIL`.
+          example: Refused by Issuer
+          nullable: true
+      required:
+        - status
+  parameters:
+    Merchant-Serial-Number:
+      name: Merchant-Serial-Number
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/MSN'
+    APIM-Subscription-Key:
+      name: Ocp-Apim-Subscription-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        example: da7d5b0e18a84aeda961c0c31b75c2a9
+      description: >-
+        The subscription key for a sales unit.
+
+        See [API
+        keys](https://developer.vippsmobilepay.com/docs/knowledge-base/api-keys/).
+    Psp-Id:
+      name: Psp-Id
+      in: header
+      description: >-
+        Identifies the PSP (Payment Service Provider) making the request.
+
+        The value is the PSP ID assigned during PSP enrolment.
+
+        Only relevant if you are a PSP acting on behalf of a merchant's sales
+        unit:
+
+        it is required for such requests, and must be omitted otherwise.
+      schema:
+        type: string
+        format: uuid
+        example: 6f9d3a2e-5b41-4c8f-9e17-2d7a8c4b1f60
+    Vipps-System-Name:
+      name: Vipps-System-Name
+      in: header
+      description: >-
+        The name of the ecommerce solution.
+
+        One word in lowercase letters is good.
+
+        See
+        [http-headers](https://developer.vippsmobilepay.com/docs/knowledge-base/http-headers).
+      schema:
+        type: string
+        maxLength: 30
+        example: WooCommerce
+    Vipps-System-Version:
+      name: Vipps-System-Version
+      in: header
+      description: >-
+        The version number of the ecommerce solution.
+
+        See
+        [http-headers](https://developer.vippsmobilepay.com/docs/knowledge-base/http-headers).
+      schema:
+        type: string
+        maxLength: 30
+        example: 5.4.0
+    Vipps-System-Plugin-Name:
+      name: Vipps-System-Plugin-Name
+      in: header
+      description: >-
+        The name of the ecommerce plugin (if applicable).
+
+        One word in lowercase letters is good.
+
+        See
+        [http-headers](https://developer.vippsmobilepay.com/docs/knowledge-base/http-headers).
+      schema:
+        type: string
+        maxLength: 30
+        example: woocommerce-payment
+    Vipps-System-Plugin-Version:
+      name: Vipps-System-Plugin-Version
+      in: header
+      description: >-
+        The version number of the ecommerce plugin (if applicable).
+
+        See
+        [http-headers](https://developer.vippsmobilepay.com/docs/knowledge-base/http-headers).
+      schema:
+        type: string
+        maxLength: 30
+        example: 1.2.1
+    Payment-Reference-ID:
+      name: Reference
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Reference'
+    Idempotency-Key:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        maxLength: 50
+      description: >-
+        A unique key that prevents duplicate requests from being processed more
+        than once.
+
+        See
+        [idempotency](https://developer.vippsmobilepay.com/docs/knowledge-base/http-headers#idempotency)
+      example: fb492b5e-7907-4d83-ba20-c7fb60ca35de
+    HMAC-Authorization:
+      name: Authorization
+      in: header
+      required: true
+      description: >-
+        HMAC-SHA256 authentication header. Format: `HMAC-SHA256
+        SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=<signature>`.
+        The signature is computed over the request method, path, date, host, and
+        content hash, signed with the PSP's `client_secret`.
+      schema:
+        type: string
+        example: >-
+          HMAC-SHA256
+          SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=agAiSyogQbDHpeucoNwYz+yAr5nJ+v+zasdkSbqzv+U=
+    X-Vipps-Authorization:
+      name: X-Vipps-Authorization
+      in: header
+      required: true
+      description: >-
+        Secondary HMAC-SHA256 authorization header, identical in format to
+        `Authorization`. Used for Vipps MobilePay internal routing and
+        validation.
+      schema:
+        type: string
+        example: >-
+          HMAC-SHA256
+          SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=agAiSyogQbDHpeucoNwYz+yAr5nJ+v+zasdkSbqzv+U=
+    X-Ms-Date:
+      name: x-ms-date
+      in: header
+      required: true
+      description: >-
+        The UTC date and time of the request in RFC 1123 format. Used as part of
+        the HMAC signature.
+      schema:
+        type: string
+        example: Mon, 18 Feb 2026 15:33:00 GMT
+    X-Ms-Content-Sha256:
+      name: x-ms-content-sha256
+      in: header
+      required: true
+      description: >-
+        Base64-encoded SHA-256 hash of the raw request body. Used to verify that
+        the content has not been tampered with.
+      schema:
+        type: string
+        example: lNlsp1XA03N34HrQsVzPgJKtC+r7l/RBF4V3JQUWMj4=
+    AuthorizationHeader:
+      name: Authorization
+      in: header
+      description: >-
+        The token provided by the merchant in the create payment request, in the
+        `shipping.dynamicOptions` parameter. We use this token when making the
+        dynamic shipping groups call to the merchant's server, thus allowing the
+        merchant to authenticate the request.
+      schema:
+        type: string
+        pattern: ^[a-zA-Z0-9-]{1,50}$
+      example: ae0cb90d91b4a84a
+  securitySchemes:
+    Bearer-Authorization:
+      name: Authorization
+      type: apiKey
+      in: header
+      description: >-
+        The access token is a base64-encoded string that is required for all API
+        calls.
+
+        It is a JWT (JSON Web Token). The access token is fetched from the
+
+        [`POST:/accesstoken/get`](https://developer.vippsmobilepay.com/api/access-token#tag/Authorization-Service/operation/fetchAuthorizationTokenUsingPost)
+
+        endpoint.
+
+        It is valid for 1 hour in the test environment and 24 hours in the
+        production environment.
+  responses:
+    GetPaymentResponse:
+      description: Get Payment response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GetPaymentResponse'
+    CreatePaymentResponse:
+      description: Create Payment response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreatePaymentResponse'
+          examples:
+            UrlRedirect:
+              value:
+                redirectUrl: >-
+                  https://landing.vipps.no?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1Ni
+                reference: acme-shop-123-order123abc
+            QrImageUrl:
+              value:
+                redirectUrl: >-
+                  https://qr-image.vipps.no/v1?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1Ni
+                reference: acme-shop-123-order123abc
+            NativeRedirect:
+              value:
+                redirectUrl: vipps://token=abc123
+                reference: racme-shop-123-order123abc
+            PushFlow:
+              value:
+                reference: acme-shop-123-order123abc
+    AdjustResponse:
+      description: Adjustment response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ModificationResponse'
+      headers: {}
+    ProblemResponse:
+      description: Standard problem response.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+      headers: {}
+    ShippingGroupsResponse:
+      description: Shipping groups response.
+      content:
+        application/json;charset=UTF-8:
+          schema:
+            type: object
+            properties:
+              groups:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShippingGroup'
+    CardCallbackResponse:
+      description: PSP card callback response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CardCallbackResponse'
+          examples:
+            Reserve:
+              summary: Authorization succeeded
+              value:
+                status: RESERVE
+                networkTransactionReference: '123456789'
+            SoftDecline:
+              summary: Soft decline requiring additional cardholder action
+              value:
+                status: SOFT_DECLINE
+                softDeclineUrl: https://example.com/3ds
+            Fail:
+              summary: Authorization failed
+              value:
+                status: FAIL
+                errorCode: 300
+                errorMessage: Refused by Issuer
+  examples:
+    SocksOrderLine:
+      summary: Socks order line example
+      value:
+        name: socks
+        id: '1234567890'
+        totalAmount: 1000
+        totalAmountExcludingTax: 800
+        totalTaxAmount: 200
+        taxPercentage: 25
+        unitInfo:
+          unitPrice: 500
+          quantity: '2'
+          quantityUnit: PCS
+        discount: 0
+        productUrl: https://example.com/store/socks
+        isReturn: false
+        isShipping: false
+    BottomLine:
+      summary: Bottom line example
+      value:
+        currency: NOK
+        tipAmount: 0
+        posId: pos_122
+        paymentSources:
+          card: 100
+          giftCard: 50
+        receiptNumber: '1234567'

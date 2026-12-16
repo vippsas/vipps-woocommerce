@@ -1926,7 +1926,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             return false;
         }
         // We'll use the same transaction id for all cancel jobs, as we can only do it completely. IOK 2018-05-07
-        // For epayment, partial cancellations will be possible. IOK 2022-11-12
         // IOK 2026-08-18 actually, epayment does *not* support partial cancellation - all remaining funds are cancelled.
         $api = $order->get_meta('_vipps_api');
         try {
@@ -1960,7 +1959,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         $order->update_meta_data('_vipps_cancel_timestamp',time());
         $order->update_meta_data('_vipps_cancelled', $cancelled);
-        $order->update_meta_data('_vipps_cancel_remaining', 0);
         $order->update_meta_data('_vipps_capture_remaining', 0);
 
 
@@ -2267,7 +2265,6 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                $order->update_meta_data('_vipps_refund_remaining',$transactionSummary['remainingAmountToRefund']);
                if (isset($details['transactionSummary']['cancelledAmount'])) {
                    $order->update_meta_data('_vipps_cancelled',$transactionSummary['cancelledAmount']);
-                   $order->update_meta_data('_vipps_cancel_remaining',$transactionSummary['remainingAmountToCancel']);
                }
            }
            // This is the epayment API - IOK 2022-01-20

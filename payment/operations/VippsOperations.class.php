@@ -22,11 +22,83 @@ final class VippsOperations {
      */
     public function get_accounting(WC_Order $order): VippsAccounting {
         return new VippsAccounting(
-            $this->get_amount($order, '_vipps_amount'),
-            $this->get_amount($order, '_vipps_captured'),
-            $this->get_amount($order, '_vipps_refunded'),
-            $this->get_amount($order, '_vipps_cancelled')
+            $this->amount($order->get_meta('_vipps_amount'), '_vipps_amount'),
+            $this->amount($order->get_meta('_vipps_captured'), '_vipps_captured'),
+            $this->amount($order->get_meta('_vipps_refunded'), '_vipps_refunded'),
+            $this->amount($order->get_meta('_vipps_cancelled'), '_vipps_cancelled')
         );
+    }
+
+    /**
+     * Can we use the local balances, or must we recover them from Vipps?
+     *
+     * Try one lookup if an older order lacks amounts or the totals disagree.
+     * When current provider data is required even for consistent orders,
+     * call refresh_accounting() directly. CDX 2026-12-16
+     *
+     * @throws VippsAccountingException If the refreshed balances are unusable.
+     * @throws VippsAPIException If the provider lookup fails.
+     */
+    public function get_or_refresh_accounting(WC_Order $order, WC_Gateway_Vipps $gateway): VippsAccounting {
+        try {
+            return $this->get_accounting($order);
+        } catch (VippsAccountingException $e) {
+            return $this->refresh_accounting($order, $gateway);
+        }
+    }
+
+    /**
+     * What balances does Vipps report for this payment attempt now?
+     *
+     * Hosted wallet and card payments share their reference with ePayment.
+     * Read the financial amounts directly, even when the order still has a
+     * Checkout session. Customer and shipping details belong to the lifecycle.
+     * CDX 2026-12-16
+     *
+     * @throws VippsAccountingException If the payment or its balances cannot be verified.
+     * @throws VippsAPIException If the provider lookup fails.
+     */
+    public function refresh_accounting(WC_Order $order, WC_Gateway_Vipps $gateway): VippsAccounting {
+        $reference = (string) $order->get_meta('_vipps_orderid');
+        if ($reference === '') {
+            throw new VippsAccountingException('Missing payment reference for accounting refresh.');
+        }
+        if ($order->get_meta('_vipps_api') === 'banktransfer') {
+            throw new VippsAccountingException('Checkout bank transfers have no ePayment balances to refresh.');
+        }
+
+        $payment = $gateway->api->epayment_get_payment($order);
+        if (($payment['reference'] ?? null) !== $reference) {
+            throw new VippsAccountingException('Could not confirm the payment reference for accounting refresh.');
+        }
+        if (empty($payment['state']) || !is_string($payment['state'])) {
+            throw new VippsAccountingException('Missing payment state for accounting refresh.');
+        }
+
+        // Validate the four ePayment amounts before compatibility normalization
+        // can substitute zero for an omitted value. CDX 2026-12-16
+        $aggregate = $payment['transactionAggregate'] ?? $payment['aggregate'] ?? [];
+        $amounts = [];
+        foreach (['authorizedAmount', 'capturedAmount', 'refundedAmount', 'cancelledAmount'] as $key) {
+            if (isset($aggregate[$key]['currency']) && $aggregate[$key]['currency'] !== $order->get_currency()) {
+                throw new VippsAccountingException("Unexpected currency for $key in payment details.");
+            }
+            $amounts[$key] = $this->amount($aggregate[$key]['value'] ?? null, $key);
+        }
+        $accounting = new VippsAccounting(
+            $amounts['authorizedAmount'],
+            $amounts['capturedAmount'],
+            $amounts['refundedAmount'],
+            $amounts['cancelledAmount']
+        );
+
+        // Reuse the gateway's metadata writer without passing personal data. CDX 2026-12-16
+        $details = VippsPaymentLifecycle::normalizePaymentDetails($gateway, [
+            'reference' => $reference,
+            'paymentDetails' => ['state' => $payment['state'], 'aggregate' => $aggregate],
+        ]);
+        $gateway->update_vipps_payment_details($order, $details);
+        return $accounting;
     }
 
     /**
@@ -37,8 +109,7 @@ final class VippsOperations {
      *
      * @throws VippsAccountingException If conversion could lose information.
      */
-    private function get_amount(WC_Order $order, string $key): int {
-        $value = $order->get_meta($key);
+    private function amount($value, string $key): int {
         if ($value === '' || $value === null) {
             throw new VippsAccountingException("Missing payment amount in $key.");
         }

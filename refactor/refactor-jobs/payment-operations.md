@@ -4,7 +4,9 @@ Start with the [accounting model and worked examples](../../payment/operations/R
 
 ## Extraction sequence
 
-The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. The [order reader](../../payment/operations/VippsOperations.class.php) has [comparison tests](../../tests/payment-operations.php) against both normalized aggregate formats and gateway metadata. Production integration has not started. Before replacing arithmetic, decide how callers should recover missing or stale amounts on older orders and test the local writes after capture, refund and cancellation.
+The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. The [order reader](../../payment/operations/VippsOperations.class.php) has [comparison tests](../../tests/payment-operations.php) against both normalized aggregate formats, local capture, refund and cancellation writes, and recovery of incomplete or inconsistent metadata.
+
+Production integration has not started. Preserve required refreshes for activity outside Woo. Where local balances suffice, allow one recovery lookup before stopping and reporting the error. The recovery tests cover direct ePayment reads before and after hosted Checkout session cleanup, including rejection of incomplete aggregates. Confirm both paths in the sandbox during integration. Keep historical bank transfers out of ePayment refreshes. Review that exception at Checkout retirement.
 
 1. Agree on the accounting examples. Turn them into standalone tests for integer amounts. Separate expected results from tests that document existing discrepancies.
 2. Introduce `VippsAccounting` and replace calculations incrementally. Compare local balances with normalized provider responses for the same payment reference. Preserve existing metadata and public methods.
@@ -14,9 +16,9 @@ The [standalone calculator](../../payment/operations/VippsAccounting.class.php) 
 
 ## Regression case for cancellation after capture
 
-[cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L1955-L1976) now records only the uncaptured amount as cancelled and clears both remaining balances. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
+[cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L1954-L1974) now records only the uncaptured amount as cancelled and clears the remaining reservation. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
 
-In the sandbox, compare `_vipps_cancelled`, `_vipps_cancel_remaining` and `_vipps_capture_remaining` immediately after cancellation and again after a full payment refresh. The immediate status lookup alone does not write the normalized balances. Repeat with the 60.38 NOK reservation below and with no prior capture.
+In the sandbox, compare `_vipps_cancelled` and `_vipps_capture_remaining` immediately after cancellation and again after a full payment refresh. The immediate status lookup alone does not write the normalized balances. Repeat with the 60.38 NOK reservation below and with no prior capture. When integrating the fulfilments branch, omit its two writes to the retired `_vipps_cancel_remaining` field.
 
 ## Before
 
@@ -37,6 +39,12 @@ Review callers before separating financial lookups from customer and shipping da
 ## Verify
 
 Exercise capture by status transition and by admin action, full and partial refunds, unpaid cancellation, and release of the remaining authorization. Check representative orders created before the change and verify the merchant account used after a test/live switch. For both capture and refund, retry after provider success and an interrupted local save. Compare the request ID, provider totals, and locally recorded balances before and after replay. Record current behavior before extraction. Line-level fulfilments remain a separate job.
+
+## Minimum amounts for partial operations
+
+The [ePayment API](https://developer.vippsmobilepay.com/api/epayment/) lists capture and refund minimums of 100 øre for NOK, 1 øre for DKK and 1 cent for EUR. Iver observed a rejected sub-krone NOK capture and a successful release of a smaller remainder. The fulfilments branch already checks the capture minimum in `get_min_capture_amount()`. Keep provider limits outside the accounting arithmetic.
+
+Test a 99-øre NOK capture, a final instalment below the minimum, an exact 100-øre capture, and a VAT-only refund on a 1 NOK capture. Check the merchant error, unchanged balances after rejection, and retry behavior. Confirm a 1-øre DKK capture and a 1-cent EUR refund independently. Keep release of the entire unused reservation separate from capture and refund limits.
 
 ## Shipping rounding regression
 

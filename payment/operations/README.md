@@ -29,7 +29,19 @@ All amounts must be nonnegative. Captured plus cancelled cannot exceed authorize
 
 ## Using VippsAccounting
 
-Call `$operations->get_accounting($order)` to read the four amounts above. Each call creates a new snapshot without contacting Vipps, saving the order or using cached remaining balances. The caller must establish that the amounts belong to the current attempt and explicitly refresh payment details when necessary.
+Choose the lookup according to what the caller knows about this payment attempt.
+
+| Method on `VippsOperations` | When to use it | Provider lookups |
+| --- | --- | --- |
+| `get_accounting($order)` | Read only the four local amounts, for example immediately after a successful update. | None |
+| `get_or_refresh_accounting($order, $gateway)` | Local amounts are sufficient if consistent. Recover incomplete or contradictory metadata on older orders. | One if the local snapshot fails |
+| `refresh_accounting($order, $gateway)` | A merchant may have captured or refunded money elsewhere. Use this in place of an existing required lookup. | One |
+
+Accounting reads the [ePayment endpoint](../api/VippsApi.class.php#L1248) directly. Hosted wallet and card payments use the same merchant credentials and payment reference, even while a Checkout session exists. See the [Checkout guide](https://developer.vippsmobilepay.com/docs/APIs/checkout-api/checkout-api-guide/) and [local API specifications](../../refactor/docs/README.md). The refresh verifies the reference, state presence, four explicit amounts, supplied currencies and accounting consistency before saving. It passes only financial details to the compatibility normalizer. Session polling, customer information and shipping remain in the payment lifecycle.
+
+**Legacy Finnish bank transfers** bypass ePayment. The [Checkout lifecycle](../lifecycle/VippsPaymentLifecycle.class.php#L846-L866) builds the captured balances for a successful transfer. A local snapshot remains available when those amounts are present. A forced refresh raises `VippsAccountingException` before making a request. Preserve the existing bank transfer exclusions when moving gateway callers. Review historical orders before removing this exception with Checkout.
+
+A failed lookup or invalid response stops recovery. The caller must report the error and stop the operation. Never retry a failed refresh by falling back to the previous local balances.
 
 Order metadata already represents minor units. The reader accepts integers, their decimal string representations and exact whole floats produced by the gateway's rounding. It never multiplies them by 100. Missing or malformed amounts raise `VippsAccountingException`. In particular, a missing cancellation amount on an older order needs investigation or a refresh before it can be treated as zero.
 
@@ -46,7 +58,9 @@ Invalid inputs (including strings, floats and negative amounts) raise `InvalidAr
 
 Run `php tests/payment-accounting.php` from the plugin root. [The standalone tests](../../tests/payment-accounting.php) cover examples 1–4 and inconsistent inputs. Example 5 belongs to the later allocation of amounts across fulfilments.
 
-Run `php tests/payment-operations.php` to [compare snapshots](../../tests/payment-operations.php) with gateway balances for both aggregate formats.
+Run `php tests/payment-operations.php` to [compare snapshots](../../tests/payment-operations.php) with both aggregate formats and the gateway's local writes after capture, refund and cancellation. The tests use a simulated provider.
+
+The [release hook](../gateways/WC_Gateway_Vipps.class.php#L346) reads `_vipps_capture_remaining`. Cancellation releases that entire balance. Older orders may still contain an obsolete `_vipps_cancel_remaining` value. The plugin ignores it. The normalized transaction summary retains `remainingAmountToCancel` for the admin view and integrations.
 
 ### Example 1. Cancel an order after partial capture
 
@@ -135,7 +149,7 @@ Shipping two units together must produce the same cumulative amount as shipping 
 ## Where the code will live
 
 - **VippsAccounting** calculates balances and proposed amounts from supplied values. Its tests run without Woo, WordPress or network access.
-- **VippsOperations** reads order amounts. It will later reconcile inputs, apply merchant policy, call [VippsApi](../api/VippsApi.class.php), persist results and report failures. Preserve gateway entry points, filters and retry identifiers.
+- **VippsOperations** reads order amounts and can explicitly refresh them through the gateway. It will later apply merchant policy, call [VippsApi](../api/VippsApi.class.php) for financial operations, persist results and report failures. Preserve gateway entry points, filters and retry identifiers.
 - **VippsFulfillments** will translate Woo fulfilment events into quantities and line identities when the feature is integrated.
 
 The [operations job](../../refactor/refactor-jobs/payment-operations.md) tracks extraction and integration checks. This design introduces no new metadata.

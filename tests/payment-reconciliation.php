@@ -295,7 +295,7 @@ foreach ([
     $order->meta['_vipps_capture_remaining'] = $authorized - $captured;
     expect($gateway->cancel_payment($order), true, 'release reservation');
     expect($order->get_meta('_vipps_cancelled'), $cancelled, 'cancelled amount');
-    expect($order->get_meta('_vipps_cancel_remaining'), 0, 'remaining to cancel');
+    expect(array_key_exists('_vipps_cancel_remaining', $order->meta), false, 'no duplicate reservation on release');
     expect($order->get_meta('_vipps_capture_remaining'), 0, 'remaining to capture');
 }
 echo "Reservation release checks passed.\n";
