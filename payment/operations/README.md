@@ -1,6 +1,6 @@
 # Payment operations
 
-The [gateway](../gateways/WC_Gateway_Vipps.class.php) still implements the live operations. [VippsAccounting](VippsAccounting.class.php) implements the calculations below independently. The gateway does not load it yet. Partial capture through fulfilments is planned separately.
+The [gateway](../gateways/WC_Gateway_Vipps.class.php) still implements the live operations. [VippsOperations](VippsOperations.class.php) can build a [VippsAccounting](VippsAccounting.class.php) snapshot from an order. The gateway does not load these classes yet. Partial capture through fulfilments is planned separately.
 
 Start with two questions. **How much is still reserved at Vipps? How much of it should the merchant collect?** The answers can differ. For example, if a customer cancels one item before shipment, its price can remain reserved even though the merchant must never capture it.
 
@@ -29,7 +29,9 @@ All amounts must be nonnegative. Captured plus cancelled cannot exceed authorize
 
 ## Using VippsAccounting
 
-The operations module will read the four amounts from the order for the same payment attempt, verify that they are current and convert them to integer minor units. If a required balance is missing or stale, refresh the payment details before constructing the snapshot. Supply a new snapshot after an operation changes the provider balances. No method reads or writes an order.
+Call `$operations->get_accounting($order)` to read the four amounts above. Each call creates a new snapshot without contacting Vipps, saving the order or using cached remaining balances. The caller must establish that the amounts belong to the current attempt and explicitly refresh payment details when necessary.
+
+Order metadata already represents minor units. The reader accepts integers, their decimal string representations and exact whole floats produced by the gateway's rounding. It never multiplies them by 100. Missing or malformed amounts raise `VippsAccountingException`. In particular, a missing cancellation amount on an older order needs investigation or a refresh before it can be treated as zero.
 
 | Method | Result in minor units |
 | --- | --- |
@@ -43,6 +45,8 @@ For a line refund, supply only that line's eligible capture and refund balances.
 Invalid inputs (including strings, floats and negative amounts) raise `InvalidArgumentException`. Impossible balances or requests raise [VippsAccountingException](VippsAccountingException.class.php), a subclass of `DomainException`. Catch this specific exception to handle accounting discrepancies separately from other domain errors. The caller must validate and convert stored values before use and decide how to handle errors. For example, a payment can have valid provider balances even when the reservation falls short of an edited order total. The capture calculation then fails while the provider balances remain available.
 
 Run `php tests/payment-accounting.php` from the plugin root. [The standalone tests](../../tests/payment-accounting.php) cover examples 1–4 and inconsistent inputs. Example 5 belongs to the later allocation of amounts across fulfilments.
+
+Run `php tests/payment-operations.php` to [compare snapshots](../../tests/payment-operations.php) with gateway balances for both aggregate formats.
 
 ### Example 1. Cancel an order after partial capture
 
@@ -131,7 +135,7 @@ Shipping two units together must produce the same cumulative amount as shipping 
 ## Where the code will live
 
 - **VippsAccounting** calculates balances and proposed amounts from supplied values. Its tests run without Woo, WordPress or network access.
-- **VippsOperations** will collect and reconcile inputs, apply merchant policy, call [VippsApi](../api/VippsApi.class.php), persist results and report failures. Preserve gateway entry points, filters and retry identifiers.
+- **VippsOperations** reads order amounts. It will later reconcile inputs, apply merchant policy, call [VippsApi](../api/VippsApi.class.php), persist results and report failures. Preserve gateway entry points, filters and retry identifiers.
 - **VippsFulfillments** will translate Woo fulfilment events into quantities and line identities when the feature is integrated.
 
 The [operations job](../../refactor/refactor-jobs/payment-operations.md) tracks extraction and integration checks. This design introduces no new metadata.

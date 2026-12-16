@@ -4,7 +4,7 @@ Start with the [accounting model and worked examples](../../payment/operations/R
 
 ## Extraction sequence
 
-The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. Production integration has not started. Next, compare the calculator with the current gateway and normalized provider amounts before replacing any arithmetic.
+The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. The [order reader](../../payment/operations/VippsOperations.class.php) has [comparison tests](../../tests/payment-operations.php) against both normalized aggregate formats and gateway metadata. Production integration has not started. Before replacing arithmetic, decide how callers should recover missing or stale amounts on older orders and test the local writes after capture, refund and cancellation.
 
 1. Agree on the accounting examples. Turn them into standalone tests for integer amounts. Separate expected results from tests that document existing discrepancies.
 2. Introduce `VippsAccounting` and replace calculations incrementally. Compare local balances with normalized provider responses for the same payment reference. Preserve existing metadata and public methods.
