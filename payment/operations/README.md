@@ -1,6 +1,6 @@
 # Payment operations
 
-The [gateway](../gateways/WC_Gateway_Vipps.class.php) uses [VippsOperations](VippsOperations.class.php) and [VippsAccounting](VippsAccounting.class.php) to calculate capture amounts. The gateway still owns the hooks, provider requests for moving money, order updates and error reporting. Refunds, cancellations and fulfilment support are separate steps.
+The [gateway](../gateways/WC_Gateway_Vipps.class.php) uses [VippsOperations](VippsOperations.class.php) and [VippsAccounting](VippsAccounting.class.php) to calculate capture and refund amounts. The gateway still owns the hooks, provider requests for moving money, order updates and error reporting. See [Refund handling](refunds.md) for the difference between a Woo refund record, a gateway refund and a change to Refunded.
 
 Start with two questions. **How much is still reserved at Vipps? How much of it should the merchant collect?** The answers can differ. For example, if a customer cancels one item before shipment, its price can remain reserved even though the merchant must never capture it.
 
@@ -170,7 +170,7 @@ See the [Woo refund and status map](../../refactor/refactor-jobs/woocommerce-ref
 
 Woo fulfilments will be the first caller. Merchants must explicitly enable capture through fulfilments. Only then may the integration restrict actions such as editing or deleting a shipment whose items have been captured. Each restriction should explain which financial record it protects. Completing the order still captures the outstanding eligible amount, regardless of the setting.
 
-These examples are acceptance criteria for the later fulfilments work. The current gateway handles refunds [before or after capture](../gateways/WC_Gateway_Vipps.class.php#L907-L954). The fulfilments branch adds a third case where part of a line has been captured.
+These examples are acceptance criteria for the later fulfilments work. The current gateway handles refunds [before or after capture](refunds.md#starting-with-a-refund). The fulfilments branch adds a third case where part of a line has been captured.
 
 ### Example 4. A return while another item is on backorder
 

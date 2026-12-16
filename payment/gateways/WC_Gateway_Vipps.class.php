@@ -54,6 +54,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     public $captured_statuses;
 
     private ?VippsOperations $operations = null;
+    private array $failed_status_refunds = [];
 
     private static $instance = null;  // This class uses the singleton pattern to make actions easier to handle
 
@@ -244,9 +245,10 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         }
         // We will refund money on cancelled orders, but only if they are *relatively new*. This is to 
         // avoid accidents and issues where old orders are *somehow* cancelled even though they are complete. IOK 2024-08-12
+        // A merchant accidentally cancelled an old, high-value completed order.
+        // The age limit protects against an unintended automatic refund in that situation. CDX 2026-12-16
         add_action('woocommerce_order_status_cancelled', array($this, 'maybe_cancel_order'));
-        // Add a full refund if neccessary *before* woocommerce does, on priority 10 IOK 2026-01-28
-        add_action('woocommerce_order_status_refunded', array($this, 'maybe_refund_order'), 9, 1);
+        $this->register_refunded_status_hooks();
 
         // Possibly delete orders that never went anywhere
         add_action('woocommerce_order_status_pending_to_cancelled', array($this, 'maybe_delete_order'), 99999, 1);
@@ -660,6 +662,16 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         return false;
     }
 
+    // Woo checks the balance at priority 10 even when our gateway refund failed.
+    // Limit the manual refund guard to this order and this status change. CDX 2026-12-16
+    protected function register_refunded_status_hooks() {
+        // Add a full refund if neccessary *before* woocommerce does, on priority 10 IOK 2026-01-28
+        add_action('woocommerce_order_status_refunded', array($this, 'maybe_refund_order'), 9, 1);
+        add_action('woocommerce_order_status_refunded', function ($order_id) {
+            unset($this->failed_status_refunds[$order_id]);
+        }, 11);
+    }
+
     // Called when orders reach the 'refunded' status. We'll add a complete refund and note that any rest is to be cancelled.
     public function maybe_refund_order($order_id) {
         $order = wc_get_order($order_id);
@@ -677,10 +689,17 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         // This will create + process a refund for the captured amount (if any). IOK 2026-01-26
         // We always run this since woo will create a manual refund on this status change: we want the refund to be through our gw instead. LP 2026-06-10
-        $this->wc_order_fully_refunded ($order_id);
+        $result = $this->wc_order_fully_refunded($order_id);
+        if ($result === false && doing_action('woocommerce_order_status_refunded')) {
+            $this->failed_status_refunds[$order_id] = true;
+        }
 
-        // In any case, note that this order is ready for cancellation - we don't actually do this here anymore
-        $order->update_meta_data('_vipps_capture_complete',true);
+        // True means the order is ready for cancellation of any remaining reservation.
+        // We used to cancel here and after a complete capture. Both paths now leave
+        // cancellation to a single entry point, maybe_cancel_reserved_amount() at priority 99.
+        // Nothing left to refund is fine. On failure, clear the flag even if an earlier
+        // capture set it. CDX 2026-12-16
+        $order->update_meta_data('_vipps_capture_complete', $result !== false);
         $order->save();
     }
    
@@ -726,9 +745,13 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 return false;
             }
             // This will create + process a refund for the captured amount. IOK 2026-01-26
-            $this->wc_order_fully_refunded ($order_id);
+            if ($this->wc_order_fully_refunded($order_id) === false) {
+                $order->update_meta_data('_vipps_capture_complete', false);
+                $order->save();
+                return false;
+            }
         }
-        // In any case, note that this order is ready for cancellation - we don't actually do this here anymore
+        // Release any remaining reservation at priority 99. CDX 2026-12-16
         $order->update_meta_data('_vipps_capture_complete',true);
         $order->save();
     }
@@ -754,25 +777,23 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     // This is ran in woocommerce_order_status_refunded *before* woos own  wc_order_fully_refunded (priority 9)
     // so that we can create a through-the-gateway refund for this if neccessary. That way, *our* logic for refunds occur
     // instead of the normal woo logic. IOK 2026-04-16
+    /**
+     * Ask Woo to refund the outstanding order balance through this gateway.
+     * Returns true on success, null when already refunded and false on failure.
+     * See payment/operations/refunds.md for the status hooks. CDX 2026-12-16
+     */
     public function wc_order_fully_refunded ($orderid) {
         $order = wc_get_order($orderid);
         if (! Vipps::is_vipps_order($order)) return false;
 
         // First check to see if we actually need to refund anything now IOK 2026-02-16
         $max_refund = wc_format_decimal( $order->get_total() - $order->get_total_refunded() );
-        if ( ! $max_refund ) {
+        // Rounding earlier refunds can leave the string '-0', which PHP treats as true. CDX 2026-12-16
+        if ( (float) $max_refund <= 0 ) {
             return;
         }
 
-        // IOK 2019-10-03 it is now possible to do capture via other tools than Woo, so we must now first check to see if 
-        // the order is capturable by getting full payment details.
-        try {
-            $order = $this->update_vipps_payment_details($order); 
-        } catch (Exception $e) {
-            //Do nothing with this for now
-            $this->log(__("Error getting payment details before doing refund: ", 'woo-vipps') . $e->getMessage(), 'warning');
-        }
-
+        // process_refund() refreshes the balances when Woo submits the gateway refund. CDX 2026-12-16
         $data = [];
         $data['amount'] = $max_refund;
         $data['reason'] = __( 'Order fully refunded.', 'woocommerce' );
@@ -783,14 +804,18 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         $line_items = apply_filters('woo_vipps_order_fully_refunded_line_items', $this->get_remaining_refundable_line_items($order), $order);
         $data['line_items'] = $line_items;
        
-        wc_switch_to_site_locale();            
-        $the_refund = wc_create_refund($data);
-        wc_restore_locale();
+        wc_switch_to_site_locale();
+        try {
+            $the_refund = wc_create_refund($data);
+        } finally {
+            wc_restore_locale();
+        }
         if (is_wp_error($the_refund)) {
             $msg = $the_refund->get_error_message();
             $order->add_order_note(sprintf(__("Error when refunding payment through %1\$s:", 'woo-vipps'), $this->get_payment_method_name()) . ' ' . $msg);
             $order->save();
             $this->adminerr($msg);
+            return false;
         }
         return true;
     }
@@ -887,7 +912,12 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         if ( ! $order ) return;
         if (! Vipps::is_vipps_order($order)) return;
         // This is for manual refunds only IOK 2026-02-24
-        if (!($args['refund_payment'] ?? false)) { 
+        if (!($args['refund_payment'] ?? false)) {
+            // Woo's wc_order_fully_refunded() would otherwise replace the failed gateway
+            // refund with an amount-only manual refund before the merchant can retry. CDX 2026-12-16
+            if (isset($this->failed_status_refunds[$order_id]) && empty($args['line_items'])) {
+                throw new Exception(sprintf(__('Could not refund %1$s payment','woo-vipps'), $this->get_payment_method_name()));
+            }
             try {
                 $order = $this->update_vipps_payment_details($order);
             } catch (Exception $e) {
@@ -908,49 +938,53 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         $order = wc_get_order($orderid);
 
         $currency = $order->get_currency();
-
-        try {
-                $order = $this->update_vipps_payment_details($order); 
-        } catch (Exception $e) {
-                //Do nothing with this for now
-                $this->log(__("Error getting payment details before doing refund: ", 'woo-vipps') . $e->getMessage(), 'warning');
+        if ($order->get_meta('_vipps_api') === 'banktransfer') {
+            return new WP_Error('Vipps', sprintf(__("Cannot refund bank transfer order %1\$d", 'woo-vipps'), $orderid));
         }
 
-        $captured = intval($order->get_meta('_vipps_captured'));
-        $to_refund =  intval($order->get_meta('_vipps_refund_remaining'));
+        // IOK 2019-10-03 it is now possible to do capture via other tools than Woo, so we must now first check to see if
+        // the order is capturable by getting full payment details.
+        // The merchant may also have refunded in the portal. A failed lookup must
+        // stop us from acting on the old balances. CDX 2026-12-16
+        try {
+            $accounting = $this->operations()->refresh_accounting($order, $this);
+        } catch (Exception $e) {
+            $this->log(__("Error getting payment details before doing refund: ", 'woo-vipps') . $e->getMessage(), 'warning');
+            return new WP_Error('Vipps', sprintf(__('Could not refund %1$s payment','woo-vipps'), Vipps::CompanyName()));
+        }
 
-        // No funds captured, by epayment can do cancel of partial capture, so let's note that we are not to capture this.
-        if (!$captured) {
-            if ('epayment' != $order->get_meta('_vipps_api')) {
-                return new WP_Error('Vipps', sprintf(__("Cannot refund through %1\$s - the payment has not been captured yet.", 'woo-vipps'), $this->get_payment_method_name()));
-            }
-            if ($amount > $order->get_total()) {
-                return new WP_Error('Vipps', sprintf(__("Cannot refund through %1\$s - the refund amount is too large.", 'woo-vipps'), $this->get_payment_method_name()));
-            }
+        if (!$accounting->has_capture() && $order->get_meta('_vipps_api') !== 'epayment') {
+            return new WP_Error('Vipps', sprintf(__("Cannot refund through %1\$s - the payment has not been captured yet.", 'woo-vipps'), $this->get_payment_method_name()));
+        }
+
+        // Direct callers can omit the amount. Historically this withheld nothing
+        // before capture and requested the order total after capture. CDX 2026-12-16
+        $amount = $amount ?? ($accounting->has_capture() ? $order->get_total() : 0);
+        try {
+            $amounts = $this->operations()->get_refund_amounts($order, $accounting, $amount);
+        } catch (VippsAccountingException $e) {
+            $this->log($e->getMessage(), 'warning');
+            return new WP_Error('Vipps', sprintf(__("Cannot refund through %1\$s - the refund amount is too large.", 'woo-vipps'), $this->get_payment_method_name()));
+        }
+
+        if ($amounts['noncapturable'] > 0) {
             $msg = sprintf(__('The money for order %1$d has not been captured, only reserved. %2$s %3$s of the reserved funds will be released when the order is set to complete.', 'woo-vipps'), $orderid, $amount, $currency);
             $this->log($msg, 'info');
-            $uncapturable = round($amount * 100) + intval($order->get_meta('_vipps_noncapturable'));
-
+            $uncapturable = $amounts['noncapturable'] + intval($order->get_meta('_vipps_noncapturable'));
             $order->update_meta_data('_vipps_noncapturable', $uncapturable);
             $order->add_order_note($msg);
             $order->save();
             return true;
-        } 
-
-        // $amount is float, round to int. Thanks to @Razko90 for finding (https://github.com/vippsas/vipps-woocommerce/pull/423)
-        if (intval(round($amount*100)) > $to_refund) {
-            return new WP_Error('Vipps', sprintf(__("Cannot refund through %1\$s - the refund amount is too large.", 'woo-vipps'), $this->get_payment_method_name()));
         }
-        $ok = 0;
 
         // Specialcase zero, because Vipps treats this as the entire amount IOK 2021-09-14
-        if (is_numeric($amount) && $amount == 0) {
+        if ($amounts['refund'] === 0) {
             $order->add_order_note($amount . ' ' . $currency . ' ' . sprintf(__(" refunded through %1\$s:",'woo-vipps'), Vipps::CompanyName()) . ' ' . $reason);
             return true;
         }
 
         try {
-            $ok = $this->refund_payment($order,$amount);
+            $ok = $this->refund_payment($order, $amounts['refund'], true);
         } catch (TemporaryVippsApiException $e) {
             $this->log(sprintf(__('Could not refund %1$s payment for order id:', 'woo-vipps'), $this->get_payment_method_name()) . ' ' . $orderid . "\n" .$e->getMessage(),'error');
             return new WP_Error('Vipps',sprintf(__('%1$s is temporarily unavailable.','woo-vipps'), Vipps::CompanyName()) . ' ' . $e->getMessage());

@@ -120,6 +120,30 @@ final class VippsOperations {
     }
 
     /**
+     * How should the gateway honour this Woo refund?
+     *
+     * Woo supplies the new refund in major units and has already saved its
+     * provisional refund record. Use the requested amount directly. Before
+     * capture, each refund reduces what we can still collect. After any capture
+     * we can only return captured money until we know which lines are eligible
+     * for a reduction in future capture. See refunds.md. CDX 2026-12-16
+     *
+     * @return array{noncapturable: int, refund: int} New amounts in minor units.
+     * @throws VippsAccountingException If the request or balances are invalid.
+     */
+    public function get_refund_amounts(WC_Order $order, VippsAccounting $accounting, $amount): array {
+        if (!is_numeric($amount) || $amount < 0) {
+            throw new VippsAccountingException('Invalid Woo refund amount.');
+        }
+        // $amount is float, round to int. Thanks to @Razko90 for finding (https://github.com/vippsas/vipps-woocommerce/pull/423)
+        $requested = $this->amount(round($amount * 100), 'refund amount');
+        $capturable = $accounting->has_capture() ? 0 : $this->get_capture_amount($order, $accounting);
+        return VippsAccounting::calculate_refund(
+            $requested, $capturable, $accounting->get_remaining_refundable_amount()
+        );
+    }
+
+    /**
      * Read an amount already expressed in minor units. Woo can return a decimal
      * integer string after storage. The gateway's round() calls can leave a
      * whole number as a float on the in-memory order. At 2^53 a double can

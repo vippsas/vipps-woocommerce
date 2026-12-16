@@ -4,6 +4,9 @@
 if (PHP_SAPI !== 'cli') exit;
 define('ABSPATH', dirname(__DIR__) . '/');
 class WC_Payment_Gateway {}
+class WP_Error {
+    public function __construct($code, $message) {}
+}
 require ABSPATH . 'shared/shared.php';
 require ABSPATH . 'payment/Vipps.class.php';
 require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
@@ -43,6 +46,7 @@ class OperationsApi {
     public int $lookups = 0;
     public $response;
     public $capture_error;
+    public $refund_error;
     public function epayment_get_payment($order) {
         $this->lookups++;
         if ($this->response === null) throw new LogicException('Unexpected provider lookup');
@@ -56,6 +60,7 @@ class OperationsApi {
     }
     public function epayment_refund_payment($order, $requestid, $amount, $cents) {
         $this->calls[] = ['refund', $amount, $cents, $requestid];
+        if ($this->refund_error) throw $this->refund_error;
     }
     public function epayment_cancel_payment($order, $requestid) {
         $this->calls[] = ['cancel', $requestid];
@@ -363,3 +368,56 @@ expect($gateway->capture_payment($order), true, 'direct bank transfer call');
 expect($gateway->api->lookups, 2, 'no ePayment lookup for bank transfer');
 expect(count($gateway->api->calls), 2, 'no bank transfer capture');
 echo "Gateway capture integration checks passed.\n";
+
+// Woo has already created a provisional refund. Use the requested amount once,
+// then check the next capture against the accumulated reductions. CDX 2026-12-16
+$gateway = new OperationsGateway();
+$gateway->api->response = $authorized;
+$order = clone $initial;
+expect($gateway->process_refund(42, '10.29'), true, 'first refund before capture');
+expect($gateway->process_refund(42, 89.71), true, 'second refund before capture');
+expect($gateway->process_refund(42, '200.01') instanceof WP_Error, true, 'cumulative refund exceeds total');
+expect($order->saved['_vipps_noncapturable'], 10000, 'only successful reductions accumulate');
+expect($gateway->api->calls, [], 'no provider refund before capture');
+$gateway->maybe_capture_payment(42);
+expect($gateway->api->calls, [['capture', 20000, '0:test-key']], 'capture after two refunds');
+
+// The portal has already returned part of the captured money. The reservation
+// has been released, so we can still refund but cannot capture. CDX 2026-12-16
+$gateway = new OperationsGateway();
+$gateway->api->response = $details;
+$gateway->api->response['aggregate']['refundedAmount']['value'] = 5000;
+$order->meta['_vipps_checkout'] = true;
+$order->method = 'vipps_card';
+expect($gateway->process_refund(42, 150.01) instanceof WP_Error, true, 'portal refund limits gateway refund');
+expect($gateway->process_refund(42, 0), true, 'zero refund');
+expect($gateway->process_refund(42, -1) instanceof WP_Error, true, 'negative refund');
+expect($gateway->api->calls, [], 'rejected and zero requests never reach refund endpoint');
+$gateway->api->refund_error = new Exception('Simulated refund failure');
+expect($gateway->process_refund(42, '150.00') instanceof WP_Error, true, 'failed provider refund');
+expect($order->saved['_vipps_refunded'], 5000, 'failed request leaves provider total alone');
+$gateway->api->refund_error = null;
+expect($gateway->process_refund(42, '150.00'), true, 'retry succeeds');
+expect($gateway->api->lookups, 5, 'one financial lookup per request');
+expect($gateway->api->calls, array_fill(0, 2, ['refund', 15000, true, '0:test-key']), 'reuse request ID after failure');
+expect($order->saved['_vipps_refund_transid'], 1, 'advance refund ID on success');
+expect($order->saved['_vipps_refunded'], 20000, 'local refund total after retry');
+expect($order->saved['_vipps_refund_remaining'], 0, 'nothing left to refund');
+
+$gateway = new OperationsGateway();
+$order = clone $initial;
+$gateway->api->response = $details;
+$gateway->api->response['aggregate']['cancelledAmount']['value'] = 0;
+$gateway->api->response['aggregate']['refundedAmount']['value'] = 20000;
+expect($gateway->process_refund(42, 1) instanceof WP_Error, true, 'previous capture fully refunded');
+expect($order->get_meta('_vipps_noncapturable'), '', 'no reduction against unrelated reservation');
+$order->meta['_vipps_refund_remaining'] = 30000;
+foreach ([$incomplete, new Exception('Provider offline')] as $failure) {
+    $gateway->api->response = $failure;
+    expect($gateway->process_refund(42, 1) instanceof WP_Error, true, 'no fallback to stale amounts');
+}
+$order->meta['_vipps_api'] = 'banktransfer';
+expect($gateway->process_refund(42, 1) instanceof WP_Error, true, 'bank transfer cannot be refunded');
+expect($gateway->api->lookups, 3, 'bank transfer skips lookup');
+expect($gateway->api->calls, [], 'no unverified refunds');
+echo "Gateway refund integration checks passed.\n";

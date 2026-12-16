@@ -60,6 +60,15 @@ final class VippsAccounting {
     }
 
     /**
+     * Has any money ever been collected on this payment? A full refund reduces
+     * the refundable balance to zero but leaves the capture in its history.
+     * CDX 2026-12-16
+     */
+    public function has_capture(): bool {
+        return $this->captured > 0;
+    }
+
+    /**
      * How much captured money has yet to be refunded through Vipps?
      *
      * This is the upper limit for a provider refund. The caller must also check

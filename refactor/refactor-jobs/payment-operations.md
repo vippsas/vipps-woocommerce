@@ -2,11 +2,15 @@
 
 Start with the [accounting model and worked examples](../../payment/operations/README.md) and the [WooCommerce refund and status map](woocommerce-refunds.md). Keep the Woo refund balance, Vipps balances and line allocations distinct.
 
+Separate feature for later discussion — [persistent notices for failed captures and refunds](payment-operation-notices.md).
+
 ## Extraction sequence
 
 The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. The [order reader](../../payment/operations/VippsOperations.class.php) has [comparison tests](../../tests/payment-operations.php) against both normalized aggregate formats, local capture, refund and cancellation writes, and recovery of incomplete or inconsistent metadata.
 
-The gateway now uses [accounting for capture](../../payment/operations/README.md#capture-entry-points). Status and admin captures require current balances. Direct and automatic capture recover missing or inconsistent local amounts once. Verify these paths before moving refund or cancellation decisions. The recovery tests cover direct ePayment reads before and after hosted Checkout session cleanup, including rejection of incomplete aggregates. Confirm both paths in the sandbox during integration. Keep historical bank transfers out of ePayment refreshes. Review that exception at Checkout retirement.
+**Capture accounting tested on 2026-12-16.** Iver reported that all capture test cases passed, including rounding and cancellation. The gateway now uses [accounting for capture](../../payment/operations/README.md#capture-entry-points). Status and admin captures require current balances. Direct and automatic capture recover missing or inconsistent local amounts once. Keep historical bank transfers out of ePayment refreshes. Review that exception at Checkout retirement.
+
+**Refund accounting ready for Woo testing, 2026-12-16.** Verify the [gateway calculations and status failure guard](../../payment/operations/refunds.md#woo-integration-checks). Next address the [manual refund guard and order screen](woocommerce-refunds.md#manual-refund-guard-and-order-screen). Keep cancellation of the remaining reservation as the last operation.
 
 1. Agree on the accounting examples. Turn them into standalone tests for integer amounts. Separate expected results from tests that document existing discrepancies.
 2. Introduce `VippsAccounting` and replace calculations incrementally. Compare local balances with normalized provider responses for the same payment reference. Preserve existing metadata and public methods.
