@@ -6,7 +6,7 @@ Start with the [accounting model and worked examples](../../payment/operations/R
 
 The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. The [order reader](../../payment/operations/VippsOperations.class.php) has [comparison tests](../../tests/payment-operations.php) against both normalized aggregate formats, local capture, refund and cancellation writes, and recovery of incomplete or inconsistent metadata.
 
-Production integration has not started. Preserve required refreshes for activity outside Woo. Where local balances suffice, allow one recovery lookup before stopping and reporting the error. The recovery tests cover direct ePayment reads before and after hosted Checkout session cleanup, including rejection of incomplete aggregates. Confirm both paths in the sandbox during integration. Keep historical bank transfers out of ePayment refreshes. Review that exception at Checkout retirement.
+The gateway now uses [accounting for capture](../../payment/operations/README.md#capture-entry-points). Status and admin captures require current balances. Direct and automatic capture recover missing or inconsistent local amounts once. Verify these paths before moving refund or cancellation decisions. The recovery tests cover direct ePayment reads before and after hosted Checkout session cleanup, including rejection of incomplete aggregates. Confirm both paths in the sandbox during integration. Keep historical bank transfers out of ePayment refreshes. Review that exception at Checkout retirement.
 
 1. Agree on the accounting examples. Turn them into standalone tests for integer amounts. Separate expected results from tests that document existing discrepancies.
 2. Introduce `VippsAccounting` and replace calculations incrementally. Compare local balances with normalized provider responses for the same payment reference. Preserve existing metadata and public methods.
@@ -16,13 +16,13 @@ Production integration has not started. Preserve required refreshes for activity
 
 ## Regression case for cancellation after capture
 
-[cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L1954-L1974) now records only the uncaptured amount as cancelled and clears the remaining reservation. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
+[cancel_payment()](../../payment/gateways/WC_Gateway_Vipps.class.php#L1943-L1963) now records only the uncaptured amount as cancelled and clears the remaining reservation. For 300 NOK authorized and 200 NOK captured, the [regression test](../../tests/payment-reconciliation.php) expects 100 NOK cancelled and zero remaining, even if the 200 NOK was subsequently refunded. Previously the local calculation produced 300 NOK cancelled and −200 NOK remaining. The provider request is unchanged.
 
 In the sandbox, compare `_vipps_cancelled` and `_vipps_capture_remaining` immediately after cancellation and again after a full payment refresh. The immediate status lookup alone does not write the normalized balances. Repeat with the 60.38 NOK reservation below and with no prior capture. When integrating the fulfilments branch, omit its two writes to the retired `_vipps_cancel_remaining` field.
 
 ## Before
 
-`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds before capture. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../../payment/gateways/WC_Gateway_Vipps.class.php#L902) · [Capture](../../payment/gateways/WC_Gateway_Vipps.class.php#L1816) · [ePayment calls](../../payment/api/VippsApi.class.php#L1153)
+`WC_Gateway_Vipps` registers order-status hooks and implements capture, refund, cancellation, and release of remaining authorization. Some paths are entered through order-screen actions. The current refund guard blocks manual WooCommerce refunds before capture. The ePayment transport lives in `VippsApi`. [Gateway refund guard](../../payment/gateways/WC_Gateway_Vipps.class.php#L884) · [Capture](../../payment/gateways/WC_Gateway_Vipps.class.php#L1820) · [ePayment calls](../../payment/api/VippsApi.class.php#L1153)
 
 ## After
 
@@ -32,7 +32,7 @@ Preserve hook order, amount calculations, idempotency, and the manual-refund rul
 
 ## Retrieve customer and shipping details only when needed
 
-During hosted Checkout cancellation, the [session cleanup](../../payment/vipps_checkout/VippsCheckout.class.php#L100) can remove the session ID while the Express flag remains. A subsequent [payment lookup](../../payment/gateways/WC_Gateway_Vipps.class.php#L2121) can then normalize an ePayment response containing only an email address and no shipping details. [The regression test](../../tests/express-population.php) covers this input.
+During hosted Checkout cancellation, the [session cleanup](../../payment/vipps_checkout/VippsCheckout.class.php#L100) can remove the session ID while the Express flag remains. A subsequent [payment lookup](../../payment/gateways/WC_Gateway_Vipps.class.php#L2107) can then normalize an ePayment response containing only an email address and no shipping details. [The regression test](../../tests/express-population.php) covers this input.
 
 Review callers before separating financial lookups from customer and shipping data retrieval. Capture, refund, cancellation and release of remaining funds should request only the financial data they need. Where a provider includes customer data automatically, avoid unnecessary processing and extra lookups. Keep the full response available for populating partial orders, callers that display customer details and existing public methods and filters. Verify financial operations both before and after hosted session cleanup.
 

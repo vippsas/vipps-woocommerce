@@ -102,6 +102,24 @@ final class VippsOperations {
     }
 
     /**
+     * How much should we collect to finish capturing this Woo order?
+     *
+     * Woo supplies the total in major units before refunds. Only the part of
+     * earlier refunds withheld from capture reduces the amount still due.
+     * Orders without such a refund have no noncapturable entry. CDX 2026-12-16
+     *
+     * @throws VippsAccountingException If the order and payment do not agree.
+     */
+    public function get_capture_amount(WC_Order $order, VippsAccounting $accounting): int {
+        $total = round(wc_format_decimal($order->get_total(), '') * 100);
+        $withheld = $order->get_meta('_vipps_noncapturable');
+        return $accounting->get_remaining_capturable_amount(
+            $this->amount($total, 'order total'),
+            $withheld === '' ? 0 : $this->amount($withheld, '_vipps_noncapturable')
+        );
+    }
+
+    /**
      * Read an amount already expressed in minor units. Woo can return a decimal
      * integer string after storage. The gateway's round() calls can leave a
      * whole number as a float on the in-memory order. At 2^53 a double can

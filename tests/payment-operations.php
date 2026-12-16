@@ -7,18 +7,24 @@ class WC_Payment_Gateway {}
 require ABSPATH . 'shared/shared.php';
 require ABSPATH . 'payment/Vipps.class.php';
 require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
-require ABSPATH . 'payment/operations/VippsOperations.class.php';
 
 class WC_Order {
     public array $meta = [];
     public array $saved = [];
     public int $saves = 0;
     public string $total = '300.00';
+    public string $status = 'completed';
+    public string $method = 'vipps';
+    public array $notes = [];
+    public function get_id() { return 42; }
+    public function get_status() { return $this->status; }
+    public function set_status($status, $note) { $this->status = $status; }
+    public function needs_processing() { return false; }
     public function get_total() { return $this->total; }
     public function get_currency() { return 'NOK'; }
     public function get_order_key() { return 'test-key'; }
-    public function get_payment_method() { return 'vipps'; }
-    public function add_order_note($note) {}
+    public function get_payment_method() { return $this->method; }
+    public function add_order_note($note) { $this->notes[] = $note; }
     public function get_meta($key) { return $this->meta[$key] ?? ''; }
     public function update_meta_data($key, $value) { $this->meta[$key] = $value; }
     public function save() { $this->saves++; $this->saved = $this->meta; }
@@ -26,12 +32,17 @@ class WC_Order {
 
 function __($message, $domain) { return $message; }
 function wc_format_decimal($amount, $precision) { return (string) $amount; }
+function wc_get_order($id) { return $GLOBALS['order']; }
+function did_action($hook) { return $GLOBALS['payment_completing'] ?? false; }
+function apply_filters($hook, $value, ...$args) { return $value; }
+function add_action($hook, $callback) {}
 
 // Record the gateway's outgoing arguments without performing any network requests. CDX 2026-12-16
 class OperationsApi {
     public array $calls = [];
     public int $lookups = 0;
     public $response;
+    public $capture_error;
     public function epayment_get_payment($order) {
         $this->lookups++;
         if ($this->response === null) throw new LogicException('Unexpected provider lookup');
@@ -41,6 +52,7 @@ class OperationsApi {
 
     public function epayment_capture_payment($order, $amount, $requestid) {
         $this->calls[] = ['capture', $amount, $requestid];
+        if ($this->capture_error) throw $this->capture_error;
     }
     public function epayment_refund_payment($order, $requestid, $amount, $cents) {
         $this->calls[] = ['refund', $amount, $cents, $requestid];
@@ -55,6 +67,8 @@ class OperationsGateway extends WC_Gateway_Vipps {
     public function get_payment_method_name() { return 'Vipps'; }
     public function get_vipps_order_status($order, $statusdata = null) { return 'AUTHORIZED'; }
     public function get_payment_details($order) { throw new LogicException('Unexpected lifecycle lookup'); }
+    public function log($what, $type = 'info') {}
+    public function auto_capture($order) { return $this->maybe_complete_payment($order); }
 }
 
 function expect($actual, $expected, string $case): void {
@@ -136,10 +150,11 @@ foreach ([
     expect($before->get_remaining_capturable_amount((int) round($total * 100), $withheld), $capture, 'capture due');
     expect($gateway->capture_payment($order), true, 'capture succeeds');
     expect($gateway->api->calls[0][0], 'capture', 'capture request');
-    expect((float) $gateway->api->calls[0][1], (float) $capture, 'capture amount in øre');
+    expect($gateway->api->calls[0][1], $capture, 'capture amount in øre');
     expect($gateway->api->calls[0][2], '0:test-key', 'capture request ID');
     expect($gateway->capture_payment($order), true, 'repeat capture');
     expect(count($gateway->api->calls), 1, 'no duplicate capture');
+    expect($gateway->api->lookups, 0, 'no lookup for complete local balances');
 
     $after = $operations->get_accounting($order);
     expect($after->get_remaining_reserved_amount(), $release, 'reserved after capture');
@@ -267,3 +282,84 @@ try {
     expect($gateway->api->lookups, $lookups, 'bank transfer skips ePayment');
 }
 echo "Hosted payment accounting checks passed.\n";
+
+// Exercise both routes into the public capture method, including the later release hook. CDX 2026-12-16
+$Vipps = new class {
+    public function store_admin_notices() {}
+};
+$authorized = $details;
+$authorized['aggregate']['capturedAmount']['value'] = 0;
+$authorized['aggregate']['cancelledAmount']['value'] = 0;
+$gateway = new OperationsGateway();
+$gateway->api->response = $authorized;
+$order = new WC_Order();
+$order->meta = ['_vipps_orderid' => 'test-2', '_vipps_status' => 'AUTHORIZED', '_vipps_api' => 'epayment'];
+$initial = clone $order;
+$order->meta['_vipps_noncapturable'] = '10000';
+$gateway->maybe_capture_payment(42);
+expect($gateway->api->lookups, 1, 'status capture refreshes once');
+expect($gateway->api->calls, [['capture', 20000, '0:test-key']], 'honour earlier Woo refund');
+expect($order->saved['_vipps_capture_complete'], true, 'ready for release');
+$gateway->maybe_cancel_reserved_amount(42);
+expect($gateway->api->calls[1], ['cancel', 1], 'release surplus after capture');
+expect($order->saved['_vipps_cancelled'], 10000, 'released only the withheld amount');
+
+// A portal capture overrides valid-looking local balances. CDX 2026-12-16
+$gateway = new OperationsGateway();
+$order = clone $initial;
+$order->method = 'vipps_card';
+$order->meta += ['_vipps_amount' => 30000, '_vipps_captured' => 0, '_vipps_cancelled' => 0, '_vipps_refunded' => 0];
+$gateway->api->response = $authorized;
+$gateway->api->response['aggregate']['capturedAmount']['value'] = 30000;
+$gateway->maybe_capture_payment(42);
+expect($gateway->api->lookups, 1, 'card status capture checks for external capture');
+expect($gateway->api->calls, [], 'already captured in portal');
+expect($order->saved['_vipps_capture_complete'], true, 'external capture accounted for');
+
+foreach ([new TemporaryVippsAPIException('timeout'), $incomplete, $wrongCurrency, $inconsistent] as $failure) {
+    $gateway->api->response = $failure;
+    $order->status = 'completed';
+    $order->meta['_vipps_capture_remaining'] = 10000;
+    $lookups = $gateway->api->lookups;
+    expect($gateway->maybe_capture_payment(42), false, 'failed refresh stops capture');
+    expect($gateway->api->lookups, $lookups + 1, 'one failed lookup');
+    expect($order->saved['_vipps_capture_complete'], false, 'failed refresh blocks release');
+    expect($order->status, 'on-hold', 'failed capture follows Woo status policy');
+    $gateway->maybe_cancel_reserved_amount(42);
+    expect($gateway->api->calls, [], 'no capture or release using stale data');
+}
+
+$gateway = new OperationsGateway();
+$gateway->api->response = $authorized;
+$order = clone $initial;
+$order->total = '300.01';
+expect($gateway->maybe_capture_payment(42), false, 'one øre shortfall');
+expect($gateway->api->calls, [], 'no silent reduction to reservation');
+expect($order->get_meta('_vipps_capture_failures'), '', 'no provider failure counted');
+
+$order = clone $initial;
+$gateway->api->capture_error = new VippsAPIException('capture rejected');
+expect($gateway->auto_capture($order), false, 'automatic capture rejected');
+expect($order->get_meta('_vipps_capture_transid'), '', 'retain request ID');
+expect($order->get_meta('_vipps_capture_failures'), 1, 'capture failure counted');
+expect($order->get_meta('_vipps_captured'), 0, 'rejected capture leaves balance intact');
+expect(str_contains(implode(' ', $order->notes), 'automatically captured'), false, 'no false success note');
+$gateway->api->capture_error = null;
+expect($gateway->auto_capture($order), true, 'retry automatic capture');
+expect($gateway->api->calls[1], $gateway->api->calls[0], 'retry same capture request');
+expect($order->saved['_vipps_capture_transid'], 1, 'advance ID after success');
+expect($gateway->api->lookups, 2, 'one shortfall refresh and one automatic recovery');
+$payment_completing = true;
+$gateway->maybe_capture_payment(42);
+expect($gateway->api->lookups, 2, 'completion guard skips another refresh');
+expect(count($gateway->api->calls), 2, 'completion guard skips another capture');
+$payment_completing = false;
+
+$order = clone $initial;
+$order->meta['_vipps_api'] = 'banktransfer';
+$order->meta['_vipps_status'] = 'SALE';
+expect($gateway->maybe_capture_payment(42), true, 'immediate capture');
+expect($gateway->capture_payment($order), true, 'direct bank transfer call');
+expect($gateway->api->lookups, 2, 'no ePayment lookup for bank transfer');
+expect(count($gateway->api->calls), 2, 'no bank transfer capture');
+echo "Gateway capture integration checks passed.\n";
