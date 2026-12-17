@@ -653,7 +653,13 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         // This will create + process a refund for the captured amount (if any). IOK 2026-01-26
         // We always run this since woo will create a manual refund on this status change: we want the refund to be through our gw instead. LP 2026-06-10
-        $result = $this->wc_order_fully_refunded($order_id);
+        // If we cannot identify the payment state, skip the refund and block Woo's manual fallback. CDX 2026-12-17
+        if ($payment === 'unknown') {
+            $order->add_order_note(__('Unknown payment status','woo-vipps'));
+            $result = false;
+        } else {
+            $result = $this->wc_order_fully_refunded($order_id);
+        }
         if ($result === false) {
             if (doing_action('woocommerce_order_status_refunded')) {
                 $this->failed_status_refunds[$order_id] = true;
@@ -706,6 +712,12 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         $payment = VippsPaymentLifecycle::get_payment_status($this, $order);
         if ($payment === 'initiated' || $payment === 'cancelled') {
             return true; // Can't cancel these
+        }
+
+        if ($payment === 'unknown') {
+            $order->add_order_note(__('Unknown payment status','woo-vipps'));
+            $this->operations()->block_release($order);
+            return false;
         }
 
         $needs_refund = $sale || $payment === 'complete' || (int) $order->get_meta('_vipps_captured') > 0;
@@ -2371,8 +2383,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     // IOK 2025-08-12 Except for certain payment methods in Checkout. So.
     // IOK 2025-08-12 Removing the ecom support now, so all code will use 'state', as normalized by normalizePaymentDetails
     public function get_payment_status_from_payment_details($details) {
-           $status = $details['state'];
-           return $status;
+           return $details['state'] ?? null;
     }
 
     // Get the order status as defined by Vipps; if you have the payment details already, pass them. Will modify the order. IOK 2021-01-20

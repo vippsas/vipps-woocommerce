@@ -187,7 +187,7 @@ function expect_new_payment(array $request, string $reference, string $key, stri
     expect($GLOBALS['order']->saved_meta['_vipps_orderid'], $reference, 'saved reference');
     expect($GLOBALS['order']->transaction_id, $reference, 'WooCommerce transaction ID');
     expect($GLOBALS['order']->saved_meta['_vipps_orderurl'], 'https://pay.test/' . $reference, 'saved redirect');
-    expect($GLOBALS['order']->saved_meta['_vipps_status'], 'INITIATE', 'saved provider status');
+    expect($GLOBALS['order']->saved_meta['_vipps_status'], 'CREATED', 'saved provider status');
     expect($GLOBALS['lock_held'], false, 'lock released');
 }
 
@@ -262,12 +262,20 @@ setup_payment(new WC_Order('failed', 'vipps', $existing + ['_vipps_express_check
 expect($gateway->process_payment(42)['result'], 'success', 'retry after Express finalization');
 expect(isset($order->saved_meta['_vipps_sessiondata']), false, 'finalized retry skips shipping session');
 
-setup_payment(new WC_Order('pending', 'vipps', $existing), 'CREATED', 502);
-expect($gateway->process_payment(42), [], 'status lookup error result');
-expect($order->status, 'cancelled', 'default outcome after a status lookup error');
-expect(count($requests), 1, 'status lookup error made no new request');
-expect($lock_held, false, 'failed lookup releases lock');
-echo "Reuse, expired-attempt retry, and status-lookup failure passed.\n";
+// Neither a failed lookup nor a new provider state proves that we can replace
+// the attempt or send the customer to the old payment window. CDX 2026-12-17
+foreach ([['CREATED', 502], ['UNRECOGNIZED', 200]] as [$state, $code]) {
+    foreach (['pending', 'failed'] as $status) {
+        setup_payment(new WC_Order($status, 'vipps', $existing), $state, $code);
+        expect($gateway->process_payment(42), [], 'unresolved restart returns an error');
+        expect($notices[0][1], 'error', 'explain the failed restart');
+        expect($order->status, $status, 'preserve Woo status');
+        expect($order->saved_meta, $existing, 'keep original attempt intact');
+        expect(count($requests), 1, 'only look up the original attempt');
+        expect($lock_held, false, 'failed lookup releases lock');
+    }
+}
+echo "Reuse, expired-attempt retry, and unresolved status checks passed.\n";
 
 foreach (['AUTHORIZED', 'CAPTURED'] as $state) {
     $original_session = ['_vipps_limited_session' => 'original-hash'];

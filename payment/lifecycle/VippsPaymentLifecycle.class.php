@@ -128,7 +128,7 @@ final class VippsPaymentLifecycle {
                 $order->update_meta_data('_vipps_init_timestamp',$vippstamp);
                 $order->update_meta_data('_vipps_orderurl', $url);
 
-                $order->update_meta_data('_vipps_status','INITIATE'); // INITIATE right now
+                $order->update_meta_data('_vipps_status', 'CREATED');
                 $order->delete_meta_data('_vipps_attempt_finalized'); // This is no longer true, so set it to nothing
                 $order->delete_meta_data('_vipps_recovery_session');
 
@@ -190,19 +190,23 @@ final class VippsPaymentLifecycle {
             $oldurl = $order->get_meta('_vipps_orderurl');
 
             // Poll status at VMP here to verify session is still open. LP 2026-02-27
-            $vipps_status = 'unknown';
-            $vipps_session_open = false;
+            $status = null;
             try {
-                $vipps_status = $gateway->get_payment_details($order)['status'] ?? 'unknown';
-                if ('unknown' !== $vipps_status) {
-                    $vipps_status = $gateway->interpret_vipps_order_status($vipps_status);
-                    $vipps_session_open = 'initiated' === $vipps_status;
-                }
+                $status = $gateway->get_payment_details($order)['status'] ?? null;
             } catch (VippsAPIConfigurationException $e) {
                 throw $e;
             } catch (Exception $e) {
                 /* translators: company name, order id */
                 $gateway->log(sprintf(__('Retry-branch: error getting payment details from %1$s for order id %2$s:','woo-vipps'), $gateway->get_payment_method_name(), $order->get_id()) . "\n" . $e->getMessage(), 'error');
+            }
+
+            // A failed lookup or unfamiliar state leaves the original attempt
+            // unresolved. Keep its reference and let the shopper try again. CDX 2026-12-17
+            $vipps_status = $gateway->interpret_vipps_order_status($status);
+            if ($vipps_status === 'unknown') {
+                $gateway->log("Cannot restart order $order_id with payment status " . json_encode($status), 'warning');
+                wc_add_notice(__('Unable to start payment right now. Please try again shortly.', 'woo-vipps'), 'error');
+                return [];
             }
 
             if (in_array($vipps_status, ['authorized', 'complete'], true)) {
@@ -222,15 +226,14 @@ final class VippsPaymentLifecycle {
             $gateway->api->get_start_msn($order);
 
             // Do we have an active session we can redirect to? LP 2026-02-27
-            if ($vipps_session_open && $oldurl) {
+            if ($vipps_status === 'initiated' && $oldurl) {
                 $order->add_order_note(sprintf(__('%1$s payment restarted','woo-vipps'), $gateway->get_payment_method_name()));
                 return array('result'=>'success','redirect'=>$oldurl);
             }
 
             // If not, then we need to create a new retry session with incrementing index. LP 2026-03-12
             $retry_count = intval($order->get_meta('_vipps_retry_count')) + 1;
-            $enable_payment_retry = 'unknown' !== $vipps_status; // dont retry unknown statuses. LP 2026-03-18
-            if (apply_filters('woo_vipps_enable_payment_retry', $enable_payment_retry, $order, $vipps_status, $retry_count)) {
+            if (apply_filters('woo_vipps_enable_payment_retry', true, $order, $vipps_status, $retry_count)) {
                 /* translators: number of attempts, order id. */
                 $gateway->log(sprintf(__('Order %2$d session could not be restored, creating a new retry session (retry #%1$d).', 'woo-vipps'), $retry_count, $order_id), 'info');
                 $order->update_meta_data('_vipps_retry_count', $retry_count);
@@ -283,7 +286,7 @@ final class VippsPaymentLifecycle {
     public static function check_payment_status(WC_Gateway_Vipps $gateway, $order) {
         $status = self::get_payment_status($gateway, $order);
         // This can happen if the vipps status is set from the back end for instance. IOK 2020-08-14
-        if (!$order || $order->get_status() != 'pending' || $status == 'initiated') return $status;
+        if (!$order || $order->get_status() != 'pending' || in_array($status, ['initiated', 'unknown'], true)) return $status;
         $gateway->poll_and_check_order_status($order, true);
         return self::get_payment_status($gateway, wc_get_order($order->get_id()));
     }
@@ -310,9 +313,13 @@ final class VippsPaymentLifecycle {
 
             try {
                 $paymentdetails = $gateway->get_payment_details($order);
-                $newvippsstatus = $paymentdetails['status'];
+                $newvippsstatus = $paymentdetails['status'] ?? null;
                 $vippsstatus = $gateway->interpret_vipps_order_status($newvippsstatus);
 
+                if ($vippsstatus === 'unknown') {
+                    $gateway->log("Unrecognized payment status for order $orderid: " . json_encode($newvippsstatus), 'warning');
+                    return $oldstatus;
+                }
                 $ready = in_array($vippsstatus, ['authorized', 'complete']);
 
                 // Shipping can be interrupted after the provider status is saved. Only resume actual
@@ -686,6 +693,12 @@ final class VippsPaymentLifecycle {
         $vippsstatus = $data['status']; // Will exist now, because of the normalization IOK 2025-08-13
         $newstatus = $gateway->interpret_vipps_order_status($vippsstatus);
 
+        if ($newstatus === 'unknown') {
+            // Keep the callback payload for diagnosis and leave recovery open. CDX 2026-12-17
+            $gateway->log("Unrecognized payment status for order $order_id: " . json_encode($vippsstatus), 'warning');
+            return false;
+        }
+
         // Extract order metadata from either Checkout or Epayment - set below IOK 2025-08-13
         $transaction = array();
         $stamp = ($data['timestamp'] ?? false) ? strtotime($data['timestamp']) : time();
@@ -820,44 +833,33 @@ final class VippsPaymentLifecycle {
         }
     }
 
-    // Collapse several statuses to a known list IOK 2019-01-23
-    // Statuses still in use are annotated. IOK 2025-08-12
+    /**
+     * Translate a provider state or saved order value into the outcome used by
+     * the gateway and its filters. The Vipps APIs have changed somewhat over
+     * the years. Older orders can still contain the earlier spellings.
+     * An unfamiliar state tells us nothing about whether a payment is open,
+     * successful or safe to replace. CDX 2026-12-17
+     */
     public static function interpret_vipps_order_status($status) {
-        switch ($status) {
-            case 'INITIATE': // legacy, used by us to indicate a fresh order
-            case 'REGISTER':
-            case 'REGISTERED':
-            case 'CREATED': // Checkout, Epayment
-                return 'initiated';
-                break;
-            case 'RESERVE':
-            case 'RESERVED':
-            case 'AUTHORISED':
-            case 'AUTHORIZED': // Checkout, Epayment
-            case 'CAPTURED': // Epayment
-            case 'REFUNDED':   // epayment - this is probably authorized, because it will have had that state *before* it was refuned. IOK 2025-08-12
-                return 'authorized';
-                break;
-            case 'SALE':
-                return 'complete';
-                break;
-            case 'CANCEL':
-            case 'CANCELLED': // Epayment
-            case 'VOID':
-            case 'AUTOREVERSAL':
-            case 'AUTOCANCEL':
-            case 'AUTO_CANCEL':
-            case 'RESERVE_FAILED':
-            case 'FAILED':
-            case 'REJECTED':
-            case 'TERMINATED': // Checkout, Epayment
-            case 'ABORTED':   // Epayment
-            case 'EXPIRED':   // Epayment
-                return 'cancelled';
-                break;
-            }
-         // Default should never happen,  but just to ensure we are in our enumeration
-         return "initiated";
+        return match ($status) {
+            'CREATED' => 'initiated',
+            'AUTHORIZED' => 'authorized',
+            'ABORTED', 'EXPIRED', 'TERMINATED' => 'cancelled',
+
+            // Hosted Checkout can create a session before a payment exists.
+            // Older ePayment attempts also used INITIATE. CDX 2026-12-17
+            'INITIATE' => 'initiated',
+            'CANCEL' => 'cancelled',
+            'SALE' => 'complete', // Immediate capture, including Finnish bank transfers. CDX 2026-12-17
+
+            // Historical aliases. A captured or refunded payment was previously
+            // authorized (IOK 2025-08-12). Use the balances for amounts. CDX 2026-12-17
+            'REGISTER', 'REGISTERED' => 'initiated',
+            'RESERVE', 'RESERVED', 'AUTHORISED', 'CAPTURED', 'REFUNDED' => 'authorized',
+            'CANCELLED', 'VOID', 'AUTOREVERSAL', 'AUTOCANCEL', 'AUTO_CANCEL',
+            'RESERVE_FAILED', 'FAILED', 'REJECTED' => 'cancelled',
+            default => 'unknown',
+        };
     }
 
     // IOK 2024-01-09 If using Checkout with the BankTransfer method, which is eg. used in Finland,
@@ -890,7 +892,7 @@ final class VippsPaymentLifecycle {
         // a normalized result. IOK 2023-12-13
         if (isset($result['paymentDetails'])) {
             $details = $result['paymentDetails'];
-            $state = $state ?: $details['state'];
+            $state = $state ?: ($details['state'] ?? null);
             $result['state'] = $state;
             $details['state'] = $state;
 

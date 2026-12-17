@@ -239,7 +239,7 @@ $wrongCurrency = $details;
 $wrongCurrency['aggregate']['authorizedAmount']['currency'] = 'DKK';
 $inconsistent = $details;
 $inconsistent['aggregate']['cancelledAmount']['value'] = 30000;
-foreach ([[], ['status' => 'CANCEL'], ['reference' => 'other'] + $details, $incomplete, $wrongCurrency, $inconsistent] as $response) {
+foreach ([[], ['status' => 'CANCEL'], ['reference' => 'other'] + $details, ['state' => 'UNRECOGNIZED'] + $details, $incomplete, $wrongCurrency, $inconsistent] as $response) {
     $gateway->api->response = $response;
     $before = clone $order;
     $lookups = $gateway->api->lookups;

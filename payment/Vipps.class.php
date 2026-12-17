@@ -2843,7 +2843,7 @@ else:
         $order = wc_get_order($orderid); // Reload
         $gw = $this->gateway();
         $payment = VippsPaymentLifecycle::get_payment_status($gw, $order);
-        if ($payment == 'initiated') {
+        if (in_array($payment, ['initiated', 'unknown'], true)) {
             wp_send_json(array('status'=>'waiting', 'msg'=>__('Waiting on order', 'woo-vipps')));
             return false;
         }

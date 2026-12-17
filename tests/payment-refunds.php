@@ -134,6 +134,17 @@ check(VippsOperations::has_finished_capturing($orders[1]), 'Failed refund reopen
 check(!$gateway->releases, 'Released after failure');
 check(!is_wp_error(wc_create_refund($manual)), 'Later manual correction blocked');
 
+$orders[20] = new WC_Order(20);
+$orders[20]->meta['_vipps_status'] = 'UNRECOGNIZED';
+$in_status = true;
+check($gateway->maybe_refund_order(20) === false, 'unknown state permitted a status refund');
+check(is_wp_error(wc_create_refund(['order_id' => 20] + $manual)), 'unknown state allowed automatic manual refund');
+$in_status = false;
+$orders[20]->status = 'cancelled';
+check($gateway->maybe_cancel_order(20) === false, 'unknown state permitted cancellation');
+check($gateway->maybe_cancel_reserved_amount(20) === false, 'unknown state permitted release');
+check(count($gateway->requests) === 1 && !$gateway->releases, 'unknown state moved money');
+
 $orders[3] = new WC_Order(3);
 $orders[3]->status = 'cancelled';
 $gateway->maybe_cancel_order(3);

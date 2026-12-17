@@ -296,6 +296,26 @@ $balances = $operations->get_accounting($order);
 expect($balances->get_remaining_reserved_amount(), 12000, 'reservation saved from return poll');
 expect($operations->can_refund_manually($order, $balances), false, 'manual refund unavailable before capture');
 expect($gateway->polls, [18], 'reuse the authorization response');
+foreach ([
+    'initiated' => ['CREATED', 'INITIATE', 'REGISTER', 'REGISTERED'],
+    'authorized' => ['AUTHORIZED', 'AUTHORISED', 'RESERVE', 'RESERVED', 'CAPTURED', 'REFUNDED'],
+    'cancelled' => ['ABORTED', 'EXPIRED', 'TERMINATED', 'CANCEL', 'CANCELLED', 'VOID', 'AUTOREVERSAL',
+                    'AUTOCANCEL', 'AUTO_CANCEL', 'RESERVE_FAILED', 'FAILED', 'REJECTED'],
+    'complete' => ['SALE'],
+    'unknown' => [null, '', 'UNRECOGNIZED'],
+] as $outcome => $states) {
+    foreach ($states as $state) expect($gateway->interpret_vipps_order_status($state), $outcome, 'interpret ' . $state);
+}
+
+$order = new WC_Order(19);
+$gateway->states[19] = 'UNRECOGNIZED';
+$original = $order->meta;
+expect($gateway->poll_and_check_order_status($order), 'pending', 'unrecognized status on return');
+expect($gateway->set_order_status_by_payment_details($order, details(19, 'UNRECOGNIZED'), false), false, 'unresolved recovery');
+expect($order->meta, $original, 'retain last known state and leave recovery open');
+$gateway->states[19] = 'AUTHORIZED';
+expect($gateway->poll_and_check_order_status($order), 'processing', 'recover after an unknown state');
+expect($order->completions, 1, 'complete exactly once');
 echo "Return, delayed processing and periodic recovery checks passed.\n";
 
 // Releasing the reservation must leave captured money alone, even after a refund. CDX 2026-12-15

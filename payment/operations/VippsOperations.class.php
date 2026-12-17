@@ -154,6 +154,10 @@ final class VippsOperations {
             throw new VippsAccountingException('Missing payment state for accounting refresh.');
         }
 
+        if ($gateway->interpret_vipps_order_status($payment['state']) === 'unknown') {
+            throw new VippsAccountingException('Unrecognized payment state: ' . $payment['state']);
+        }
+
         // Validate the four ePayment amounts before compatibility normalization
         // can substitute zero for an omitted value. CDX 2026-12-16
         $aggregate = $payment['transactionAggregate'] ?? $payment['aggregate'] ?? [];
@@ -279,7 +283,7 @@ final class VippsOperations {
         $status = $order->get_status();
         if (!in_array($status, $this->get_release_statuses(), true)) return false;
         $payment = VippsPaymentLifecycle::get_payment_status($gateway, $order);
-        if ($payment === 'initiated' || $payment === 'cancelled') return false;
+        if (!in_array($payment, ['authorized', 'complete'], true)) return false;
 
         // If not in the 'cancelled' state, allow merchants that do not reserve large amounts to opt out for safety IOK 2025-02-04
         if ($status !== 'cancelled' && apply_filters('woo_vipps_never_cancel_uncaptured_money', false, $order)) {
