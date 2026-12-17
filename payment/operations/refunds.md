@@ -63,6 +63,8 @@ The Woo order total was 258.37 NOK. Rounding up the shipping reservation brought
 
 Woo now has zero left to refund. Vipps still shows 246.49 − 199.99 = 46.50 NOK retained. The manual refund explains the difference. [The regression test](../../tests/payment-refunds.php) checks the sequence and the single manual refund note.
 
+The extra øre may be due to a WooCommerce rounding bug. Woo displayed 11.88 NOK in shipping VAT on the order line but used 11.87 NOK in the order total.
+
 ## Starting with a status change
 
 Changing the status to **Refunded** reverses the sequence. Woo has already saved the status when the refund handlers run. WordPress ignores the return value of an action, so returning an error alone cannot stop the next handler.

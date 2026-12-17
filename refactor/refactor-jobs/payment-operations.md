@@ -6,6 +6,8 @@ Separate feature for later discussion — [persistent notices for failed capture
 
 ## Extraction sequence
 
+**Woo testing, 2026-12-17.** Iver confirmed that capture and refund each ran once. After full capture and refund, pay-for-order no longer offered Vipps. A separate 99-øre refund failed as expected. Woo retained the Refunded status, logged the error and created no fallback manual refund.
+
 Use the [payment state map](../../payment/operations/README.md#payment-states-for-one-order) to check that capture history survives a temporary block on release. Test a paid order reopened for editing, a failed first capture followed by a retry, a failed refund after capture, a failed release, and a paid order moved back to Pending or Failed. Include a genuinely failed attempt as a control. Verify that adding a status to `woo_vipps_release_statuses` schedules a release check independently of capture.
 
 The [standalone calculator](../../payment/operations/VippsAccounting.class.php) and [accounting tests](../../tests/payment-accounting.php) cover provider balances, outstanding capture and the refund split for a single set of balances. The [order reader](../../payment/operations/VippsOperations.class.php) has [comparison tests](../../tests/payment-operations.php) against both normalized aggregate formats, local capture, refund and cancellation writes, and recovery of incomplete or inconsistent metadata.
