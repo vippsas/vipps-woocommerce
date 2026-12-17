@@ -50,7 +50,7 @@ The REST endpoint currently restores the original session in an isolated request
 
 | When | Where to look |
 | --- | --- |
-| Start Express | [Payment initiation](../lifecycle/VippsPaymentLifecycle.class.php#L73) checks `_vipps_express_checkout` and skips populated partial orders. [Hosted Checkout](../vipps_checkout/VippsCheckout.class.php#L532) saves its session separately. Both use the gateway's public `save_session_in_order()`. |
+| Start Express | [Payment initiation](../lifecycle/VippsPaymentLifecycle.class.php#L101) checks `_vipps_express_checkout` and skips populated partial orders. [Hosted Checkout](../vipps_checkout/VippsCheckout.class.php#L532) saves its session separately. Both use the gateway's public `save_session_in_order()`. |
 | Save the session | [VippsExpress::save_session_in_order()](VippsExpress.class.php#L9) writes `express_customer_id` to the Woo session, saves it and stores the cookie as JSON in `_vipps_sessiondata` when available. This currently includes virtual purchases. |
 | Quote shipping | The [shipping callback](VippsExpressShipping.class.php#L1113) restores the order's session before calculating rates. |
 | Finish without a shopper return | The delayed callback worker and periodic failsafe use a synchronous [REST request](VippsExpress.class.php#L1312). The endpoint takes the order lock and rechecks whether the order is already populated before restoring the session. The worker reloads the order afterwards. See [shipping recovery](../lifecycle/README.md#how-shipping-survives-an-interrupted-request). |

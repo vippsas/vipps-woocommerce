@@ -2338,7 +2338,7 @@ else:
 
             $ok = $this->gateway()->handle_callback($result, $order, false, $iswebhook);
             if ($ok) {
-                // This runs only if the callback actually handled the order, if not, then the order was handled by poll.
+                // The historical hook name refers to accepting the callback. The worker runs later. CDX 2026-12-17
                 do_action('woo_vipps_callback_handled_order', $order);
             }
 
@@ -2374,11 +2374,11 @@ else:
 
         $gw = $this->gateway();
 
-        // If neccessary, the order session will be restored in this method, and if so it will be reset before the exit happens
-        // to reduce issues with users simultaneously returning to the store. IOK 2023-07-18
+        // Session restoration moved from callback receipt to the separate REST
+        // request used for partial orders. IOK 2023-07-18, CDX 2026-12-17
         $ok = $gw->handle_callback($result, $order, $ischeckout);
         if ($ok) {
-            // This runs only if the callback actually handled the order, if not, then the order was handled by poll.
+            // The historical hook name refers to accepting the callback. The worker runs later. CDX 2026-12-17
             do_action('woo_vipps_callback_handled_order', $order);
         }
 

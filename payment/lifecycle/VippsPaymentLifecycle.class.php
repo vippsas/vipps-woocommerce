@@ -2,17 +2,37 @@
 
 defined('ABSPATH') || exit;
 
+    /**
+     * Manage one-time Vipps payment attempts from initiation until WooCommerce
+     * has handled the outcome. One Woo order can have several attempts, each
+     * with its own Vipps reference. Decide whether to resume an existing payment,
+     * recover an authorization or start a new attempt.
+     *
+     * Normally the shopper returns and we poll Vipps. A delayed callback worker
+     * and a periodic job provide two successive failsafes. Express and hosted
+     * Checkout may need to populate a partial order before Woo can complete payment.
+     *
+     * See payment/lifecycle/README.md for the flow and debugging guide.
+     * See payment/operations/README.md for capture, refunds and release of funds.
+     * CDX 2026-12-17
+     */
 final class VippsPaymentLifecycle {
 
-    // IOK 2018-04-20 Initiate payment at Vipps and redirect to the Vipps payment terminal.
+    /**
+     * Start or resume payment for a Woo order. Return the redirect to the caller
+     * or an empty array when payment cannot proceed. A successful redirect can
+     * lead back to the store if Vipps already authorized an earlier attempt.
+     *
+     * Hold the order lock across the lookup and creation request so a second
+     * click can reuse the first result. IOK 2018-04-20, CDX 2026-12-17
+     */
     public static function process_payment(WC_Gateway_Vipps $gateway, $order_id) {
         global $woocommerce, $Vipps;
         if (!$order_id) return [];
 
         do_action('woo_vipps_before_process_payment',$order_id);
 
-
-        // Wait for a lock for 5 seconds, which should be enough if we are in a double-click scenario here
+        // Allow a second click up to five seconds to see the first result. CDX 2026-12-17
         $lock = $gateway::lockOrder($order_id, 10, 5000);
         if (!$lock) {
             $msg = sprintf(__('Cannot get order lock in process_payment for order %1$d after 5 seconds. Please contact the developers', 'woo-vipps'), $order_id);
@@ -20,9 +40,7 @@ final class VippsPaymentLifecycle {
             wc_add_notice( __('Unable to start payment right now. Please try again shortly.', 'woo-vipps'), 'error');
             return [];
         }
-        // with-lock-held starts here
         try {
-            // From the request, get either    [billing_phone] =>  or [vipps phone]
             $phone = '';
             if (isset($_POST['vippsphone'])) {
                 $phone = trim(sanitize_text_field($_POST['vippsphone']));
@@ -31,13 +49,13 @@ final class VippsPaymentLifecycle {
                 $phone = trim(sanitize_text_field($_POST['billing_phone']));
             }
 
-            // This is for express checkout if we know the customers' phone.
+            // Express may have the phone number only on the Woo customer. CDX 2026-12-17
             // thanks to sOndre @ github for reporting , https://github.com/vippsas/vipps-woocommerce/issues/22
             if (!$phone && WC()->customer) {
                 $phone = WC()->customer->get_billing_phone();
             }
 
-            // No longer the case for V2 of the API
+            // The phone number became optional in API v2. CDX 2026-12-17
             if (false && !$phone) {
                 wc_add_notice(sprintf(__('You need to enter your phone number to pay with %1$s','woo-vipps'), $gateway->get_payment_method_name()) ,'error');
                 return [];
@@ -46,7 +64,7 @@ final class VippsPaymentLifecycle {
             $content = null;
             $order = wc_get_order($order_id);
 
-            // Should be impossible, but there we go IOK 2022-04-21
+            // Check again under the lock. Another request may already have finished. IOK 2022-04-21, CDX 2026-12-17
             if (! $order->has_status(['pending', 'failed'])) {
                 $gateway->log(sprintf(__("Trying to start order %1\$s with status %2\$s - only 'pending' and 'failed' are allowed, so this will fail", 'woo-vipps'), $order_id, $order->get_status()));
                 wc_add_notice(sprintf(__('This order cannot be paid with %1$s - please try another payment method or try again later', 'woo-vipps'), $gateway->get_payment_method_name()), 'error');
@@ -83,11 +101,8 @@ final class VippsPaymentLifecycle {
                 $gateway->save_session_in_order($order);
             }
             $returnurl= $Vipps->payment_return_url();
-            // If we are using express checkout, use this to handle the address stuff
-            // IOK 2018-11-19 also when *not* using express checkout. This allows us to pass the order-id in the return URL and use this as a password in case the sesson has been lost.
 
             try {
-                // If the order was 'failed', it isnt any more! yet!
                 if ($order->get_status() == 'failed') {
                     $order->set_status('pending', __('Setting order status to pending to start payment', 'woo-vipps'));
                 }
@@ -97,9 +112,9 @@ final class VippsPaymentLifecycle {
                 // IOK 2019-11-19 We have to do this because even though we actually store the order ID in the
                 // session, we can a) be redirected to another browser than the one with
                 // the session, and b) some plugins wipe the session for guest purchases.
-                // So we might need to restore (enough of the) session to get to the than you page, even if the session is gone
+                // So we might need to restore (enough of the) session to get to the thank you page, even if the session is gone
                 // or in another castle.
-                // IOK 2023-01-23 store the limited session in the order instead and separeted it from the authtoken
+                // IOK 2023-01-23 store the limited session in the order instead and separated it from the authtoken
                 // IOK 2026-12-02 Now replaces the _vipps_pending_order entirely
                 $limited_session = $gateway->generate_authtoken();
                 $returnurl = add_query_arg('ls',$limited_session,$returnurl);
@@ -129,7 +144,7 @@ final class VippsPaymentLifecycle {
                 $order->update_meta_data('_vipps_orderurl', $url);
 
                 $order->update_meta_data('_vipps_status', 'CREATED');
-                $order->delete_meta_data('_vipps_attempt_finalized'); // This is no longer true, so set it to nothing
+                $order->delete_meta_data('_vipps_attempt_finalized');
                 $order->delete_meta_data('_vipps_recovery_session');
 
                 $name = $gateway->get_payment_method_name();
@@ -139,7 +154,7 @@ final class VippsPaymentLifecycle {
                 $order->save();
                 do_action('woo_vipps_before_redirect_to_vipps',$order_id);
 
-                // This will send us to a receipt page where we will do the actual work. IOK 2018-04-20
+                // Return the URL to Woo. The checkout integration handles navigation. CDX 2026-12-17
                 return array('result'=>'success','redirect'=>$url);
 
             } catch (TemporaryVippsApiException $e) {
@@ -179,13 +194,16 @@ final class VippsPaymentLifecycle {
         }
     }
 
-    // Return a gateway result for a resolved attempt, or null to continue with a new attempt. CDX 2026-12-14
+    /**
+     * Decide what a repeated process_payment() call should do under the lock.
+     * Return a redirect for reuse or recovery, [] to stop, or null to let the
+     * caller create a payment. Only an approved retry advances the retry count.
+     * A failed lookup leaves the existing attempt intact. CDX 2026-12-17
+     */
     private static function resolve_existing_attempt(WC_Gateway_Vipps $gateway, $order, $order_id, $vipps): ?array {
-        // If the Vipps order already has an init-timestamp, we should *not* call init_payment again,
-        // in the *normal* case, this is a user who have lost their vipps session, so it suffices to
-        // just return the stored vipps session URL (eg. the user used the Back button.) If abandoned, the
-        // order will eventually be cancelled. Changes in the cart will result in a new order anyway.
-        // Note: we now also support restarting the payment with a new retry session if there is no stored vipps session. LP 2026-03-12
+        // The shopper may simply have used Back. Check the stored payment before
+        // reusing its URL. A replacement session needs a new reference even though
+        // the Woo order stays the same. LP 2026-03-12, CDX 2026-12-17
         if ($order->get_meta('_vipps_init_timestamp')) {
             $oldurl = $order->get_meta('_vipps_orderurl');
 
@@ -210,7 +228,7 @@ final class VippsPaymentLifecycle {
             }
 
             if (in_array($vipps_status, ['authorized', 'complete'], true)) {
-                // Keep the original return link valid while the shopper recovers this payment.
+                // Keep the original return link valid during recovery. CDX 2026-12-17
                 $limited_session = $gateway->generate_authtoken();
                 $order->update_meta_data('_vipps_recovery_session', wp_hash_password($limited_session));
                 if ($order->has_status('failed')) {
@@ -266,7 +284,11 @@ final class VippsPaymentLifecycle {
             || (bool) $order->get_date_completed('edit');
     }
 
-    // Whether the order is possible to restart with a retry session at VMP. LP 2026-03-18
+    /**
+     * Can a failed payment leave this order available for pay-for-order?
+     * Partial orders need their customer and any shipping details first.
+     * The caller also checks the retry policy. LP 2026-03-18, CDX 2026-12-17
+     */
     public static function order_is_vipps_retryable($order_id) {
         $order = wc_get_order($order_id);
         if (!$order || self::payment_prevents_restart($order)) return false;
@@ -283,6 +305,12 @@ final class VippsPaymentLifecycle {
         return $order ? $gateway->interpret_vipps_order_status($order->get_meta('_vipps_status')) : 'cancelled';
     }
 
+    /**
+     * Hosted Checkout still uses this legacy check. A pending order with a
+     * known outcome can trigger a poll and a Woo status change. For a read-only
+     * check use get_payment_status(). Review removal with hosted Checkout.
+     * CDX 2026-12-17
+     */
     public static function check_payment_status(WC_Gateway_Vipps $gateway, $order) {
         $status = self::get_payment_status($gateway, $order);
         // This can happen if the vipps status is set from the back end for instance. IOK 2020-08-14
@@ -291,8 +319,14 @@ final class VippsPaymentLifecycle {
         return self::get_payment_status($gateway, wc_get_order($order->get_id()));
     }
 
-    // Check status of order at Vipps, in case the callback has been delayed or failed.
-    // Should only be called if in status 'pending'; it will modify the order when status changes.
+    /**
+     * Poll Vipps on the shopper's return or a waiting-page check. Return the
+     * Woo order status so the controller can decide whether to keep waiting.
+     *
+     * Reload under the lock. An authorization already saved on a pending order
+     * may still need population or Woo completion. A busy lock or failed lookup
+     * leaves the order for a later check. CDX 2026-12-17
+     */
     public static function poll_and_check_order_status(WC_Gateway_Vipps $gateway, $order, $allow_retry = true) {
         global $Vipps;
         $orderid = $order->get_id();
@@ -343,17 +377,15 @@ final class VippsPaymentLifecycle {
                     $order->update_meta_data('_vipps_capture_guaranteed_until', strtotime($paymentdetails['captureGuaranteedUntil']));
                 }
 
-                // Extract order metadata from either Checkout or Epayment - set below IOK 2025-08-13
-                if (!empty($paymentdetails)) {
+                // A synthetic CANCEL supplies only the status. Keep the saved transaction details. CDX 2026-12-17
+                if (!empty($paymentdetails['paymentDetails'])) {
                     // checkout has a string, epayment has an array with upper case "type" and apparently, cardBin IOK 2025-08-12
                     $paymentMethod = $paymentdetails['paymentMethod'] ?? "epayment";
-                    // After normalization, all APIs will have data here.
                     $details = $paymentdetails['paymentDetails'];
                     if (isset($details['paymentMethod'])) {
                         $paymentMethod = $details['paymentMethod'];
                     }
                     if (!is_string($paymentMethod)) {
-                        // should be WALLET
                         $paymentMethod = $paymentMethod['type'] ?? "epayment";
                     }
                     $transaction = array();
@@ -380,16 +412,15 @@ final class VippsPaymentLifecycle {
                 return $oldstatus;
             }
 
-            // We have a completed order, but the callback haven't given us the payment details yet - so handle it.
+            // Populate the partial order before Woo sends confirmation to the customer. CDX 2026-12-17
             if (($vippsstatus == 'authorized' || $vippsstatus=='complete') && $order->get_meta('_vipps_express_checkout')) {
 
                 do_action('woo_vipps_express_checkout_get_order_status', $paymentdetails);
                 $order_populated = VippsExpress::is_order_populated($order);
 
                 if ($order_populated) {
-                    // Callback has handled the situation, do nothing
+                    // An earlier request already populated this order. CDX 2026-12-17
                 } elseif ($paymentdetails['shippingDetails'] ?? "") {
-                    // We need to set shipping details here
                     $billing = isset($paymentdetails['billingDetails']) ? $paymentdetails['billingDetails'] : false;
                     $gateway->set_order_shipping_details($order,$paymentdetails['shippingDetails'], $paymentdetails['userDetails'], $billing, $paymentdetails);
                     if (!VippsExpress::is_order_populated($order)) {
@@ -409,7 +440,7 @@ final class VippsPaymentLifecycle {
                             $order->update_status('cancelled', sprintf(__('Could not get address info for order from %1$s', 'woo-vipps'), Vipps::CompanyName()));
                             self::save_attempt_outcome($order);
                         } else {
-                            // NOOP - the vipps checkout session can still be active, so we need to let it be
+                            // A later poll may still supply the address. CDX 2026-12-17
                             $gateway->log(sprintf(__("No address information for order %2\$d, but there still might be an active %1\$s session for it, so do not cancel it.", 'woo-vipps'), Vipps::CheckoutName(), $order->get_id()));
                         }
                     }
@@ -463,7 +494,15 @@ final class VippsPaymentLifecycle {
         return $saved === '' || $saved === (string) $merchant;
     }
 
-    // Handle the callback from Vipps ePayment
+    /**
+     * Record an ePayment event or hosted Checkout callback after the HTTP
+     * controller has verified it. Check the merchant and payment reference
+     * before saving the payload and notifying extensions.
+     *
+     * True means Action Scheduler accepted the job. Woo may still be pending.
+     * The return poll gets the first chance to handle payment so the shopper
+     * need not wait for the worker. LP 2026-03-27, CDX 2026-12-17
+     */
     public static function handle_callback(WC_Gateway_Vipps $gateway, $result, $order, $ischeckout=false, $iswebhook=false) {
 
         $vippsorderid = $result['orderId'];
@@ -494,19 +533,14 @@ final class VippsPaymentLifecycle {
             $order->add_order_note(sprintf(__('Message from %1$s: %2$s','woo-vipps'), $gateway->get_payment_method_name(), $errorInfo['errorMessage']));
         }
 
-        // New callback handling: schedule an Action Scheduler job to process it. The purpose of processing callback
-        // is to set finalize the order (set order status, set shipping for express) in the case when customer does
-        // not return to the store, because then poll does not run. LP 2026-03-27
 
-        // Record receipt immediately, before the scheduled job runs (LP 2026-03-30).
-        // This lets support check whether callbacks reach the store even when
-        // the return poll already handled the payment. CDX 2026-12-17
+        // Record receipt before scheduling. A later poll may finish the order
+        // before the worker runs. LP 2026-03-30, CDX 2026-12-17
         $order->update_meta_data('_vipps_callback_received_at', time());
         // Store the callback data in the order. We'll do a cleanup of this when the scheduled job runs. IOK 2026-04-21
         $order->update_meta_data('_vipps_callback_data', $result);
         $order->save_meta_data();
 
-        // Run callback actions for callback received as soon as it is actually received.
         $transaction = []; // No longer provided. IOK 2026-05-06
         do_action('woo_vipps_callback_received', $order, $result, $transaction);
 
@@ -517,8 +551,7 @@ final class VippsPaymentLifecycle {
             'payment_reference' => $vippsorderid,
             'payment_msn' => (string) $merchant,
         ];
-        // We'll check the status of this order in a minute. At that time, the customer should have been able to return to the store
-        // and have the order finalized the 'normal' way, but if they don't, we'll handle it async. 2026-04-21
+        // Give the return poll a minute before the worker can run. CDX 2026-12-17
         $scheduled_at = time() + 60;
         $action_id = as_schedule_single_action($scheduled_at, 'woo_vipps_action_process_callback', $action_args, 'woo-vipps', false);
         if ($action_id) {
@@ -533,11 +566,18 @@ final class VippsPaymentLifecycle {
             return false;
         }
 
-        // Signal that we in fact handled the order.
         return true;
     }
 
-    /** Runs in action scheduler: sync woo status from Vipps callback data. Handle shipping etc. for Express. LP 2026-03-31 */
+    /**
+     * Apply a saved callback if the shopper did not return or the poll left
+     * the order pending. A stale job must never process or clear a newer
+     * attempt's payload. A matching job can discard it once Woo has moved on.
+     *
+     * For a pending order, build payment details for the same handler the
+     * periodic poll uses. Keep the payload if that handler reports failure.
+     * LP 2026-03-31, CDX 2026-12-17
+     */
     public static function action_process_callback(WC_Gateway_Vipps $gateway, $order_id, $is_checkout, $is_webhook, $payment_reference = null, $payment_msn = null) {
         /* translators: order id */
         $gateway->log(sprintf(__('Callback process action running for order %1$s.', 'woo-vipps'), $order_id));
@@ -561,7 +601,7 @@ final class VippsPaymentLifecycle {
 
         $oldstatus = $order->get_status();
         if ($oldstatus != 'pending') {
-            // Actually, we are ok with this order, abort the callback handler. IOK 2018-05-30
+            // Woo has already handled the order. Discard this matching payload. IOK 2018-05-30, CDX 2026-12-17
             $order->delete_meta_data('_vipps_callback_data');
             $order->save_meta_data();
             clean_post_cache($order->get_id());
@@ -569,20 +609,15 @@ final class VippsPaymentLifecycle {
             $gateway->log(sprintf(__('Callback process action aborted since %1$s is not pending.','woo-vipps'), $order_id), 'info');
             return false;
         }
-        // The payment details field is passed in Checkout, not in Express, but none of them are complete, so we fill out the values
-        // depending on which one we are IOK 2025-08-13
+        // Hosted Checkout supplies partial paymentDetails. ePayment sends the
+        // event name and amount at the top level. IOK 2025-08-13, CDX 2026-12-17
         $details = [];
-        // Checkout has this as a field, containing *some* of the neccessary data
         if (isset($data['paymentDetails'])) {
-            // Checkout. The sesssion states are # "SessionCreated" "PaymentInitiated" "SessionExpired" "PaymentSuccessful" "PaymentTerminated"
-            // -- we should only get callbacks for successful sessions actually.
-
             $details = $data['paymentDetails'];
             $data['state'] = $data['sessionState'] == 'PaymentSuccessful' ? 'AUTHORIZED' : ($data['sessionState'] == 'PaymentTerminated' ? 'TERMINATED' : 'CREATED');
             $details['state']  = $data['state'];
             $details['paymentMethod'] = $data['paymentMethod'];
         } else {
-            // This should be an epayment webhook callback; which we need to add a lot of data for to get a valid "paymentDetails".
             $details = [];
             $data['state'] = $data['name'];  // The name of the callback - which should be AUTHORIZED, TERMINATED etc
             $details['state']  = $data['name'];
@@ -611,8 +646,8 @@ final class VippsPaymentLifecycle {
         if ($ok) {
             /* translators: payment method name */
             $order->add_order_note(sprintf(__('%1$s callback processed','woo-vipps'), $gateway->get_payment_method_name()));
-            // We're done, so delete the callback data. IOK 2026-04-22
-            // This is not ran if the order is completed by the periodic status checker. IOK 2026-11-24
+            // Only the worker clears the payload. A periodic poll can finish the order
+            // while leaving the callback available. IOK 2026-04-22, IOK 2026-11-24, CDX 2026-12-17
             $order->delete_meta_data('_vipps_callback_data');
             $order->save_meta_data();
         } else {
@@ -622,9 +657,12 @@ final class VippsPaymentLifecycle {
         }
     }
 
-    // This job runs in the wp-cron context and checks if there are *old* pending orders with payment method Vipps. If so, it will
-    // check if the status of these orders are now known. This is intended to handle the case where a user does not return
-    // to the store and the Vipps callback fails for whatever reason.  IOK 2021-06-21
+    /**
+     * Find pending wallet and card orders that may have missed both the
+     * shopper's return and a usable callback. Allow eight minutes from
+     * initiation for the other paths to finish. Only scan orders created
+     * in the last seven days. IOK 2021-06-21, CDX 2026-12-17
+     */
     public static function cron_check_for_missing_callbacks(Vipps $vipps) {
         $eightminutesago = time() - (60*8);
         $sevendaysago = time() - (60*60*24*7);
@@ -699,8 +737,16 @@ final class VippsPaymentLifecycle {
         return $order_status;
     }
 
-    // Called either by periodic job or by action_process_callback with the callback data *or* with payment details fetched with poll.
-    // sets order status if neccessary, and will populate the partial order for Express via HTTP call if necessary. IOK 2026-05-06
+    /**
+     * Apply the outcome supplied by the delayed worker or periodic poll.
+     * Populate partial orders in a synchronous REST request before completing
+     * payment. The worker uses the return value to decide whether to discard
+     * the callback payload.
+     *
+     * False leaves recovery open for an unknown outcome, incomplete population
+     * or a terminal result Woo has yet to apply. A known in-progress state
+     * returns true without finalizing the attempt. IOK 2026-05-06, CDX 2026-12-17
+     */
     public static function set_order_status_by_payment_details(WC_Gateway_Vipps $gateway, $order, $data, $allow_retry=true) {
         // Only this handler needs to know how the balances were obtained. Keep
         // the normalized data passed to integrations unchanged. CDX 2026-12-17
@@ -729,12 +775,12 @@ final class VippsPaymentLifecycle {
         $transaction['paymentmethod'] = $details['paymentMethod'] ?? "";
         $gateway->order_set_transaction_metadata($order, $transaction);
 
-        // Dont do anything if order is not finalized. LP 2026-08-31
+        // An open payment needs no Woo transition yet. LP 2026-08-31, CDX 2026-12-17
         if (!in_array($newstatus, ['authorized', 'complete', 'cancelled'])) {
             return true;
         }
 
-        // This order is ready to set order shipping details etc for IOK 2025-09-19
+        // Only a successful payment requires population. IOK 2025-09-19, CDX 2026-12-17
         $ready = in_array($newstatus, ['authorized', 'complete']);
 
         if ($ready) {
@@ -745,8 +791,9 @@ final class VippsPaymentLifecycle {
 
         $is_express_or_checkout = $order->get_meta('_vipps_express_checkout');
 
-        // Handle session and shipping through http, because we dont want to mess with session here in wp cron (action scheduler). LP 2026-03-30
-        // NB: This is and must be a *synchronous call*. When done, the order will have shipping, addresses etc. IOK 2026-05-06.
+        // Restore the customer session in a separate request. Wait for that request
+        // so we can check population before completing payment and sending email.
+        // LP 2026-03-30, IOK 2026-05-06, CDX 2026-12-17
         $order_populated = VippsExpress::is_order_populated($order);
 
         if ($ready && $is_express_or_checkout && !$order_populated) {
@@ -773,8 +820,8 @@ final class VippsPaymentLifecycle {
                 $gateway->log(sprintf(__('Process callback action failed to finalize shipping through http rest endpoint for order %1$s: %2$s', 'woo-vipps'), $order->get_id(), $response_msg), 'error');
             }
 
-            // The endpoint set the address and email in another request, so reload the order. On the old copy
-            // the billing email is empty and WooCommerce skips the order confirmation to the customer.
+            // Reload even after a timeout. The endpoint may have saved the address
+            // while this copy still lacks the email Woo needs for confirmation. CDX 2026-12-17
             $order = self::reload_order($order_id) ?: $order;
         }
 
@@ -789,7 +836,7 @@ final class VippsPaymentLifecycle {
         }
 
         // This must happen *after* populating the partial order, as above. IOK 2026-05-06
-        // the only status we now care about is AUTHORIZED. Previously we had AUTHORISED and RESERVED and RESERVE as well. And SALE.
+        // Here we test the provider values directly. The return poll uses interpreted statuses. CDX 2026-12-17
         if ($vippsstatus == 'AUTHORIZED') {
             if (self::should_save_authorization_balances($order, $details, $reconstructed)) {
                 $order = $gateway->update_vipps_payment_details($order, $data);
@@ -797,7 +844,7 @@ final class VippsPaymentLifecycle {
             $gateway->payment_complete($order);
         } else if ($vippsstatus == 'SALE') {
           // Direct capture needs special handling because most of the meta values we use are missing IOK 2019-02-26
-          // Actually not supported anymore, but keep logic. IOK 2025-08-13
+          // Retained for compatibility after the old direct capture flow disappeared. IOK 2025-08-13, CDX 2026-12-17
           // Still supported for finnish direct bank transfer. IOK 2026-04-22
           $order->add_order_note(sprintf(__('Payment captured directly at %1$s', 'woo-vipps'), $gateway->get_payment_method_name()));
           $order = $gateway->update_vipps_payment_details($order); // Refresh stale callback data before Woo completion hooks run. CDX 2026-12-14
@@ -862,7 +909,11 @@ final class VippsPaymentLifecycle {
         return $finalized;
     }
 
-    // Used by both poll_and_check_order_status and handle_callback - sets the neccessary order metadata after a successful (or not vipps transaction). IOK 2025-08-13
+    /**
+     * Record the time, amount, currency and provider status for the order screen.
+     * The caller saves the order. Capture, refund and release balances come from
+     * the payment aggregate separately. IOK 2025-08-13, CDX 2026-12-17
+     */
     public static function order_set_transaction_metadata($order, $transaction) {
         // Set Vipps metadata as early as possible
         $vippsstamp = strtotime($transaction['timeStamp']);
@@ -920,17 +971,17 @@ final class VippsPaymentLifecycle {
         };
     }
 
-    // Give polls and callbacks a common payment structure. Filters and hooks also
-    // consume the older orderId, status, transactionSummary and transactionLogHistory
-    // keys, so keep them alongside their ePayment equivalents. CDX 2026-12-17
-    // IOK 2024-01-09 If using Checkout with the BankTransfer method, which is eg. used in Finland,
-    //  we are (currently) not receiving any  'state' or 'aggregate', so add this iff the payment is successful.
-    // The reason for this is that this payment type does not actually use the epayment API at all (!)
-    // Also moved some other compatibility code here -
-    //  --- reference used to be orderId
-    //  --- state used to be status
-    //  --- there used to be a transactionSummary field
-    //  --- at one point there was a 'transactionAggregate' instead of an 'aggregate'
+    /**
+     * Give payment lookups and reconstructed callbacks the fields expected by
+     * the lifecycle and by existing integrations. Keep orderId alongside reference,
+     * status alongside state, and derive transactionSummary from either aggregate
+     * spelling. Missing amounts default to zero for compatibility. Verify the
+     * original balances before using them for financial operations.
+     *
+     * Hosted Finnish bank transfers have no ePayment state or aggregate. A
+     * successful transfer supplies the amount for both authorization and capture.
+     * IOK 2024-01-09, CDX 2026-12-17
+     */
     public static function normalizePaymentDetails(WC_Gateway_Vipps $gateway, $result) {
         // the 'reference' used to be an 'orderId', keep for compatibility.
         $result['orderId']  = $result['reference'];
@@ -949,8 +1000,7 @@ final class VippsPaymentLifecycle {
         // Sometimes we get the state at top level, sometimes in paymentDetails.
         $state = $result['state'] ?? false;
 
-        // Now, if we don't have payment details, we should have a dead session or something like it. If we do, we can cretae
-        // a normalized result. IOK 2023-12-13
+        // A closed session may have a state but no payment details to summarize. IOK 2023-12-13, CDX 2026-12-17
         if (isset($result['paymentDetails'])) {
             $details = $result['paymentDetails'];
             $state = $state ?: ($details['state'] ?? null);
@@ -961,16 +1011,15 @@ final class VippsPaymentLifecycle {
             $aggregate =  (isset($details['transactionAggregate']))  ? $details['transactionAggregate'] : $details['aggregate'];
 
             // if 'AUTHORISED' and directCapture is set and true, set to SALE which will set the order to complete
-            // IOK 2025-08-12: This is never true anymore - directCapture is never set and the SALE state does not seem to exist.
-            //  this was an extra feature for merchants with special products however, so keep the logic just in case.
+            // Older merchant agreements allowed direct capture. Keep the old flag
+            // separate from the bank transfer case above. IOK 2025-08-12, CDX 2026-12-17
             if (($result['state'] == 'AUTHORISED' || $result['state'] == "AUTHORIZED") && isset($result['directCapture']) && $result['directCapture']) {
                 $result['state'] = "SALE";
             }
 
             # the transactionSummary used to contain the information now present in 'aggregate', so map it back for compatibility.
             $transactionSummary = array();
-            // Always NOK at this point, but we also don't care because the order has the currency
-            // IOK 2024-03-22 Now supports other currencies, but we still don't care.
+            // The legacy summary stores minor units only. Woo supplies the order currency. IOK 2024-03-22, CDX 2026-12-17
             $transactionSummary['capturedAmount'] = isset($aggregate['capturedAmount']) ?   $aggregate['capturedAmount']['value'] : 0;
             $transactionSummary['refundedAmount'] = isset($aggregate['refundedAmount']) ? $aggregate['refundedAmount']['value'] : 0;
             $transactionSummary['cancelledAmount'] =isset($aggregate['cancelledAmount']) ? $aggregate['cancelledAmount']['value'] : 0;
@@ -1003,9 +1052,15 @@ final class VippsPaymentLifecycle {
         return wc_get_order($order_id);
     }
 
-    // Reworked completely because somehow the "pay for order"-endpoint can very rarely do two process_payment calls, so we need a
-    // lock that allows for waiting (via spins). We implement this portably using the wp_options table instead of the mysql locking mechanism -
-    // that one is global and not per database, so this seems safer - even though we have to handle our own timeouts. IOK 2026-11-20
+    /**
+     * Acquire a short lease for one Woo order. Return the lock for unlockOrder()
+     * or false when acquisition fails. The lease lasts seconds. The optional
+     * wait for a competing request is in milliseconds.
+     *
+     * Concurrent pay-for-order requests can both reach process_payment(). Using
+     * the site's options table avoids server-wide MySQL locks. The lease can
+     * expire during a slow request. IOK 2026-11-20, CDX 2026-12-17
+     */
     public static function lockOrder($order, $seconds=30, $wait_for_milliseconds=0) {
         $seconds = max(1, (int) ceil($seconds));
         // First, allow users to override using whatever lock they have available. IOK 2026-11-20
@@ -1045,6 +1100,7 @@ final class VippsPaymentLifecycle {
         return false;
     }
 
+    // A diagnostic snapshot only. Call lockOrder() to acquire the lease. CDX 2026-12-17
     public static function isLocked($order) {
         global $wpdb;
         $orderid = $order instanceof WC_Order ? $order->get_id() : absint($order);
@@ -1054,6 +1110,7 @@ final class VippsPaymentLifecycle {
         return apply_filters('woo_vipps_order_locked', $locked, $order);
     }
 
+    // Release by row ID so a late shutdown cannot delete a newer lease for the order. CDX 2026-12-17
     public static function unlockOrder($lock) {
         if (has_action('woo_vipps_unlock_order')) {
             return do_action('woo_vipps_unlock_order', $lock);
@@ -1085,10 +1142,10 @@ final class VippsPaymentLifecycle {
             // Keep in mind, checkout will fall through to here if the checkout session initialization failed. LP 2026-04-29
             $result = $gateway->api->epayment_get_payment($order);
         } catch (Exception $e) {
-            // We don't know about this transaction, so allow cancel IOK 2026-04-29
+            // Treat HTTP 402 and 404 as a missing payment. IOK 2026-04-29, CDX 2026-12-17
             if ($e instanceof VippsAPIException && in_array((int) $e->responsecode, [402, 404], true)) return true;
 
-            // If Vipps is unreachable, be safe and don't delete
+            // Other lookup errors leave the outcome unknown. Block cancellation. CDX 2026-12-17
             $vipps->log(($hosted ? "Checkout: " : "") . sprintf(__("Cannot get status of %1\$d at %2\$s in woocommerce_cancel_unpaid_order, not allowing deletion: %3\$s", 'woo-vipps'), $order->get_id(), Vipps::CompanyName(), $e->getMessage()));
             return false;
         }

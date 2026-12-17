@@ -372,6 +372,22 @@ $order->stay_pending = false;
 $Vipps->check_status_of_pending_order($order, false);
 expect($order->status, 'cancelled', 'periodic cancellation without transaction details');
 expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, 'periodic cancellation finalizes attempt');
+
+// A short CANCEL response resolves the attempt without supplying new transaction data. CDX 2026-12-17
+foreach ([30 => 'failed', 31 => 'cancelled'] as $id => $expected) {
+    $order = new WC_Order($id);
+    $gateway->states[$id] = 'CANCEL';
+    $saved = ['_vipps_amount' => 6038, '_vipps_currency' => 'NOK', '_vipps_callback_timestamp' => 123];
+    $order->meta += $saved;
+    $allow_retry = $expected === 'failed';
+    expect($gateway->poll_and_check_order_status($order, $allow_retry), $expected, 'return respects retry policy');
+    expect($order->get_meta('_vipps_status'), 'CANCEL', 'return retains synthetic cancellation');
+    foreach ($saved as $key => $value) {
+        expect($order->get_meta($key), $value, "short cancellation preserves $key");
+    }
+    expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, 'return finalizes cancelled attempt');
+}
+
 // Capture what was known at the first check, even if the lookup fails. CDX 2026-12-17
 foreach ([25 => 'No callback received from Vipps.', 26 => 'Callback received from Vipps, but the order is still pending.'] as $id => $message) {
     $order = new WC_Order($id);

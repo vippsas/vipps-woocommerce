@@ -8,6 +8,6 @@ The [gateways module](../../payment/gateways/README.md) now holds the [wallet](.
 
 Revisit the hierarchy after financial operations, Express and runtime settings have clear owners. If enough common WooCommerce adapter behavior remains, consider an abstract class extending `WC_Payment_Gateway` with wallet and card as siblings.
 
-Today card extends wallet. [Lifecycle methods](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L8) explicitly accept `WC_Gateway_Vipps`. Making card a sibling would break those calls unless the parameter types change. Trace third-party type checks and inherited methods too. Account for the separate constructors and the difference between registering an instance and registering a class name.
+Today card extends wallet. [Lifecycle methods](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L29) explicitly accept `WC_Gateway_Vipps`. Making card a sibling would break those calls unless the parameter types change. Trace third-party type checks and inherited methods too. Account for the separate constructors and the difference between registering an instance and registering a class name.
 
 Keep the current hierarchy if the common behavior is small or integrations still depend on that relationship. Verify each method separately and both together before changing it.

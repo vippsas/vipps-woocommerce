@@ -72,7 +72,7 @@ Use one payment reference, merchant and currency throughout a calculation. The [
 | Refunded | `_vipps_refunded` | Total returned through Vipps |
 | Cancelled | `_vipps_cancelled` | Total released from the reservation without capture |
 
-These are local copies of provider amounts. [Normalization](../lifecycle/VippsPaymentLifecycle.class.php#L885) calculates balances from the payment details. [The gateway](../gateways/WC_Gateway_Vipps.class.php#L2314) stores them and also updates local amounts after successful operations. Check freshness and payment state before using them. An amount on a newly created payment alone does not establish authorization.
+These are local copies of provider amounts. [Normalization](../lifecycle/VippsPaymentLifecycle.class.php#L985) calculates balances from the payment details. [The gateway](../gateways/WC_Gateway_Vipps.class.php#L2314) stores them and also updates local amounts after successful operations. Check freshness and payment state before using them. An amount on a newly created payment alone does not establish authorization.
 
 | Question | Calculation |
 | --- | --- |
@@ -197,7 +197,7 @@ Choose the lookup according to what the caller knows about this payment attempt.
 
 Accounting reads the [ePayment endpoint](../api/VippsApi.class.php#L1248) directly. Hosted wallet and card payments use the same merchant credentials and payment reference, even while a Checkout session exists. See the [Checkout guide](https://developer.vippsmobilepay.com/docs/APIs/checkout-api/checkout-api-guide/) and [local API specifications](../../refactor/docs/README.md). The refresh verifies the reference, a recognized payment state, four explicit amounts, supplied currencies and accounting consistency before saving. It passes only financial details to the compatibility normalizer. Session polling, customer information and shipping remain in the payment lifecycle.
 
-**Legacy Finnish bank transfers** bypass ePayment. The [Checkout lifecycle](../lifecycle/VippsPaymentLifecycle.class.php#L830) builds the captured balances for a successful transfer. A local snapshot remains available when those amounts are present. A forced refresh raises `VippsAccountingException` before making a request. Review historical orders before removing this exception with Checkout.
+**Legacy Finnish bank transfers** bypass ePayment. The [Checkout lifecycle](../lifecycle/VippsPaymentLifecycle.class.php#L985) builds the captured balances for a successful transfer. A local snapshot remains available when those amounts are present. A forced refresh raises `VippsAccountingException` before making a request. Review historical orders before removing this exception with Checkout.
 
 A failed lookup or invalid response stops recovery. The caller must report the error and stop the operation. Never retry a failed refresh by falling back to the previous local balances.
 

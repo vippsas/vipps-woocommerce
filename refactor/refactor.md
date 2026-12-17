@@ -110,6 +110,16 @@ An existing branch uses WooCommerce's experimental fulfilments feature to captur
 
 Before merging the fulfilments branch, review the line-level bookkeeping against existing orders and actual ePayment results. Cover separate deliveries, split quantities if supported, taxes and discounts, rounding, refunds after a partial capture, and cancellation of what remains authorized. Verify that replayed or concurrent fulfilments and a retry after remote capture succeeds but the local write fails cannot double-capture or lose track of a capture. Check that older orders and orders without fulfilments can still be captured and refunded through their existing paths.
 
+## How to review a module
+
+Reuse this approach for the remaining modules and future changes. The [lifecycle review](../payment/lifecycle/README.md) worked particularly well because explaining each path exposed differences that ordinary successful payments never exercised. For example, the periodic job handled a short `CANCEL` response directly, while the return poll tried to read missing transaction details and overwrote saved values.
+
+1. **Read as a new maintainer.** Pick a real support question or proposed change. Start with the module README, then trace the entry points, stored data, hooks and tests. Note where a reader has to guess or leave the module to find an answer.
+2. **Compare paths and discuss intent.** Follow the same outcome through each caller, including failures and interrupted requests. Quote confusing comments and discuss one issue at a time with the maintainer. Preserve the reasons behind workarounds and compatibility decisions.
+3. **Separate fixes from explanations.** Reproduce an agreed bug with a regression test before fixing it. Record larger design questions for later. Keep the documentation pass free of behavioural changes.
+4. **Write for the next developer.** Explain the class's purpose and boundaries at the top. Describe what significant methods do, what their callers can rely on and why surprising choices matter. Keep useful dated history and skip obvious helpers. Use [VippsAccounting](../payment/operations/VippsAccounting.class.php) as a model. Give the README a debugging guide, examples and focused tests.
+5. **Ask for an independent reading.** Give a fresh reviewer only the rewritten README and extracted comments. Ask them to explain the flow and predict what a change affects. Check their questions against the implementation, resolve ambiguities, verify links and run the relevant tests.
+
 ## Verification and handoff
 
 | Where | What it should cover |
