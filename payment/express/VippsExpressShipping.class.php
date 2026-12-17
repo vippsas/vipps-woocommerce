@@ -931,6 +931,16 @@ final class VippsExpressShipping {
             // Try to avoid calculate_totals, because this will recalculate shipping _without checking if the rate
             // in question actually should use tax_. Therefore we will just add the pre-calculated values, so that the
             // value reserved at Vipps and the order total is the same. IOK 2022-10-03
+            // Use Woo's shipping item tax total here. If the displayed VAT differs,
+            // check whether "Prices entered with tax" is set to Yes and "Round tax at
+            // subtotal level, instead of rounding per line" is unchecked. Even when
+            // shipping is entered without VAT, Woo uses the PRODUCT price setting
+            // to choose how to round shipping VAT. With those settings, Woo versions
+            // before 11.5 default to rounding exact halves down, so 47.50 NOK at 25%
+            // gives 11.875 NOK in VAT, stored as a tax total of 11.87 but displayed as 11.88.
+            // Refunding the displayed shipping amount can then leave only 0.99 NOK
+            // to refund on a 1 NOK item, below the Vipps minimum. Keep the higher
+            // shipping quote for authorization. We release any surplus after capture. CDX 2026-12-17
             $order->set_shipping_total($total_shipping);
             $order->set_shipping_tax($total_shipping_tax);
 

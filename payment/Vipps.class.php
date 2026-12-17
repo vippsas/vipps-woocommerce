@@ -429,23 +429,6 @@ class Vipps {
 
         // Stuff for the Order screen
         add_action('woocommerce_admin_order_data_after_order_details', [$this, 'admin_test_order_badge']);
-        // TEMPORARY: Compare stored shipping tax entries with Woo's totals on
-        // existing Vipps and cash on delivery orders. Remove after testing. CDX 2026-12-17
-        add_action('woocommerce_admin_order_data_after_order_details', function ($order) {
-            if (!self::is_vipps_order($order) && $order->get_payment_method() !== 'cod') return;
-            foreach ($order->get_items('shipping') as $id => $item) {
-                error_log('Vipps shipping VAT ' . wp_json_encode([
-                    'order_id' => $order->get_id(),
-                    'shipping_item_id' => $id,
-                    'shipping_item_total' => $item->get_total(),
-                    'shipping_item_taxes' => $item->get_taxes(),
-                    'shipping_item_total_tax' => $item->get_total_tax(),
-                    'order_shipping_tax' => $order->get_shipping_tax(),
-                    'order_total_tax' => $order->get_total_tax(),
-                    'order_total' => $order->get_total(),
-                ]));
-            }
-        });
         add_action('woocommerce_order_item_add_action_buttons', array($this, 'order_item_add_action_buttons'), 10, 1);
 
         // Don't allow deletion of refunds made through Vipps IOK 2025-11-17
