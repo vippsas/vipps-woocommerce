@@ -595,6 +595,11 @@ class VippsApi {
         }
         $headers['Idempotency-Key'] = $idempotency_key;
 
+        // A callback for the previous reference tells us nothing about delivery
+        // for this attempt. Keep the receipt time if we reuse the reference. CDX 2026-12-17
+        if ($order->get_meta('_vipps_orderid') !== $vippsorderid) {
+            $order->delete_meta_data('_vipps_callback_received_at');
+        }
         $order->update_meta_data('_vipps_api', 'epayment');
         $order->update_meta_data('_vipps_prefix',$prefix);
         $order->update_meta_data('_vipps_orderid', $vippsorderid);

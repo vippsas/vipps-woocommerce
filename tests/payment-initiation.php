@@ -193,7 +193,7 @@ function expect_new_payment(array $request, string $reference, string $key, stri
 
 $reference = 'test0042';
 $old_url = 'https://pay.test/original';
-$existing = ['_vipps_orderid' => $reference, '_vipps_init_timestamp' => 123, '_vipps_orderurl' => $old_url];
+$existing = ['_vipps_orderid' => $reference, '_vipps_init_timestamp' => 123, '_vipps_callback_received_at' => 124, '_vipps_orderurl' => $old_url];
 
 foreach (['vipps' => 'WALLET', 'vipps_card' => 'CARD'] as $method => $type) {
     setup_payment(new WC_Order('pending', $method));
@@ -256,6 +256,7 @@ expect(count($requests), 2, 'retry polls then starts');
 expect_new_payment($requests[1], $reference . '-2', 'order-key-2');
 expect($order->saved_meta['_vipps_retry_count'], 2, 'incremented retry index');
 expect(isset($order->saved_meta['_vipps_attempt_finalized']), false, 'new attempt clears finalized marker');
+expect(isset($order->saved_meta['_vipps_callback_received_at']), false, 'new attempt clears previous callback receipt');
 expect($order->status, 'pending', 'retry moves failed order back to pending');
 
 setup_payment(new WC_Order('failed', 'vipps', $existing + ['_vipps_express_checkout' => 1, '_vipps_shipping_set' => true]), 'EXPIRED');

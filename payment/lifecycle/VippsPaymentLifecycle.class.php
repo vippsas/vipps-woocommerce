@@ -504,8 +504,9 @@ final class VippsPaymentLifecycle {
         // is to set finalize the order (set order status, set shipping for express) in the case when customer does
         // not return to the store, because then poll does not run. LP 2026-03-27
 
-        // Below is separate from '_vipps_callback_timestamp' which is when callback is sent,
-        // but also that meta won't be stored until callback is actually processed. LP 2026-03-30
+        // Record receipt immediately, before the scheduled job runs (LP 2026-03-30).
+        // This lets support check whether callbacks reach the store even when
+        // the return poll already handled the payment. CDX 2026-12-17
         $order->update_meta_data('_vipps_callback_received_at', time());
         // Store the callback data in the order. We'll do a cleanup of this when the scheduled job runs. IOK 2026-04-21
         $order->update_meta_data('_vipps_callback_data', $result);
@@ -815,6 +816,9 @@ final class VippsPaymentLifecycle {
         $vippscurrency= $transaction['currency'] ?? '';
         $vippsstatus = $transaction['status'];
 
+        // The order screen shows this transaction time as “Vipps response”.
+        // The key dates from when callbacks were our primary source of payment
+        // results. A poll can now set it without any callback. CDX 2026-12-17
         $order->update_meta_data('_vipps_callback_timestamp',$vippsstamp);
         $order->update_meta_data('_vipps_amount',$vippsamount);
         $order->update_meta_data('_vipps_currency',$vippscurrency);
