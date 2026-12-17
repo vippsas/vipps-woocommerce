@@ -137,12 +137,6 @@ final class VippsPaymentLifecycle {
                 $order->add_order_note(sprintf(__('Awaiting %1$s payment confirmation','woo-vipps'),$name));
 
                 $order->save();
-                // Create a signal file that we can check without calling wordpress to see if our result is in IOK 2018-05-04
-                try {
-                    $Vipps->createCallbackSignal($order);
-                } catch (Exception $e) {
-                    // Could not create a signal file, but that's ok.
-                }
                 do_action('woo_vipps_before_redirect_to_vipps',$order_id);
 
                 // This will send us to a receipt page where we will do the actual work. IOK 2018-04-20
@@ -470,7 +464,6 @@ final class VippsPaymentLifecycle {
 
     // Handle the callback from Vipps ePayment
     public static function handle_callback(WC_Gateway_Vipps $gateway, $result, $order, $ischeckout=false, $iswebhook=false) {
-        global $Vipps;
 
         $vippsorderid = $result['orderId'];
         $merchant = $result['merchantSerialNumber'] ?? '';
@@ -498,13 +491,6 @@ final class VippsPaymentLifecycle {
             $gateway->log(sprintf(__('Message in callback from %1$s for order %2$s: ','woo-vipps'), $gateway->get_payment_method_name(), $order_id), $errorInfo['errorMessage'], 'error');
             /* translators: payment method name, message */
             $order->add_order_note(sprintf(__('Message from %1$s: %2$s','woo-vipps'), $gateway->get_payment_method_name(), $errorInfo['errorMessage']));
-        }
-
-        // Create a signal file (if possible) so the confirm screen knows to check status IOK 2018-05-04
-        try {
-            $Vipps->createCallbackSignal($order,'ok');
-        } catch (Exception $e) {
-                // Could not create a signal file, but that's ok.
         }
 
         // New callback handling: schedule an Action Scheduler job to process it. The purpose of processing callback

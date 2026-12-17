@@ -10,7 +10,7 @@ The [delayed worker](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L52
 
 Use a verified webhook as a signal to check the payment. Use the current payment details for both successful and failed outcomes. Accept the extra lookup when the worker actually needs to resolve a payment. A shopper who has already completed the order on return should incur no extra lookup.
 
-1. Preserve webhook verification, matching to the payment attempt, immediate recording, waiting-page signal, receipt hooks and the roughly one-minute delay.
+1. Preserve webhook verification, matching to the payment attempt, immediate recording, receipt hooks and the roughly one-minute delay.
 2. Reload the order when the worker runs. Skip completed or superseded attempts. Check the reference again before applying the result so a retry during the lookup cannot affect the new attempt.
 3. Share the interpretation of polled details across the return poll, worker and periodic failsafe. Keep the [different retry policies](../../payment/lifecycle/README.md#when-a-failed-payment-can-be-retried) and the synchronous REST request for Express shipping outside the shopper's session.
 4. If the payment is still `CREATED` or the lookup fails temporarily, leave the attempt eligible for recovery. Keep the periodic scan independent of webhook delivery.

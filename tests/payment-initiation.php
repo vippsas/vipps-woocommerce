@@ -85,7 +85,6 @@ class TestPaymentApi extends VippsApi {
 
 class TestPaymentFacade extends Vipps {
     public function payment_return_url() { return 'https://shop.test/return'; }
-    public function createCallbackSignal($order, $ok = 0) {}
 }
 
 class VippsCheckout {

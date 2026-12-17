@@ -56,9 +56,6 @@ function expect($actual, $expected, string $label): void {
     }
 }
 
-$Vipps = new class {
-    public function createCallbackSignal($order, $status) {}
-};
 $order = new WC_Order();
 $gateway = new TestCallbackGateway();
 $jobs = [];

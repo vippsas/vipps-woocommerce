@@ -57,8 +57,6 @@ class Vipps {
     /* Used to interact with other payment gateways if neccessary (for 'external payment gateways') IOK 2024-05-27 */
     public static $installed_gateways = [];
 
-    /* This directory stores the files used to speed up the callbacks checking the order status. IOK 2018-05-04 */
-    private $callbackDirname = 'wc-vipps-status';
     private $countrymap = null;
     // Used to provide the order in a callback to the session handler etc. IOK 2019-10-21
     public $callbackorder = 0;
@@ -1820,68 +1818,6 @@ else:
         exit();
     }
 
-    // This function will create a file with an obscure filename in the $callbackDirname directory.
-    // When initiating payment, this file will be created with a zero value. When the response is reday,
-    // it will be rewritten with the value 1.
-    // This function can fail if we can't write to the directory in question, in which case, return null and
-    // to the check with admin-ajax instead. IOK 2018-05-04
-    public function createCallbackSignal($order,$ok=0) {
-        $fname = $this->callbackSignal($order);
-        if (!$fname) return null;
-        if ($ok) {
-            @file_put_contents($fname,"1");
-        }else {
-            @file_put_contents($fname,"0");
-        }
-        if (is_file($fname)) return $fname;
-        return null;
-    }
-
-    //Helper function that produces the signal file name for an order IOK 2018-05-04
-    public function callbackSignal($order) {
-        $dir = $this->callbackDir();
-        if (!$dir) return null;
-        $fname = 'vipps-'.md5($order->get_order_key() . $order->get_meta('_vipps_transaction')) . ".txt";
-        return $dir . DIRECTORY_SEPARATOR . $fname;
-    }
-    // URL of the above product thing
-    public function callbackSignalURL($signal) {
-        if (!$signal) return "";
-        $uploaddir = wp_upload_dir();
-        return $uploaddir['baseurl'] . '/' . $this->callbackDirname . '/' . basename($signal);
-    }
-
-    // Clean up old signal files. If there gets to be a lot of them, this may take some time. IOK 2018-05-04.
-    public function cleanupCallbackSignals() {
-        $dir = $this->callbackDir();
-        if (!is_dir($dir)) return;
-        $signals = scandir($dir);
-        $now = time();
-        foreach($signals as $signal) {
-            $path = $dir .  DIRECTORY_SEPARATOR . $signal;
-            if (is_dir($path)) continue;
-            if (is_file($path)) {
-                $age = @filemtime($path);
-                $halfhour = 30*60;
-                if (($age+$halfhour) < $now) {
-                    @unlink($path);
-                }
-            }
-        }
-    }
-
-    // Returns the name of the callback-directory, or null if it doesn't exist. IOK 2018-05-04
-    private function callbackDir() {
-        $uploaddir = wp_upload_dir();
-        $base = $uploaddir['basedir'];
-        $callbackdir = $base . DIRECTORY_SEPARATOR . $this->callbackDirname;
-        if (is_dir($callbackdir)) return $callbackdir;
-        $ok = mkdir($callbackdir, 0755);
-        if ($ok) return $callbackdir; 
-        return null;
-    }
-
-
     // Because the prefix used to create the Vipps order id is editable
     // by the user, we will store that as a meta and use this for callbacks etc.
     // IOK 2023-01-23 this function is no longer used, and kept only for backwards compatibility with
@@ -2677,9 +2613,7 @@ else:
         return $actions;
     }
 
-    // This job runs in the wp-cron context, and is intended to clean up signal files and other temporariy data. IOK 2020-04-01
     public function cron_cleanup_hook () {
-       $this->cleanupCallbackSignals(); // Remove old callback signals (files in uploads)
        $this->delete_old_cancelled_orders(); // Remove cancelled express checkout orders if selected
     }
 
@@ -2895,7 +2829,6 @@ else:
             wp_send_json(array('status'=>'error', 'msg'=>__('Not an order','woo-vipps')));
         }
         $order_status = $this->check_order_status($order);
-        // No callback has occured yet. If this has been going on for a while, check directly with Vipps
         if ($order_status == 'pending') {
             wp_send_json(array('status'=>'waiting', 'msg'=>__('Waiting on order', 'woo-vipps')));
             return false;
@@ -3184,12 +3117,11 @@ else:
         // If we are done, we are done, so go directly to the end. IOK 2018-05-16
         $status = $deleted_order ? 'cancelled' : $order->get_status();
 
-        // This is for debugging only - set to false to ensure we wait for the callback. IOK 2023-08-04
+        // Skip the initial return poll for debugging. The waiting page can still poll. CDX 2026-12-17
         $do_poll = true;
 
         // Do a single poll here to check and set the order status at Woo using the order status at Vipps IOK 2026-09-29
         if ($do_poll && $status == 'pending') {
-            // We will do *one* poll before waiting for the callback (for a while, at least.) IOK 2026-09-29
             $newstatus = $gw->poll_and_check_order_status($order, true);
             $this->log(sprintf(__("In order return: Order status of %1\$d is %2\$s", 'woo-vipps'), $orderid, $newstatus), 'info');
             if ($status != $newstatus) {
@@ -3271,14 +3203,7 @@ else:
             return $this->special_page_html('', $content);
         }
 
-        // Still pending and order is supposed to exist, so wait for Vipps. This happens all the time, so logging is removed. IOK 2018-09-27
-        // Otherwise, go to a page waiting/polling for the callback. IOK 2018-05-16
-        $signal = $this->callbackSignal($order);
-        $content = "";
         $content .= "<div id='waiting'><p>" . sprintf(__('Waiting for confirmation of purchase from %1$s','woo-vipps'), $this->get_payment_method_name());
-
-        if ($signal && !is_file($signal)) $signal = '';
-        $signalurl = $this->callbackSignalURL($signal);
 
         $content .= "</p></div>";
 
@@ -3286,7 +3211,6 @@ else:
 
         // Carry the order status to the checking script IOK 2026-09-21 
         $content .= "<form id='vippsdata'>"; 
-        $content .= "<input type='hidden' id='fkey' name='fkey' value='".htmlspecialchars($signalurl)."'>";
         $content .= "<input type='hidden' name='key' value='".htmlspecialchars($order->get_order_key())."'>";
         $content .= "<input type='hidden' name='action' value='check_order_status'>";
         $content .= wp_nonce_field('vippsstatus','sec',1,false);
