@@ -363,7 +363,14 @@ final class VippsPaymentLifecycle {
                     $transaction['paymentmethod'] = $paymentMethod;
                     $gateway->order_set_transaction_metadata($order, $transaction);
                 }
-                $order->save();
+                if ($vippsstatus === 'authorized') {
+                    // Save the balances from this poll, including zero amounts. The refund
+                    // panel needs them to rule out a manual refund before capture.
+                    // update_vipps_payment_details() also saves the order. CDX 2026-12-17
+                    $order = $gateway->update_vipps_payment_details($order, $paymentdetails);
+                } else {
+                    $order->save();
+                }
 
             } catch (Exception $e) {
                 $gateway->log(sprintf(__("Error getting payment details from %1\$s for order_id:",'woo-vipps'), $gateway->get_payment_method_name()) . $orderid . "\n" . $e->getMessage(), 'error');

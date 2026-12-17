@@ -76,6 +76,7 @@ The order lock protects starts, return polling and the shipping writers describe
 | Express shipping | Runs in the shopper request after `woo_vipps_express_checkout_get_order_status` with the payment details | Calls the [shipping endpoint](../gateways/WC_Gateway_Vipps.class.php#L2375) synchronously. That request currently restores the original session in isolation. Reloads the order even after a timeout |
 | Payment attempt finalization marker | Written for a terminal outcome after checking required shipping. A missing address leaves the attempt open until the session times out and the order is cancelled | Written for a terminal outcome after checking required shipping |
 | Retry on failure | Allowed for eligible orders | The delayed worker allows retry for eligible orders. The periodic failsafe disables it |
+| Authorization balances | Saves the balances from the poll with the transaction metadata. The refund panel can then identify an uncaptured payment without another lookup. | The authorization handler records transaction metadata. If the local balances are incomplete, the [refund panel](../operations/refunds.md#manual-refund-eligibility) defers verification to submission. |
 | Direct sale (`SALE`) | Saves details from the return poll before Woo completion | Fetches and saves fresh details before Woo completion because the queued callback can be stale. The periodic failsafe shares this code and currently makes the extra lookup too |
 
 [Retry eligibility](VippsPaymentLifecycle.class.php#L249) accepts ordinary ePayment or an order with shipping set.

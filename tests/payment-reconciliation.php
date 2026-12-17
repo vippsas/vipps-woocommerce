@@ -77,10 +77,15 @@ function wp_remote_post($url, $args) {
 }
 
 function details($id, $state) {
-    return ['reference' => "ref-$id", 'status' => $state, 'state' => $state,
+    $data = ['reference' => "ref-$id", 'status' => $state, 'state' => $state,
         'shippingDetails' => ['city' => 'Oslo'], 'userDetails' => [],
         'paymentDetails' => ['state' => $state, 'paymentMethod' => 'WALLET',
             'amount' => ['currency' => 'NOK', 'value' => 12000], 'aggregate' => []]];
+    if ($state === 'AUTHORIZED') {
+        $data['transactionSummary'] = ['capturedAmount' => 0, 'refundedAmount' => 0, 'cancelledAmount' => 0,
+            'remainingAmountToCapture' => 12000, 'remainingAmountToRefund' => 0];
+    }
+    return $data;
 }
 
 class ReconciliationGateway extends WC_Gateway_Vipps {
@@ -280,6 +285,17 @@ expect($order->status, 'pending', 'stored status leaves order untouched');
 expect($gateway->check_payment_status($order), 'authorized', 'legacy check returns current status');
 expect($gateway->polls, [17], 'legacy check still polls a pending authorization');
 expect($order->completions, 1, 'legacy check can complete payment');
+
+// The refund panel must recognize a fresh authorization without a manual refresh. CDX 2026-12-17
+$order = new WC_Order(18);
+$gateway->states[18] = 'AUTHORIZED';
+$gateway->polls = [];
+expect($gateway->poll_and_check_order_status($order), 'processing', 'ordinary authorization');
+$operations = new VippsOperations();
+$balances = $operations->get_accounting($order);
+expect($balances->get_remaining_reserved_amount(), 12000, 'reservation saved from return poll');
+expect($operations->can_refund_manually($order, $balances), false, 'manual refund unavailable before capture');
+expect($gateway->polls, [18], 'reuse the authorization response');
 echo "Return, delayed processing and periodic recovery checks passed.\n";
 
 // Releasing the reservation must leave captured money alone, even after a refund. CDX 2026-12-15
