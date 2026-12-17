@@ -2048,79 +2048,8 @@ else:
         add_action('wp_ajax_nopriv_check_order_status', array($this, 'ajax_check_order_status'));
         add_action('wp_ajax_check_order_status', array($this, 'ajax_check_order_status'));
 
-        // Handle the cancel unpaid order action when the "hold stock" times out.
-        // For *normal* vipps orders, we run another cronjob every 5. minute which checks order status,
-        // therefore here it suffices to check if the order is 'cancelled' at Vipps, and if so we return.
-        // For Checkout the rules are different though.
         add_filter('woocommerce_cancel_unpaid_order', function ($cancel, $order) {
-
-            // If we can't cancel for some other reason, don't.  
-            if (!$cancel) return $cancel;
-
-            // Only check Vipps orders
-            if (! self::is_vipps_order($order)) return $cancel;
-
-            // For Vipps, all unpaid orders must be pending. 
-            if ($order->get_status() != 'pending' && $order->get_status() != 'failed') return $cancel;
-
-            // Handle this separately, in the Checkout class. IOK 2025-10-08
-            $checkout_session = $order->get_meta('_vipps_checkout_session');
-            if ($checkout_session) {
-                $exception = null;
-                try {
-                     $polldata = $this->gateway()->api->checkout_get_session_info($order);
-                     $sessionState = (!empty($polldata) && is_array($polldata) && isset($polldata['sessionState'])) ? $polldata['sessionState'] : "";
-                     // We can cancel the order iff we haven't started payment yet.
-                     if ($sessionState == 'PaymentSuccessful' || $sessionState == 'PaymentInitiated') return false; 
-                     return true;
-                } catch (VippsAPIException $e) {
-                    $resp = intval($e->responsecode);
-                    if ($resp == 402 || $resp == 404) {
-                        // We don't know about this transaction, so allow cancel IOK 2026-04-29
-                        return true;
-                    }
-                    $exception = $e; // Unknown exception, handle below
-                } catch (Exception $e) {
-                    $exception = $e; // Unknown exception, handle below
-                }
-                if ($exception) {
-                    // If Vipps is unreachable, be safe and don't delete
-                    $this->log("Checkout: " . sprintf(__("Cannot get status of %1\$d at %2\$s in woocommerce_cancel_unpaid_order, not allowing deletion: %3\$s", 'woo-vipps'), $order->get_id(), Vipps::CompanyName(), $exception->getMessage()));
-                    return false;
-                }
-                return false; 
-            }
-
-           // Epayment/non-checkout IOK 2026-04-29
-            // Keep in mind, checkout will fall through to here if the checkout session initialization failed. LP 2026-04-29
-            try {
-                $exception = null;
-                $result = $this->gateway()->api->epayment_get_payment($order);
-            } catch (VippsAPIException $e) {
-                $resp = intval($e->responsecode); 
-                if ($resp == 402 || $resp == 404) {
-                    // We don't know about this transaction, so allow cancel IOK 2026-04-29
-                    return true;
-                }
-                $exception = $e; // Unknown exception, handle below
-            } catch (Exception $e) {
-                $exception = $e; // Unknown exception, handle below
-            }
-
-            if ($exception) {
-                // If Vipps is unreachable, be safe and don't delete
-                $this->log(sprintf(__("Cannot get status of %1\$d at %2\$s in woocommerce_cancel_unpaid_order, not allowing deletion: %3\$s", 'woo-vipps'), $order->get_id(), Vipps::CompanyName(), $exception->getMessage()));
-                return false;
-            }
-
-            // We should now have an object with the 'state' in one of the Vipps states. We'll translate all of them to 
-            // cancelled or nah, and if cancelled, we allow deletion. IOK 2025-10-07
-            if (empty($result)) return true; 
-            $state = $this->gateway()->interpret_vipps_order_status($result['state'] ?? 'CANCEL');
-            if (empty($state) || $state == 'cancelled') return true;
-            
-            return false;
-
+            return VippsPaymentLifecycle::cancel_unpaid_order($this, $cancel, $order);
         }, 20, 2);
 
         // Used both in admin and non-admin-scripts, load as quick as possible IOK 2020-09-03

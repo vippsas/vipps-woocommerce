@@ -16,6 +16,7 @@ class WC_Order {
     public $status = 'pending';
     public $meta = ['_vipps_status' => 'INITIATE', '_vipps_api' => 'epayment'];
     public $completions = 0;
+    public $stay_pending = false;
 
     public function __construct(public int $id, public string $method = 'vipps') {
         $this->meta['_vipps_orderid'] = "ref-$id";
@@ -32,11 +33,17 @@ class WC_Order {
     public function get_meta($name) { return $this->meta[$name] ?? ''; }
     public function update_meta_data($name, $value) { $this->meta[$name] = $value; }
     public function delete_meta_data($name) { unset($this->meta[$name]); }
-    public function update_status($status, $note) { $this->status = $status; }
+    public function update_status($status, $note) {
+        expect($this->get_meta('_vipps_attempt_finalized'), '', 'no marker before status change');
+        if (!$this->stay_pending) $this->status = $status;
+    }
     public function save() {}
     public function save_meta_data() {}
-    public function add_order_note($note) {}
+    public $notes = [];
+    public function add_order_note($note) { return array_push($this->notes, $note); }
     public function payment_complete() {
+        expect($this->get_meta('_vipps_attempt_finalized'), '', 'no marker during payment_complete');
+        if ($this->stay_pending) return false;
         if ($this->get_meta('_vipps_express_checkout')) {
             expect($this->get_meta('_vipps_shipping_set'), true, 'shipping before completion');
         }
@@ -69,6 +76,13 @@ function get_rest_url($site, $route, $scheme) { return $route; }
 function is_wp_error($response) { return false; }
 function wp_remote_post($url, $args) {
     expect($url, Vipps::get_rest_url('v1', '/order-set-shipping'), 'shipping route');
+    $data = $args['body']['vipps_order_data'];
+    expect($data['orderId'], $data['reference'], 'legacy order ID');
+    expect($data['status'], $data['state'], 'legacy payment status');
+    expect($data['transactionLogHistory'], [], 'legacy transaction log');
+    expect(array_key_exists('epaymentLog', $data), true, 'ePayment log placeholder');
+    expect(isset($data['transactionSummary']['remainingAmountToCapture']), true, 'legacy summary');
+    expect(isset($data['_vipps_reconstructed_aggregate']), false, 'internal source flag stays local');
     $order = clone wc_get_order($args['body']['order_id']);
     expect($order->get_meta('_vipps_attempt_finalized'), '', 'background still awaiting shipping');
     if ($GLOBALS['shipping_succeeds']) $order->meta['_vipps_shipping_set'] = true;
@@ -90,6 +104,7 @@ function details($id, $state) {
 
 class ReconciliationGateway extends WC_Gateway_Vipps {
     public $states = [];
+    public $aggregates = [];
     public $polls = [];
     public $missing_shipping = false;
     public $interrupt_shipping = false;
@@ -108,7 +123,11 @@ class ReconciliationGateway extends WC_Gateway_Vipps {
         $this->polls[] = $order->id;
         $state = $this->states[$order->id];
         if ($state instanceof Exception) throw $state;
+        if ($state === 'CANCEL') return ['state' => 'CANCEL', 'status' => 'CANCEL'];
         $data = details($order->id, $state);
+        if (isset($this->aggregates[$order->id])) {
+            $data['paymentDetails']['aggregate'] = $this->aggregates[$order->id];
+        }
         if ($state === 'SALE') {
             $data['transactionSummary'] = ['capturedAmount' => 12000, 'refundedAmount' => 0, 'remainingAmountToCapture' => 0, 'remainingAmountToRefund' => 12000];
         }
@@ -116,7 +135,12 @@ class ReconciliationGateway extends WC_Gateway_Vipps {
         return $data;
     }
     public function reset_erroneous_payment_method($order) {}
-    public function payment_complete($order, $transactionid = '') { $order->payment_complete(); }
+    public function payment_complete($order, $transactionid = '') {
+        if ($order->get_meta('_vipps_callback_data') && $order->get_meta('_vipps_status') === 'AUTHORIZED') {
+            (new VippsOperations())->get_accounting($order);
+        }
+        $order->payment_complete();
+    }
     public function set_order_shipping_details($order, $shipping, $user, $billing=false, $alldata=null, $assigncustomer=true) {
         if ($this->interrupt_shipping) throw new RuntimeException('shipping interrupted');
         expect($order->get_meta('_vipps_attempt_finalized'), '', 'return waits for shipping');
@@ -316,6 +340,86 @@ expect($order->meta, $original, 'retain last known state and leave recovery open
 $gateway->states[19] = 'AUTHORIZED';
 expect($gateway->poll_and_check_order_status($order), 'processing', 'recover after an unknown state');
 expect($order->completions, 1, 'complete exactly once');
+// Woo may leave the attempt pending even after Vipps has supplied a final result. CDX 2026-12-17
+foreach ([20 => 'AUTHORIZED', 21 => 'SALE', 22 => 'TERMINATED'] as $id => $state) {
+    $order = new WC_Order($id);
+    $gateway->states[$id] = $state;
+    $order->stay_pending = true;
+    expect($gateway->poll_and_check_order_status($order), 'pending', "incomplete return $state");
+    expect($order->get_meta('_vipps_attempt_finalized'), '', "return keeps $state recoverable");
+    $order->stay_pending = false;
+    $Vipps->check_status_of_pending_order($order, false);
+    expect($order->status, $state === 'TERMINATED' ? 'cancelled' : 'processing', "periodic recovery $state");
+    expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, "recovery marks $state");
+}
+$order = new WC_Order(23);
+$order->meta['_vipps_callback_data'] = ['orderId' => 'ref-23', 'reference' => 'ref-23',
+    'name' => 'AUTHORIZED', 'amount' => ['value' => 12000, 'currency' => 'NOK']];
+$order->stay_pending = true;
+$gateway->action_process_callback(23, false, true, 'ref-23');
+expect($order->get_meta('_vipps_attempt_finalized'), '', 'incomplete callback remains recoverable');
+expect(isset($order->meta['_vipps_callback_data']), true, 'retain payload when Woo stays pending');
+$order->stay_pending = false;
+$gateway->states[23] = 'AUTHORIZED';
+expect($gateway->poll_and_check_order_status($order), 'processing', 'return recovers incomplete callback');
+expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, 'return marks recovered payment');
+$order = new WC_Order(24);
+$gateway->states[24] = 'CANCEL';
+$order->stay_pending = true;
+$Vipps->check_status_of_pending_order($order, false);
+expect($order->get_meta('_vipps_attempt_finalized'), '', 'pending cancellation remains recoverable');
+$order->stay_pending = false;
+$Vipps->check_status_of_pending_order($order, false);
+expect($order->status, 'cancelled', 'periodic cancellation without transaction details');
+expect((bool) $order->get_meta('_vipps_attempt_finalized'), true, 'periodic cancellation finalizes attempt');
+// Capture what was known at the first check, even if the lookup fails. CDX 2026-12-17
+foreach ([25 => 'No callback received from Vipps.', 26 => 'Callback received from Vipps, but the order is still pending.'] as $id => $message) {
+    $order = new WC_Order($id);
+    if ($id === 26) $order->meta['_vipps_callback_received_at'] = time();
+    $gateway->states[$id] = new Exception('temporary');
+    $Vipps->check_status_of_pending_order($order, false);
+    $started = $order->get_meta('_vipps_periodic_check_started');
+    expect((bool) $started, true, 'first periodic check recorded despite lookup failure');
+    $order->meta['_vipps_callback_received_at'] = time();
+    $gateway->states[$id] = 'CREATED';
+    $Vipps->check_status_of_pending_order($order, false);
+    expect($order->notes, ["Periodic payment check started. $message"], 'one diagnostic note per attempt');
+    expect($order->get_meta('_vipps_periodic_check_started'), $started, 'preserve first check time');
+    expect(array_slice($gateway->polls, -2), [$id, $id], 'periodic polling continues');
+}
+// Both kinds of callback and a provider lookup must give the refund panel usable balances. CDX 2026-12-17
+expect($operations->get_accounting(wc_get_order(4))->get_remaining_reserved_amount(), 12000, 'hosted callback authorization');
+$gateway->polls = [];
+foreach ([27 => false, 28 => true] as $id => $express) {
+    $order = new WC_Order($id);
+    $order->meta['_vipps_express_checkout'] = $express;
+    $order->meta['_vipps_callback_data'] = ['orderId' => "ref-$id", 'reference' => "ref-$id",
+        'name' => 'AUTHORIZED', 'amount' => ['value' => 6038, 'currency' => 'NOK']];
+    $gateway->action_process_callback($id, false, true, "ref-$id");
+    $order = wc_get_order($id);
+    $balances = $operations->get_accounting($order);
+    expect($balances->get_remaining_reserved_amount(), 6038, 'callback uses the authorized amount');
+    expect($operations->can_refund_manually($order, $balances), false, 'no manual refund before capture');
+}
+expect($gateway->polls, [], 'initializing callback balances needs no lookup');
+
+$order = new WC_Order(29);
+$gateway->states[29] = 'AUTHORIZED';
+$gateway->aggregates[29] = [
+    'authorizedAmount' => ['value'=>12000], 'capturedAmount' => ['value'=>5000],
+    'refundedAmount' => ['value'=>700], 'cancelledAmount' => ['value'=>200],
+];
+$order->stay_pending = true;
+$Vipps->check_status_of_pending_order($order, false);
+expect($operations->get_accounting($order)->get_remaining_reserved_amount(), 6800, 'periodic lookup saves reported balances');
+$order->stay_pending = false;
+$order->meta['_vipps_callback_data'] = ['orderId' => 'ref-29', 'reference' => 'ref-29',
+    'name' => 'AUTHORIZED', 'amount' => ['value' => 12000, 'currency' => 'NOK']];
+$gateway->action_process_callback(29, false, true, 'ref-29');
+expect($order->get_meta('_vipps_captured'), 5000, 'callback preserves capture');
+expect($order->get_meta('_vipps_refunded'), 700, 'callback preserves refund');
+expect($order->get_meta('_vipps_cancelled'), 200, 'callback preserves release');
+expect($order->get_meta('_vipps_refund_remaining'), 4300, 'callback preserves remaining refundable amount');
 echo "Return, delayed processing and periodic recovery checks passed.\n";
 
 // Releasing the reservation must leave captured money alone, even after a refund. CDX 2026-12-15
@@ -343,3 +447,53 @@ foreach ([
     expect($order->get_meta('_vipps_capture_remaining'), 0, 'remaining to capture');
 }
 echo "Reservation release checks passed.\n";
+
+// Exercise Woo's stock hold independently of the return poll. CDX 2026-12-17
+require_once ABSPATH . 'payment/api/VippsAPIException.class.php';
+$gateway->api = new class {
+    public $result;
+    public $calls = [];
+    private function lookup($type) {
+        $this->calls[] = $type;
+        if ($this->result instanceof Exception) throw $this->result;
+        return $this->result;
+    }
+    public function epayment_get_payment($order) { return $this->lookup('payment'); }
+    public function checkout_get_session_info($order) { return $this->lookup('session'); }
+};
+$order = new WC_Order(19, 'other');
+expect(VippsPaymentLifecycle::cancel_unpaid_order($Vipps, true, $order), true, 'other gateway');
+$order->method = 'vipps_card';
+expect(VippsPaymentLifecycle::cancel_unpaid_order($Vipps, false, $order), false, 'prior veto');
+$order->status = 'processing';
+expect(VippsPaymentLifecycle::cancel_unpaid_order($Vipps, true, $order), true, 'leave processing alone');
+expect($gateway->api->calls, [], 'no unnecessary lookup');
+$order->status = 'pending';
+foreach (['CREATED'=>false, 'AUTHORIZED'=>false, 'EXPIRED'=>true, 'UNRECOGNIZED'=>false] as $state => $cancel) {
+    $gateway->api->result = ['state'=>$state];
+    expect(VippsPaymentLifecycle::cancel_unpaid_order($Vipps, true, $order), $cancel, $state);
+}
+foreach ([null, [], ['reference'=>'ref-19'], ['state'=>null], ['state'=>'']] as $result) {
+    $gateway->api->result = $result;
+    expect(VippsPaymentLifecycle::cancel_unpaid_order($Vipps, true, $order), false, 'missing ePayment state protects order');
+}
+$order->method = 'vipps';
+$order->meta['_vipps_express_checkout'] = true;
+foreach ([false, true] as $hosted) {
+    $order->meta['_vipps_checkout_session'] = $hosted;
+    foreach ([402=>true, 404=>true, 502=>false] as $code => $cancel) {
+        $gateway->api->result = new VippsAPIException();
+        $gateway->api->result->responsecode = $code;
+        expect(VippsPaymentLifecycle::cancel_unpaid_order($Vipps, true, $order), $cancel, "lookup $code");
+        expect(end($gateway->api->calls), $hosted ? 'session' : 'payment', 'stock hold lookup');
+    }
+}
+foreach (['PaymentInitiated'=>false, 'PaymentSuccessful'=>false, 'SessionCreated'=>true, 'SessionExpired'=>true, 'PaymentTerminated'=>true] as $state => $cancel) {
+    $gateway->api->result = ['sessionState'=>$state];
+    expect(VippsPaymentLifecycle::cancel_unpaid_order($Vipps, true, $order), $cancel, $state);
+}
+foreach (['ERROR'=>false, 'EXPIRED'=>true] as $result => $cancel) {
+    $gateway->api->result = $result;
+    expect(VippsPaymentLifecycle::cancel_unpaid_order($Vipps, true, $order), $cancel, "hosted session result $result");
+}
+echo "Stock hold checks passed.\n";

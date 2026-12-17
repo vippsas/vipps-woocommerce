@@ -2208,8 +2208,14 @@ msgstr ""
 msgid "Order %2$d is 'pending' but its %1$s order status is '%3$s'  - this means that the order has been erroneously set to 'pending' after completion or cancellation. Will not process further, please check status of order at %1$s and set to correct status in WooCommerce"
 msgstr ""
 
-#: payment/lifecycle/VippsPaymentLifecycle.class.php:622
-msgid "Callback from %1$s delayed or never happened; order status checked by periodic job"
+#. translators: payment method name
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:662
+msgid "Periodic payment check started. Callback received from %1$s, but the order is still pending."
+msgstr ""
+
+#. translators: payment method name
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:665
+msgid "Periodic payment check started. No callback received from %1$s."
 msgstr ""
 
 #. translators: company name

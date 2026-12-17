@@ -755,10 +755,17 @@ msgstr "Beregn fraktkostnader i kasse-vinduet"
 msgid "Callback action scheduled at %2$s for order %1$s"
 msgstr "Tilbakekall-handling planlagt til %2$s for ordre %1$s"
 
-#: payment/lifecycle/VippsPaymentLifecycle.class.php:622
+#. translators: payment method name
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:662
 #, php-format
-msgid "Callback from %1$s delayed or never happened; order status checked by periodic job"
-msgstr "Tilbakekall fra %1$s er forsinket eller aldri skjedd; ordrestatus sjekket med periodisk oppgave"
+msgid "Periodic payment check started. Callback received from %1$s, but the order is still pending."
+msgstr "Periodisk betalingskontroll startet. Tilbakekall fra %1$s er mottatt, men ordren venter fortsatt på betaling."
+
+#. translators: payment method name
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:665
+#, php-format
+msgid "Periodic payment check started. No callback received from %1$s."
+msgstr "Periodisk betalingskontroll startet. Ingen tilbakekall mottatt fra %1$s."
 
 #. translators: order id
 #: payment/lifecycle/VippsPaymentLifecycle.class.php:534

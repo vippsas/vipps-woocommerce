@@ -1664,6 +1664,18 @@ jQuery(document).ready(function () {
         return $return;
     }
 
+    /**
+     * Allow Woo to cancel an abandoned hosted session when the stock hold expires.
+     * Protect a payment in progress or already successful while Woo is still
+     * waiting for the result. IOK 2025-10-08, CDX 2026-12-17
+     */
+    public static function can_cancel_unpaid_order($api, $order) {
+        $session = $api->checkout_get_session_info($order);
+        // A failed lookup can hide a successful payment. Leave the order for Woo's next check. CDX 2026-12-17
+        if ($session === 'ERROR') return false;
+        if ($session === 'EXPIRED') return true;
 
-
+        $state = $session['sessionState'] ?? '';
+        return !in_array($state, ['PaymentSuccessful', 'PaymentInitiated'], true);
+    }
 }

@@ -522,10 +522,17 @@ msgstr "Laske kustannukset kassalla"
 msgid "Calculate costs in the Checkout window"
 msgstr "Laske kustannukset Checkout-ikkunassa"
 
-#: payment/lifecycle/VippsPaymentLifecycle.class.php:622
+#. translators: payment method name
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:662
 #, php-format
-msgid "Callback from %1$s delayed or never happened; order status checked by periodic job"
-msgstr "Callback kohteesta %1$s viivästyi tai sitä ei koskaan tapahtunut; tilauksen tila tarkistetaan jaksottaisesti"
+msgid "Periodic payment check started. Callback received from %1$s, but the order is still pending."
+msgstr "Maksun määräaikaistarkistus alkoi. Palvelun %1$s takaisinsoitto vastaanotettiin, mutta tilaus odottaa edelleen maksua."
+
+#. translators: payment method name
+#: payment/lifecycle/VippsPaymentLifecycle.class.php:665
+#, php-format
+msgid "Periodic payment check started. No callback received from %1$s."
+msgstr "Maksun määräaikaistarkistus alkoi. Palvelusta %1$s ei ole saatu takaisinsoittoa."
 
 #: payment/express/VippsExpressShipping.class.php:1071
 msgid "Callback was:"
