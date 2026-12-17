@@ -1705,9 +1705,10 @@ else:
             // capture failure limit. A routine balance refresh must not reset it. CDX 2026-12-17
             $order->update_meta_data('_vipps_capture_failures', 0);
 
-            // Leave pending orders to payment recovery. Originally the periodic scan
-            // used _vipps_status to decide which orders to process. It now checks
-            // _vipps_attempt_finalized, but this screen still skips the save. CDX 2026-12-17
+            // Show details without saving a pending order. A return poll, delayed
+            // callback or recovery job may be updating the same payment. Keep this
+            // precaution even though the periodic scan now checks _vipps_attempt_finalized
+            // instead of _vipps_status. CDX 2026-12-17
             if ($order->get_status() != 'pending') {
                $order =   $gw->update_vipps_payment_details($order, $details);
             }

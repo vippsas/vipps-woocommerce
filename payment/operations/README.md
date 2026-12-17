@@ -133,7 +133,7 @@ The order metabox originally let merchants retrieve transaction details for supp
 
 On a non-pending order, retrieving payment details saves the refreshed payment metadata and resets the failure counter. This lets the merchant reconcile changes made in the Vipps portal. It neither retries capture nor extends an expired reservation. Check the transaction before deciding whether to retry. The merchant can use the information to correct a missing address manually. The refresh leaves customer addresses alone.
 
-For pending orders the handler displays the details but skips saving the update. The [payment lifecycle](../lifecycle/README.md) handles recovery.
+For pending orders the handler displays the details without saving the refreshed balances or the counter reset. This avoids a competing write while the [payment lifecycle](../lifecycle/README.md) may be processing the customer's return, a delayed callback or periodic recovery.
 
 ## Releasing the remaining reservation
 

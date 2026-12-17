@@ -51,7 +51,6 @@ In the sandbox, compare `_vipps_cancelled` and `_vipps_capture_remaining` immedi
 ## Review older capture safeguards
 
 - Check whether the Capture button still needs its one-øre tolerance now that finished capture is recorded. Test a reopened order, a released surplus and a partial portal capture. A negative display estimate can occur after release.
-- Review why the transaction details popup skips saving on pending orders now that the periodic scan checks `_vipps_attempt_finalized`. Preserve recovery of interrupted Express orders.
 - Check the “Payment already captured” note when pre-capture refunds cover the entire total. Nothing due does not prove a capture occurred.
 
 ## Retrieve customer and shipping details only when needed
