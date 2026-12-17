@@ -227,11 +227,10 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options') );
         add_action('admin_init', array($this, 'add_image_upload_setting_widget'));
 
-        //  Capturing, refunding and cancelling the order when transitioning states:
-        //   This are the statuses for which the Vipps plugin should try to ensure capture has been made.
-        //   Normally, this is 'processing' and 'completed', but plugins may define other statuses. IOK 2018-10-05
-        //  It is also possible to remove 'processing' from this list. If you do, you may use it as the end-state of the
-        //  Vipps transaction (see below in after_vipps_order_status) IOK 2018-12-05
+        // Shops can add custom capture statuses or remove Processing to use it
+        // for reservations (IOK 2018-10-05 and 2018-12-05). We now exclude the
+        // configured reservation status automatically. By default this removes
+        // Processing and leaves Completed as the capture trigger. CDX 2026-12-17
         $resultstatus = $this->get_option('result_status');
         $captured_statuses = apply_filters('woo_vipps_captured_statuses', array('processing', 'completed'));
         $captured_statuses = array_diff($captured_statuses, array($resultstatus));
@@ -240,8 +239,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
 
         $non_completed_captured_statuses = array_diff($captured_statuses, array('completed'));
 
-        // This ensures that funds are captured when transitioning from 'on hold' to a status where the money
-        // should be captured, and refunded when moved from this status to cancelled or refunded
+        // Capture on entry to each remaining status, regardless of the previous one. CDX 2026-12-17
         foreach($captured_statuses as $capstatus) {
            add_action('woocommerce_order_status_' . $capstatus, array($this, 'maybe_capture_payment'));
         }
@@ -727,9 +725,9 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             }
         }
 
-        // This will create + process a refund for the captured amount. IOK 2026-01-26
-        // Only a failed refund prevents release. An existing full Woo refund
-        // needs no second refund request. CDX 2026-12-16
+        // Refund the outstanding Woo balance before releasing the reservation.
+        // If Woo has already recorded a full refund, the helper returns without
+        // sending another request. Only false signals failure. CDX 2026-12-17
         if ($needs_refund && $this->wc_order_fully_refunded($order_id) === false) {
             $this->operations()->block_release($order);
             return false;
@@ -1935,7 +1933,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             return false;
         }
 
-        // If we already have captured everything, then we are ok! IOK 2017-05-07
+        // Nothing remains to collect. Earlier captures, refunds withheld before
+        // capture, or both can account for the entire order. CDX 2026-12-17
         if ($amount === 0) {
             $operations->finish_capturing($order);
             $order->save();
@@ -1953,7 +1952,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         $failurelimit = 10;
         try {
 
-            // Assume we cannot capture if we have gotten errors 10 times from the API
+            // Suspend further attempts until the merchant requests full transaction
+            // details. Temporary API errors below do not count towards the limit. CDX 2026-12-17
             if ($failures >= $failurelimit) {
                 throw new Exception(sprintf(__("More than %1\$d API exceptions trying to capture order - this order cannot be captured.", 'woo-vipps'), $failures));
             }
@@ -2006,7 +2006,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     }
 
 
-    // Cancel (only completely) a reserved but not yet captured order IOK 2018-05-07
+    // Originally used to cancel an entirely uncaptured reservation (IOK 2018-05-07).
+    // We now also release the surplus after a reduced capture. CDX 2026-12-17
     /**
      * Release the entire unused reservation. This leaves captured money alone.
      * Automatic callers first check release eligibility. Direct callers are

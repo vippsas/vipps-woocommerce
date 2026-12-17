@@ -82,7 +82,9 @@ final class VippsAccounting {
     /**
      * How much should we capture if the merchant completes the order now?
      *
-     * A zero result means capture is finished. A surplus may still need releasing.
+     * Zero means nothing is due given these amounts. The caller decides when to
+     * finish capturing and whether to release a surplus. CDX 2026-12-17
+     *
      * Money already captured counts towards the order total even after a refund,
      * so we never collect it a second time. CDX 2026-12-16
      *

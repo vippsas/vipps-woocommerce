@@ -29,7 +29,7 @@ For a gateway refund Woo saves a provisional refund and passes the requested amo
 
 For example, refunding NOK 20 before capture on a NOK 100 reservation leaves NOK 80 to collect. After capturing NOK 100, the same refund sends NOK 20 back through Vipps. Both leave NOK 80 in Woo. Only the first leaves a reservation to release.
 
-A partial capture in the portal does not tell us which items the merchant shipped. Until we have line allocations, an unrelated backorder must never absorb a refund for a shipped item. A request exceeding the captured balance after any capture therefore fails. See the [future fulfilment examples](README.md#partial-capture-by-order-line).
+A partial capture in the portal does not tell us which items the merchant shipped. Until we have line allocations, an unrelated backorder must never absorb a refund for a shipped item. A request exceeding the captured balance after any capture therefore fails. See the [future fulfilment examples](../../refactor/refactor-jobs/payment-operations.md#partial-capture-by-order-line).
 
 After a successful provider request, `refund_payment()` advances the request counter and updates local totals by adding the amount sent. ePayment can process refunds asynchronously and does not supply updated balances in the response. A failed request leaves the counter unchanged for a retry.
 

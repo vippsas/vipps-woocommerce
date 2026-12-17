@@ -1671,7 +1671,9 @@ else:
     }
 
 
-    // This is for debugging and ensuring we have excact details correct for a transaction.
+    // Show the complete transaction for support. For non-pending orders this also
+    // refreshes payment metadata after changes in the merchant portal. The merchant
+    // can use the details to correct an address manually. CDX 2026-12-17
     public function ajax_vipps_payment_details() {
         check_ajax_referer('paymentdetails','vipps_paymentdetails_sec');
         static::set_locale_if_in_header();
@@ -1699,12 +1701,13 @@ else:
                    $this->log("Could not get transaction log for " . $order->get_id() . " : " . $e->getMessage(), 'error');
                }
             }
-            $order->update_meta_data('_vipps_capture_failures', 0); // Reset this if getting full data
+            // Requesting full details deliberately lets the merchant retry after the
+            // capture failure limit. A routine balance refresh must not reset it. CDX 2026-12-17
+            $order->update_meta_data('_vipps_capture_failures', 0);
 
-            // We'll update the local metadata from Vipps if the order is not still pending. If it is,
-            // there would be an issue because the cron job that periodically checks order status for ordres where we have no 
-            // successful callback, checks the _vipps_status to see if it should run or not -- see cron_check_for_missing_callbacks. 
-            // This should be fixed by us setting a specific _vipps_finalized on payment_complete and checking that instead in cron_check_missing_callbacks, but for now, the "get complete transaction details will only modify the order if it is processing, failed or later.
+            // Leave pending orders to payment recovery. Originally the periodic scan
+            // used _vipps_status to decide which orders to process. It now checks
+            // _vipps_attempt_finalized, but this screen still skips the save. CDX 2026-12-17
             if ($order->get_status() != 'pending') {
                $order =   $gw->update_vipps_payment_details($order, $details);
             }
@@ -2311,8 +2314,11 @@ else:
         }
 
         $captured = intval($order->get_meta('_vipps_captured'));
-        // noncapturable should never be greater than capture remaining, so this *should* not be negative. LP 2026-06-12
+        // This display estimate can be negative after release. The reservation falls
+        // to zero but we retain the amount withheld for earlier refunds. CDX 2026-12-17
         $capremain = intval($order->get_meta('_vipps_capture_remaining')) - intval($order->get_meta('_vipps_noncapturable'));
+        // After a capture, ignore a possible one-øre rounding surplus when showing
+        // the button. This tolerance does not apply to the actual capture. CDX 2026-12-17
         if ($captured && (!$capremain || $capremain < 2)) { 
             print "<div><strong>" . sprintf(__("The entire amount has been captured at %1\$s", 'woo-vipps'), $this->get_payment_method_name()) . "</strong></div>";
             return;

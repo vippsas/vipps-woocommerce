@@ -307,8 +307,9 @@ final class VippsOperations {
      * @throws VippsAPIException If the provider rejects the operation.
      */
     public function release_reservation(WC_Order $order, WC_Gateway_Vipps $gateway): bool {
-        // Bank transfers have no reservation at ePayment. CDX 2026-12-16
-        // If we are here, and the order is somehow not captured, just do nothing. IOK 2024-01-09
+        // Skip bank transfers even if the expected capture is missing (IOK 2024-01-09).
+        // They have no ePayment reservation. An ordinary ePayment reservation can
+        // be released in full without a previous capture. CDX 2026-12-17
         if ($order->get_meta('_vipps_api') === 'banktransfer') return true;
 
         $accounting = $this->get_or_refresh_accounting($order, $gateway);

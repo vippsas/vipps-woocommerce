@@ -45,7 +45,7 @@ Start in `payment/`. Keep the bundled Recurring integration working. Everyday ma
 | `payment/admin/settings/` | The React settings UI and PHP bridge to the WooCommerce save path. See the [admin settings job](refactor-jobs/admin-settings.md). |
 | `payment/admin/banners/` | Admin banner rendering and dismissal. See the [banner module](../payment/admin/banners/README.md) and [admin banners job](refactor-jobs/admin-banners.md). |
 | `payment/lifecycle/` | Owns starts, retries, locking, status interpretation, return polling, queued callbacks and periodic recovery. See the [module README](../payment/lifecycle/README.md) and the [payment lifecycle job](refactor-jobs/payment-lifecycle.md). |
-| [`payment/operations/`](../payment/operations/README.md) | The gateway uses the accounting model for capture. The [payment operations job](refactor-jobs/payment-operations.md) covers the remaining extraction and the planned internal partial capture API. |
+| [`payment/operations/`](../payment/operations/README.md) | The gateway uses the accounting model for capture, refund and release. The [operations follow-up](refactor-jobs/payment-operations.md) covers future partial capture by order line. |
 | `payment/api/` | [API client and exceptions](../payment/api/README.md), including transport, authentication and provider payloads. See the [API job](refactor-jobs/api.md). |
 
 ## Current behavior to capture
@@ -104,7 +104,7 @@ Give each extracted module a colocated README. A maintainer should be able to be
 
 ### Future integration with WooCommerce fulfilments
 
-Build and test [partial capture by order line](../payment/operations/README.md#partial-capture-by-order-line) independently of Woo fulfilments. The fulfilments integration will remain opt-in. This leaves room for a separate merchant interface later.
+Build and test [partial capture by order line](refactor-jobs/payment-operations.md#partial-capture-by-order-line) independently of Woo fulfilments. The fulfilments integration will remain opt-in. This leaves room for a separate merchant interface later.
 
 An existing branch uses WooCommerce's experimental fulfilments feature to capture only the order lines being delivered. Keep that branch's merge and financial behavior review separate from the first checkout extraction. When extracting capture, cancellation, and refund logic, account for the future need to reconcile line-level amounts with the payment's authorization, captures, refunds, and remaining balance. Preserve the current rule that blocks manual WooCommerce refunds before capture. Such a refund can make it unclear how much to capture and how much to release. [Current refund guard](../payment/gateways/WC_Gateway_Vipps.class.php#L902)
 
