@@ -11,6 +11,8 @@ This module serves the hosted checkout page and its SDK. For the wallet and card
 
 ## Session and payment
 
+The `checkoutcreateuser` setting allows customer creation. Hosted billing emails are editable, so existing accounts require normal sign-in. See [login on browser return](../express/README.md#return-and-cart-restoration) for the distinction between accounts created during the return poll and those created by a callback.
+
 | Task | Start here |
 | --- | --- |
 | Start or resume checkout | [Session start](VippsCheckout.class.php#L477) uses the Woo session's `vipps_checkout_current_pending` order. The shortcode and AJAX handler withhold the saved iframe token across a test/live switch or if the original MSN is unavailable. Status, modification and expiry use the saved MSN. New orders use the partial-order machinery shared with Express. [VippsApi](../api/VippsApi.class.php) initiates the hosted session, stored in `_vipps_checkout_session` on the order. |

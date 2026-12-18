@@ -5,6 +5,7 @@ if (PHP_SAPI !== 'cli') exit;
 define('ABSPATH', dirname(__DIR__) . '/');
 define('WC_VERSION', '9.0');
 class WC_Payment_Gateway {}
+class VippsWooLogin {}
 require ABSPATH . 'shared/shared.php';
 require ABSPATH . 'payment/Vipps.class.php';
 require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
@@ -14,6 +15,14 @@ function expect($actual, $expected, $label) {
 }
 function WC() { return $GLOBALS['wc']; }
 function is_user_logged_in() { return false; }
+function get_userdata($id) { return (object) ['roles' => ['customer']]; }
+function user_can($id, $capability) { return false; }
+class WP_User {
+    public $user_login = 'buyer';
+    public function __construct(public $ID) {}
+}
+function wp_set_current_user($id, $login) { $GLOBALS['login_events'][] = ['user', $id]; }
+function wp_set_auth_cookie($id) { $GLOBALS['login_events'][] = ['cookie', $id]; }
 function email_exists($email) { return $GLOBALS['existing']; }
 function get_user_by($key, $email) { return (object) ['ID' => 7]; }
 function is_multisite() { return false; }
@@ -24,6 +33,8 @@ function wc_create_new_customer($email, $username, $password, $data) {
 }
 function is_wp_error($result) { return false; }
 function wp_update_user($data) {}
+function wc_get_order($id) { return $GLOBALS['order']; }
+function get_user_meta($id, $key, $single) { return $GLOBALS['profile'][$key] ?? ''; }
 function update_user_meta($id, $key, $value) { $GLOBALS['profile'][$key] = $value; }
 function apply_filters($name, $value, ...$args) {
     if ($name === 'woo_vipps_express_checkout_new_username') return 'buyer';
@@ -50,14 +61,16 @@ class WC_Countries {
 class WC_Customer {
     public $locations = [];
     public function __construct(public $id) {}
+    public function get_id() { return $this->id; }
     public function set_billing_email($value) {}
     public function set_email($value) {}
     public function set_billing_location(...$args) { $this->locations['billing'] = $args; }
     public function set_shipping_location(...$args) { $this->locations['shipping'] = $args; }
 }
 class WC_Order {
+    public $id = 42;
     public $meta = ['_vipps_express_checkout' => true], $fields = [];
-    public function get_id() { return 42; }
+    public function get_id() { return $this->id; }
     public function get_payment_method() { return 'vipps'; }
     public function get_user_id() { return $this->fields['customer_id'] ?? 0; }
     public function get_total() { return 100; }
@@ -164,4 +177,50 @@ expect($vipps->express_checkout_get_vipps_customer($order)->id, 8, 'new customer
 expect($order->get_user_id(), 8, 'new customer assigned');
 expect($profile['shipping_city'], 'Ås', 'new customer address');
 expect($created, 8, 'new customer hook');
-echo "Address fallback, VAT location, completion and customer assignment passed.\n";
+
+// An empty normalized subject must not mark an account as connected. CDX 2026-12-18
+(new ReflectionProperty(Vipps::class, 'instance'))->setValue(null, $vipps);
+$existing = true;
+foreach (['', 'fixture'] as $subject) {
+    $profile = [];
+    $order = new WC_Order();
+    $gateway->set_order_shipping_details($order, ['address' => $delivery], $billing + ['sub' => $subject], $billing);
+    expect($profile['_vipps_phone'], '46123456', 'phone stored independently of subject');
+    expect($profile['_vipps_id'] ?? null, $subject ?: null, 'store only a nonempty subject');
+    expect($profile['_vipps_just_connected'] ?? null, $subject ? 1 : null, 'connection requires a subject');
+}
+// Hosted Checkout accepts an editable email. Only a customer created for this
+// order in the return request may be signed in automatically. CDX 2026-12-18
+$login_events = [];
+$existing = true;
+$order = new WC_Order();
+$order->meta['_vipps_checkout'] = true;
+$order->set_billing_email('buyer@example.test');
+$vipps->maybe_log_in_user($order);
+expect($login_events, [], 'hosted email match cannot sign in an existing customer');
+$order->set_customer_id(8);
+$vipps->maybe_log_in_user($order);
+expect($login_events, [], 'hosted assignment from an earlier request cannot authorize login');
+
+$existing = false;
+$order->set_customer_id(0);
+$vipps->express_checkout_get_vipps_customer($order);
+$other = clone $order;
+$other->id = 43;
+$vipps->maybe_log_in_user($other);
+expect($login_events, [], 'new customer login is specific to one order');
+$vipps->maybe_log_in_user(clone $order);
+expect($login_events, [['user', 8], ['cookie', 8]], 'new hosted customer on return after order reload');
+$login_events = [];
+$vipps->maybe_log_in_user($order);
+expect($login_events, [], 'hosted login cannot be reused');
+$order->id = 44;
+$order->set_customer_id(0);
+$vipps->express_checkout_get_vipps_customer($order);
+$order->set_customer_id(7);
+$vipps->maybe_log_in_user($order);
+expect($login_events, [], 'hosted login cannot follow a change of customer');
+unset($order->meta['_vipps_checkout']);
+$vipps->maybe_log_in_user($order);
+expect($login_events, [['user', 7], ['cookie', 7]], 'ordinary Express login unchanged');
+echo "Address fallback, VAT location, completion, customer assignment and login passed.\n";

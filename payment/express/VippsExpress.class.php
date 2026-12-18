@@ -315,7 +315,7 @@ final class VippsExpress {
             // We *maybe* get the sub - it depends on consent, and *maybe* that a scope has been added in epayment_initate_payment. IOK 2026-08-18
             if (class_exists('VippsWooLogin') && $customer && !is_wp_error($customer) && !get_user_meta($customer->get_id(), '_vipps_phone',true)) {
                 update_user_meta($customer->get_id(), '_vipps_phone', $billing['phoneNumber']);
-                if (isset($user['sub'])) {
+                if (!empty($user['sub'])) {
                     $userid = $customer->get_id();
                     update_user_meta($userid, '_vipps_id', $user['sub']);
                     update_user_meta($userid, '_vipps_just_connected', 1);
@@ -636,8 +636,16 @@ final class VippsExpress {
         return apply_filters('woo_vipps_canonicalize_checkout_address', $address, $user);
     }
 
-    // Get the customer that corresponds to the current order, maybe creating the customer if it does not exist yet and
-    // the settings allow it.
+    // The return poll can create a customer and reload the order before login.
+    // Remember the pair only for this request. A later visit must not grant login. CDX 2026-12-18
+    private static $new_hosted_customers = [];
+
+    /**
+     * Find or create a Woo customer when the relevant checkout setting permits it.
+     * Prefer the signed-in shopper, then the order customer, then the billing email.
+     * An email match can assign a hosted order but cannot authorize login.
+     * CDX 2026-12-18
+     */
     public static function express_checkout_get_vipps_customer($vipps, $order) {
         if (!$order || ! Vipps::is_vipps_order($order))  return null;
         // specific code for this by netthandelsgruppen if the below function exists
@@ -724,6 +732,9 @@ final class VippsExpress {
             update_user_meta( $customerid,'aiowps_account_status', 'approved');
 
             $customer = new WC_Customer($customerid);
+            if ($ischeckout) {
+                self::$new_hosted_customers[$order->get_id()] = (int) $customerid;
+            }
             do_action('woo_vipps_express_checkout_new_customer', $customer, $order->get_id());
 
             return $customer;
@@ -1362,16 +1373,17 @@ final class VippsExpress {
         }
     }
 
-    // Maybe log in user
-    // It is done on the thank-you page of the order, and only for express checkout.
+    /**
+     * Sign in an eligible shopper on successful browser return, before redirecting
+     * to the thank-you page. Hosted Checkout accepts an editable billing email,
+     * so only a new account created for this order in this request qualifies.
+     * CDX 2026-12-18
+     */
     public static function maybe_log_in_user($vipps, $order) {
 
         if (is_user_logged_in()) return;
         if (!$order || ! Vipps::is_vipps_order($order)) return;
 
-        // We *do* want to log in express checkout customers, but not those that
-        // use the Checkout solution - those can change their emails in the
-        // checkout screen. IOK 2021-09-03
         $do_login =  $order->get_meta('_vipps_express_checkout');
 
         // We will not log in Checkout users unless the option for that is true
@@ -1386,6 +1398,12 @@ final class VippsExpress {
 
         $customer = $vipps->express_checkout_get_vipps_customer ($order);
         if( $customer) {
+            if ($order->get_meta('_vipps_checkout')) {
+                $order_id = $order->get_id();
+                $created_id = self::$new_hosted_customers[$order_id] ?? null;
+                unset(self::$new_hosted_customers[$order_id]);
+                if (!$created_id || $created_id !== (int) $customer->get_id()) return;
+            }
             $usermeta=get_userdata($customer->get_id());
             $iscustomer = (in_array('customer', $usermeta->roles) || in_array('subscriber', $usermeta->roles));
             // Ensure we don't have any admins with an additonal customer role logged in like this
