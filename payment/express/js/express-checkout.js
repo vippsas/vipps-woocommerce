@@ -164,14 +164,13 @@
                     return false;
                 }
 
-                // The order has a payment URL, but payment is still in progress.
-                // Keep the attempt locked and the purchase button hidden beneath
-                // the desktop modal (or while the customer switches apps).
+                // Stop the spinner but keep the attempt locked. A second click
+                // must not start another order while the SDK is handling this
+                // payment, including during an app switch. CDX 2026-12-18
                 paymentHandoff?.mark(result);
                 // The SDK is taking over, so the order creation spinner can stop.
                 // Do not emit vippsPurchaseFinished at this handoff.
                 setPurchaseButtonsBusy(false);
-                paymentHandoff?.activate();
                 return true;
             }
 
@@ -347,7 +346,6 @@
             currentAttempt = null;
             dialogBusy = false;
             paymentHandoff?.clear();
-            paymentHandoff?.deactivate();
             setPurchaseButtonsBusy(false);
             dialogUi.confirm.disabled = false;
             dialogUi.confirm.removeAttribute("aria-disabled");

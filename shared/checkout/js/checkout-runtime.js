@@ -1,4 +1,10 @@
-/* Shared loading UI for express checkout and the Checkout Block. */
+/**
+ * Share the Widget SDK host and loading UI across Payment and Recurring.
+ * The controllers submit orders and decide when to open their triggers.
+ * Both Express flows also use the confirmation and history helpers below.
+ * See shared/checkout/README.md for the callers and their different lifetimes.
+ * CDX 2026-12-18
+ */
 (() => {
     const busyOwners = new Set();
 
@@ -32,6 +38,7 @@
     /**
      * CSS shows the overlay while body.processing is present. Track each flow
      * separately so clearing one flow cannot hide another flow's loading UI.
+     * Each owner has one entry, even after repeated calls with busy=true. CDX 2026-12-18
      */
     window.setVippsPaymentBusy = (busy, owner) => {
         if (busy) {
@@ -43,7 +50,8 @@
         document.body.classList.toggle("processing", busyOwners.size > 0);
     };
 
-    /** Keep the completed-payment page covered while its return URL loads. */
+    // Use a separate redirect owner so stopping the request spinner leaves
+    // the success message visible until the browser navigates. CDX 2026-12-18
     window.showVippsSuccessRedirectOverlay = (owner) => {
         window.setVippsPaymentBusy(true, owner);
         const overlay = ensureSpinner();
@@ -68,7 +76,7 @@
 })();
 (() => {
     /**
-     * Share one desktop widget host between express checkout and the Blocks method.
+     * Start one desktop widget host for all checkout methods on the page. CDX 2026-12-18
      * Leave the flag unset when the SDK is unavailable so a later caller can retry.
      * Starting a host does not suppress WooCommerce's own checkout redirect.
      */
@@ -85,7 +93,7 @@
         window.__vippsWidgetHostStarted = true;
     }
 
-    // Keep backdrop interactions from shifting focus while the SDK dialog is open. CDX
+    // Keep backdrop interactions from shifting focus while the SDK dialog is open. CDX 2026-12-18
     function preventVippsBackdropFocus(event) {
         const target = event.target;
         if (
@@ -104,9 +112,10 @@
     window.ensureVippsWidgetHostStarted = ensureVippsWidgetHostStarted;
 })();
 
-/* Shared purchase confirmation UI. No payment adapter or Checkout class is required. */
+// Each Express controller owns its own confirmation form. The SDK payment
+// dialog and its close events are separate. CDX 2026-12-18
 (() => {
-    /** Build the reusable WooCommerce confirmation dialog before any checkout starts. */
+    /** Build one dialog per call. Each controller decides when to create and reuse it. CDX 2026-12-18 */
     function createVippsMobilepayDialog() {
         const actionDialog = document.createElement("dialog");
         const actionForm = document.createElement("form");
@@ -169,7 +178,8 @@
         const translate = options.translate || ((key, fallback) => window.VippsLocale?.[key] || fallback);
         return { validate, clear: clearDialogValidation, setMessage: setDialogValidationMessage };
 
-        /** Combine browser, terms, and integration validation before resubmitting. */
+        // The integration gets the last word. Its callback must carry forward
+        // any failed terms or browser checks it wants to enforce. CDX 2026-12-18
         function validate() {
             clearDialogValidation();
 
@@ -261,7 +271,8 @@
 })();
 
 /*
- * Keeps payment-handoff detection independent from the checkout implementation.
+ * Record an Express handoff so a restored page can refresh. This marker gives no evidence of payment success.
+ * Blocks has its own per-method history helper. CDX 2026-12-18
  * The factory is exposed only because this page is currently using classic
  * script tags rather than JavaScript modules.
  */
@@ -270,9 +281,6 @@
     function createVippsPaymentHandoff(options = {}) {
         const storageKey = options.storageKey || "vippsPaymentHandoff";
         const maxAgeMs = options.maxAgeMs || 30 * 60 * 1000;
-        const disabledSelector = options.disabledSelector ||
-            "[data-checkout-button], [data-cart-button]";
-        const disabledButtonStates = new Map();
 
         /** Read only a valid, recent marker; stale or malformed state is discarded. */
         function get() {
@@ -310,63 +318,13 @@
             }
         }
 
-        /** Remove the marker when the local attempt ends, including after cancellation. */
+        /** Forget the history marker when the attempt ends or a fresh page loads. CDX 2026-12-18 */
         function clear() {
             try {
                 sessionStorage.removeItem(storageKey);
             } catch {
                 // There is no persisted handoff to clear when storage is blocked.
             }
-        }
-
-        /** Prevent competing cart or checkout actions while payment is active. */
-        function activate() {
-            if (document.documentElement.classList.contains("payment-handoff-active")) {
-                return;
-            }
-
-            document.documentElement.classList.add("payment-handoff-active");
-            document.querySelectorAll(disabledSelector).forEach((button) => {
-                disabledButtonStates.set(button, {
-                    disabled: "disabled" in button ? button.disabled : undefined,
-                    disabledAttribute: button.getAttribute("disabled"),
-                    ariaDisabled: button.getAttribute("aria-disabled")
-                });
-
-                if ("disabled" in button) {
-                    button.disabled = true;
-                }
-
-                button.setAttribute("disabled", "");
-                button.setAttribute("aria-disabled", "true");
-            });
-        }
-
-        /** Restore exactly the button states that existed before the handoff. */
-        function deactivate() {
-            if (!document.documentElement.classList.contains("payment-handoff-active")) {
-                return;
-            }
-
-            document.documentElement.classList.remove("payment-handoff-active");
-            disabledButtonStates.forEach((state, button) => {
-                if (state.disabled !== undefined) {
-                    button.disabled = state.disabled;
-                }
-
-                if (state.disabledAttribute === null) {
-                    button.removeAttribute("disabled");
-                } else {
-                    button.setAttribute("disabled", state.disabledAttribute);
-                }
-
-                if (state.ariaDisabled === null) {
-                    button.removeAttribute("aria-disabled");
-                } else {
-                    button.setAttribute("aria-disabled", state.ariaDisabled);
-                }
-            });
-            disabledButtonStates.clear();
         }
 
         /** Refresh a revisited page once per path to obtain current order state. */
@@ -404,7 +362,8 @@
             return event.persisted || navigation?.type === "back_forward";
         }
 
-        /** Refresh restored pages; discard a marker on an ordinary fresh load. */
+        // A tab switch during payment must leave the page alone. Only history
+        // restoration needs a refresh. A fresh load clears the marker. CDX 2026-12-18
         function handlePageshow(event) {
             const handoff = get();
 
@@ -426,8 +385,6 @@
             mark,
             get,
             clear,
-            activate,
-            deactivate,
             reloadOnceForStalePage
         };
     }

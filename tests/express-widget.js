@@ -77,6 +77,8 @@ async function run() {
     assert.equal(requests[1].data.post.confirmed, 1);
     assert.equal(requests[1].data.post.terms, "yes");
     assert.deepEqual(urls, [response.url]);
+    await buy(true);
+    assert.equal(requests.length, 2, "cart checkout stays locked during Buy Now handoff");
     handlers.close();
 
     response = { ok: 2 };

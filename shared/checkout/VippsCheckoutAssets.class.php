@@ -4,7 +4,12 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-// These WordPress script handles are shared by payment and bundled Recurring. CDX
+/**
+ * Register the browser dependencies shared by Payment and Recurring.
+ * Each adapter requests the controller it uses and registers its own entry
+ * script. Keep the public handles stable when moving the underlying files.
+ * See shared/checkout/README.md. CDX 2026-12-18
+ */
 final class VippsCheckoutAssets {
     public const LEGACY_GATEWAY_SCRIPT = 'vipps-gw';
     public const EXPRESS_CHECKOUT_SCRIPT = 'vipps-express-checkout';
@@ -35,6 +40,8 @@ final class VippsCheckoutAssets {
         return self::CHECKOUT_RUNTIME_SCRIPT;
     }
 
+    // Payment supplies the Express script modification time as the SDK cache
+    // key. Keep this independent of the plugin release version. CDX 2026-12-18
     public static function register_widget_sdk($version): void {
         wp_register_script(
             self::WIDGET_SDK_SCRIPT,
