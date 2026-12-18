@@ -22,7 +22,9 @@ const filterName = (name) => filters[name] || name;
 const defaultLabel = VippsLocale['Vipps'];
 const label = decodeEntities(settings.title) || defaultLabel;
 const iconsrc = settings.iconsrc || settings.logo;
-const CHECKOUT_HANDOFF_STORAGE_KEY = `${method}CheckoutPaymentHandoff`;
+const checkoutHandoff = window.createVippsPaymentHandoff({
+        storageKey: `${method}CheckoutPaymentHandoff`
+});
 
 let vippsCheckoutController = null;
 let setVippsCheckoutBusy = () => {};
@@ -71,140 +73,6 @@ function getPaymentMethodName() {
 function getPaymentMethodMessage(message) {
         return `${getPaymentMethodName()} ${message}`.trim();
 }
-
-/**
- * Remember an order handoff across navigation. Refresh a checkout restored from
- * browser history at most once per path to clear stale cart or order state. CDX
- */
-function createVippsCheckoutHandoff() {
-        const maxAgeMs = 30 * 60 * 1000;
-
-        /**
-         * Read a valid handoff marker; discard expired or malformed session data.
-         */
-        function get() {
-                let raw;
-
-                try {
-                        raw = window.sessionStorage.getItem(CHECKOUT_HANDOFF_STORAGE_KEY);
-                } catch (error) {
-                        warnVippsCheckout('Could not read checkout handoff marker from sessionStorage.', error);
-                        return null;
-                }
-
-                if (!raw) {
-                        return null;
-                }
-
-                try {
-                        const handoff = JSON.parse(raw);
-
-                        if (!handoff.createdAt || Date.now() - handoff.createdAt >= maxAgeMs) {
-                                clear();
-                                return null;
-                        }
-
-                        return handoff;
-                } catch (error) {
-                        warnVippsCheckout('Could not parse checkout handoff marker; clearing.', {
-                                raw,
-                                error
-                        });
-                        clear();
-                        return null;
-                }
-        }
-
-        /**
-         * Record the handoff before giving the SDK a URL, since it may navigate immediately.
-         */
-        function mark() {
-                try {
-                        window.sessionStorage.setItem(CHECKOUT_HANDOFF_STORAGE_KEY, JSON.stringify({
-                                createdAt: Date.now(),
-                                refreshedPaths: []
-                        }));
-                } catch (error) {
-                        warnVippsCheckout('Could not write checkout handoff marker to sessionStorage.', error);
-                        // Checkout must still work when storage is unavailable.
-                }
-        }
-
-        /**
-         * Release local state after completion, cancellation, or failure.
-         */
-        function clear() {
-                try {
-                        window.sessionStorage.removeItem(CHECKOUT_HANDOFF_STORAGE_KEY);
-                } catch (error) {
-                        warnVippsCheckout('Could not clear checkout handoff marker from sessionStorage.', error);
-                        // Checkout must still work when storage is unavailable.
-                }
-        }
-
-        /**
-         * Persist the per-path refresh guard before reloading to avoid a reload loop.
-         */
-        function reloadOnceForStalePage() {
-                const handoff = get();
-
-                if (!handoff) {
-                        return;
-                }
-
-                const refreshedPaths = Array.isArray(handoff.refreshedPaths)
-                        ? handoff.refreshedPaths
-                        : [];
-
-                if (refreshedPaths.includes(window.location.pathname)) {
-                        return;
-                }
-
-                try {
-                        window.sessionStorage.setItem(CHECKOUT_HANDOFF_STORAGE_KEY, JSON.stringify({
-                                createdAt: handoff.createdAt,
-                                refreshedPaths: [...refreshedPaths, window.location.pathname]
-                        }));
-                } catch (error) {
-                        warnVippsCheckout('Could not update checkout handoff reload marker; clearing.', error);
-                        clear();
-                }
-
-                window.location.reload();
-        }
-
-        /**
-         * Recognize both back-forward cache restoration and history navigation.
-         */
-        function wasHistoryRestore(event) {
-                const navigation = window.performance?.getEntriesByType?.('navigation')?.[0];
-                return event.persisted || navigation?.type === 'back_forward';
-        }
-
-        /**
-         * Refresh history-restored checkout state; clear the marker on a fresh page load.
-         */
-        function handlePageshow(event) {
-                const handoff = get();
-
-                if (!handoff) {
-                        return;
-                }
-
-                if (wasHistoryRestore(event)) {
-                        reloadOnceForStalePage();
-                        return;
-                }
-
-                clear();
-        }
-
-        window.addEventListener('pageshow', handlePageshow);
-
-        return { mark, clear, reloadOnceForStalePage };
-}
-
-const checkoutHandoff = createVippsCheckoutHandoff();
 
 /**
  * Accept object details and Store API key/value arrays from different response paths.
@@ -310,12 +178,7 @@ function createVippsCheckoutController(setBusy) {
                                 clear();
                                 if (redirectUrl) {
                                         window.showVippsSuccessRedirectOverlay('checkout-block-redirect');
-                                }
-
-                                if (redirectUrl) {
-                                        const target = new URL(redirectUrl, window.location.href);
-                                        target.searchParams.set('pw', '1');
-                                        window.location.assign(target.href);
+                                        window.location.assign(window.vippsParentRedirectUrl(redirectUrl));
                                 } else {
                                         checkoutHandoff.clear();
                                 }
@@ -327,9 +190,7 @@ function createVippsCheckoutController(setBusy) {
                                 }
 
                                 clear();
-                                const target = new URL(redirectUrl, window.location.href);
-                                target.searchParams.set('pw', '1');
-                                window.location.assign(target.href);
+                                window.location.assign(window.vippsParentRedirectUrl(redirectUrl));
                         })
                         .on('close', closeWithoutRedirect)
                         .on('error', (error) => {

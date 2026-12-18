@@ -110,6 +110,16 @@
     document.addEventListener("contextmenu", preventVippsBackdropFocus, true);
 
     window.ensureVippsWidgetHostStarted = ensureVippsWidgetHostStarted;
+
+    /**
+     * Mark the SDK return URL as a parent-window redirect. The store can then
+     * distinguish it from a return inside the payment iframe. CDX 2026-12-18
+     */
+    window.vippsParentRedirectUrl = (url) => {
+        const target = new URL(url, window.location.href);
+        target.searchParams.set("pw", "1");
+        return target.href;
+    };
 })();
 
 // Each Express controller owns its own confirmation form. The SDK payment
@@ -270,14 +280,12 @@
     window.createVippsConfirmationValidation = createVippsConfirmationValidation;
 })();
 
-/*
- * Record an Express handoff so a restored page can refresh. This marker gives no evidence of payment success.
- * Blocks has its own per-method history helper. CDX 2026-12-18
- * The factory is exposed only because this page is currently using classic
- * script tags rather than JavaScript modules.
- */
 (() => {
-    /** Track a payment handoff so a checkout page restored from history can refresh. CDX */
+    /**
+     * Refresh a page restored from history after payment started. Each Blocks
+     * method and each Express flow has a separate marker. The marker tells us
+     * nothing about whether the shopper paid. CDX 2026-12-18
+     */
     function createVippsPaymentHandoff(options = {}) {
         const storageKey = options.storageKey || "vippsPaymentHandoff";
         const maxAgeMs = options.maxAgeMs || 30 * 60 * 1000;
@@ -326,9 +334,7 @@
         }
 
         /** Refresh a revisited page once per path to obtain current order state. */
-        function reloadOnceForStalePage() {
-            const handoff = get();
-
+        function reloadOnceForStalePage(handoff = get()) {
             if (!handoff) {
                 return;
             }
@@ -356,7 +362,7 @@
 
         /** Identify back navigation and bfcache restores that can show stale HTML. */
         function wasHistoryRestore(event) {
-            const navigation = performance.getEntriesByType("navigation")[0];
+            const navigation = window.performance?.getEntriesByType?.("navigation")?.[0];
             return event.persisted || navigation?.type === "back_forward";
         }
 
@@ -370,7 +376,7 @@
             }
 
             if (wasHistoryRestore(event)) {
-                reloadOnceForStalePage();
+                reloadOnceForStalePage(handoff);
                 return;
             }
 

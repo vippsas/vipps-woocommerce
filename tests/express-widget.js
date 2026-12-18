@@ -103,9 +103,16 @@ async function run() {
     assert.ok(errors.length > before, "SDK errors remain visible");
     assert.equal(document.body.dataset.vippsPurchaseActive, undefined);
 
+    let resolveOld;
+    response = new Promise(resolve => { resolveOld = resolve; });
+    const old = buy();
+    handlers.close();
     response = { ok: 1, url: "https://pay.example/two" };
     await buy(true);
-    assert.equal(opens, 3);
+    resolveOld({ ok: 1, url: "https://pay.example/old" });
+    await old;
+    await buy();
+    assert.equal(opens, 3, "a stale reply cannot open the widget or unlock the current attempt");
     assert.equal(urls[1], response.url);
     console.log("Express confirmation, cancellation, errors and retry passed.");
 }

@@ -103,7 +103,6 @@
 
     /** Own one express attempt from order creation through SDK handoff or retry. */
     function createCheckoutController() {
-        let locked = false;
         let currentAttempt = null;
         let nextAttemptId = 0;
         let dialogBusy = false;
@@ -127,19 +126,17 @@
         const trigger = vippsSdk.trigger(() => currentAttempt.lastResponse.url);
 
         /** Return true only when the SDK can open. Confirmation keeps the attempt active. CDX 2026-12-18 */
-        async function preparePayment() {
-            const attemptId = currentAttempt.id;
-
+        async function preparePayment(attempt) {
             // The attempt is locked while WooCommerce creates the order and
             // requests a payment session; no payment URL exists yet.
             const result = await createPaymentSession(
-                currentAttempt.transaction,
-                currentAttempt.path
+                attempt.transaction,
+                attempt.path
             );
 
-            if (!currentAttempt || currentAttempt.id !== attemptId) {
+            if (currentAttempt !== attempt) {
                 warnVippsExpress("Ignoring stale express response.", {
-                    attemptId,
+                    attemptId: attempt.id,
                     currentAttempt
                 });
                 return false;
@@ -223,9 +220,7 @@
                 close();
 
                 if (redirectUrl) {
-                    const target = new URL(redirectUrl, window.location.href);
-                    target.searchParams.set("pw", "1"); // This is the parent window
-                    window.location.assign(target.href);
+                    window.location.assign(window.vippsParentRedirectUrl(redirectUrl));
                 }
             })
             .on("cancel", (close, redirectUrl) => {
@@ -235,9 +230,7 @@
                 close();
 
                 if (redirectUrl) {
-                    const target = new URL(redirectUrl, window.location.href);
-                    target.searchParams.set("pw", "1"); // Parent window redirect
-                    window.location.assign(target.href);
+                    window.location.assign(window.vippsParentRedirectUrl(redirectUrl));
                 }
             })
             .on("close", () => {
@@ -272,7 +265,7 @@
 
         /** Lock a new attempt and show loading state before requesting an order. */
         function begin(transaction, button, event, path) {
-            if (locked) {
+            if (currentAttempt) {
                 warnVippsExpress("Attempt already locked; refusing new attempt.", {
                     transaction,
                     button,
@@ -283,7 +276,6 @@
 
             // A new attempt starts before the order request; prevent duplicate
             // clicks through the payment handoff until this attempt ends.
-            locked = true;
             paymentSucceeded = false;
             currentAttempt = {
                 id: ++nextAttemptId,
@@ -321,7 +313,7 @@
 
             const attempt = currentAttempt;
             try {
-                if (await preparePayment() && currentAttempt === attempt) {
+                if (await preparePayment(attempt) && currentAttempt === attempt) {
                     await trigger.open();
                 }
             } catch (error) {
@@ -342,7 +334,6 @@
         /** Release local state and announce that the page can offer a retry. */
         function clearAttempt() {
             const attempt = currentAttempt;
-            locked = false;
             currentAttempt = null;
             dialogBusy = false;
             paymentHandoff?.clear();
@@ -410,7 +401,7 @@
         dialogUi.form.addEventListener("input", confirmation.clear);
         dialogUi.form.addEventListener("change", confirmation.clear);
 
-        return { begin, addPostData, start };
+        return { begin, start };
 
 
     }
@@ -526,14 +517,13 @@
 
         // First build the legacy data structure so existing hooks can still see
         // the same input as before. IOK 2026-09-04
-        let transaction = buildTransaction(wrapper);
-        if (!transaction) {
+        const legacyData = readProductData(wrapper);
+        if (!legacyData) {
             return;
         }
 
-        const legacyData = transaction.legacyData;
         // Finally, create a hook for even weirder themes.
-        transaction = transactionFromLegacyData(wp.hooks.applyFilters(
+        const transaction = transactionFromLegacyData(wp.hooks.applyFilters(
             "vippsBuySingleProductData",
             legacyData,
             wrapper,
@@ -567,14 +557,14 @@
     }
 
     /** Gather product and form data in the shape expected by older filters. */
-    function buildTransaction(wrapper) {
+    function readProductData(wrapper) {
         // Older buttons may carry product data directly on the button. Preserve
         // both jQuery-style underscore attributes and modern dataset names.
         // IOK 2026-09-04
         const legacyData = getElementData(wrapper);
 
         if (legacyData.product_id || legacyData.product_sku) {
-            return { legacyData };
+            return legacyData;
         }
 
         const form = wrapper.closest("form.cart");
@@ -607,7 +597,7 @@
             form.closest(".product")?.querySelector(".sku")?.textContent.trim() || "";
         delete legacyData.sku;
 
-        return { legacyData };
+        return legacyData;
     }
 
     /** Normalize HTML data attributes from current and older button markup. */

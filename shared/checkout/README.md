@@ -86,16 +86,18 @@ The confirmation form belongs to the plugin. `createVippsMobilepayDialog()` crea
 
 ## Returning to a page that started payment
 
+When the SDK supplies a return URL, `vippsParentRedirectUrl()` adds `pw=1` to identify the parent window. Each controller decides where to go if the URL is missing. See [the iframe workaround](../../payment/checkout/README.md#sdk-lifecycle-and-recovery).
+
 A shopper can switch to the app and return in another browser. Going back to the original page may reveal an old dialog or disabled controls. A handoff marker records that the browser passed control to payment. It cannot tell us whether the shopper paid, restore a Woo cart or communicate with another browser.
 
 | Flow | Where to look for stale page handling |
 | --- | --- |
 | One-time Express | `createVippsPaymentHandoff()` uses `vippsPaymentHandoff`. Express also reloads a persisted page after SDK success if no marker survives. |
 | Recurring Express | The same helper uses `vippsRecurringExpressHandoff`. Recurring separately reloads a persisted page with an active attempt. Its `vippsRecurringExpressAttempt` ID is used to resume a request. |
-| Blocks | `createVippsCheckoutHandoff()` in the Blocks controller has its own marker per method, e.g. `vippsCheckoutPaymentHandoff`. Closing the widget after URL delivery without a redirect can also reload checkout so Woo accepts another submission. |
+| Blocks | `createVippsPaymentHandoff()` uses a separate marker per method, e.g. `vippsCheckoutPaymentHandoff`. Closing the widget after URL delivery without a redirect can also reload checkout so Woo accepts another submission. |
 | Classic and pay-for-order | The classic controller checks in-memory state on a persisted `pageshow`. Classic reloads for an active attempt or prior handoff. Order-pay reloads in the leaving phase. |
 
-Both marker implementations store only `createdAt` and `refreshedPaths` in `sessionStorage`. The default lifetime is 30 minutes. On a history restore (`pageshow.persisted` or navigation type `back_forward`), they record the current pathname in `refreshedPaths` before reloading. If writing the guard fails, Express skips the reload. Blocks tries to clear the marker and still reloads. Switching tabs alone does not trigger a reload.
+The shared helper stores only `createdAt` and `refreshedPaths` in `sessionStorage`. The default lifetime is 30 minutes. On a history restore (`pageshow.persisted` or navigation type `back_forward`), it records the current pathname in `refreshedPaths` before reloading. If writing the guard fails, the helper skips the reload to avoid a loop. Switching tabs alone does not trigger a reload.
 
 For example, going Back to the cart can trigger one refresh for that path. The helper’s own reload normally arrives as a fresh page load, which clears the whole marker, including `refreshedPaths`. A second Back navigation then has no marker to act on unless another handoff has occurred. The path guard matters while the marker still exists.
 
@@ -103,7 +105,7 @@ One-time Express keeps its own attempt locked after the spinner stops. If a seco
 
 ## Checks
 
-Run `node tests/express-widget.js` and `node tests/classic-widget.js` from the plugin root. These simulate the SDK. Verify real browser behaviour with wallet only, Recurring only and both enabled.
+Run `node tests/checkout-runtime.js`, `node tests/express-widget.js` and `node tests/classic-widget.js` from the plugin root. These simulate the SDK. Verify real browser behaviour with wallet only, Recurring only and both enabled.
 
 1. On a page with both methods, check that each registers once and both use one desktop host. Cancel one attempt and start another. Verify that the spinner clears and the second method can submit.
 2. Leave terms unchecked, correct the form and retry. Check for a single payment request on the successful submission. Verify card checkout still follows Woo’s redirect.

@@ -187,20 +187,12 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
                 const trigger = window.vipps.trigger(() => current.paymentUrl)
                     .on('success', (close, url) => {
                         current.phase = 'leaving';
-                        if (url) {
-                            url = new URL(url, window.location.href);
-                            url.searchParams.set('pw', '1'); // Parent windows' redirect
-                        }
-                        navigate(url?.href || current.paymentUrl, Boolean(url));
+                        navigate(url ? window.vippsParentRedirectUrl(url) : current.paymentUrl, Boolean(url));
                         close();
                     })
                     .on('cancel', (close, url) => {
                         close();
-                        if (url) {
-                            url = new URL(url, window.location.href);
-                            url.searchParams.set('pw', '1'); // Parent windows' redirect
-                        }
-                        navigate(url?.href || window.location.href);
+                        navigate(url ? window.vippsParentRedirectUrl(url) : window.location.href);
                     })
                     .on('close', () => {
                         if (attempt !== current) return;
@@ -506,18 +498,10 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
             window.ensureVippsWidgetHostStarted();
             const trigger = window.vipps.trigger(() => attempt.paymentUrl)
                 .on('success', (close, url) => {
-                    if (url) {
-                        url = new URL(url, window.location.href);
-                        url.searchParams.set('pw', '1'); // Parent windows redirect
-                    }
-                    finishWidget(attempt, close, url?.href, true);
+                    finishWidget(attempt, close, url && window.vippsParentRedirectUrl(url), true);
                 })
                 .on('cancel', (close, url) => {
-                    if (url) {
-                        url = new URL(url, window.location.href);
-                        url.searchParams.set('pw', '1'); // Parent windows redirect
-                    }
-                    finishWidget(attempt, close, url?.href);
+                    finishWidget(attempt, close, url && window.vippsParentRedirectUrl(url));
                 })
                 .on('close', () => finishWidget(attempt))
                 .on('error', () => sdkError(attempt));

@@ -231,12 +231,11 @@ jQuery(($) => {
             if (attempt.failed || attempt.leaving || attempt.closed) return;
             if (!attempt.paymentUrl) { attempt.closed = true; return; }
 
-            const target = new URL(url || attempt.returnUrl, window.location.href);
-            target.searchParams.set('pw', '1');
+            const target = window.vippsParentRedirectUrl(url || attempt.returnUrl);
             window.showVippsSuccessRedirectOverlay(`${owner}-redirect`);
             document.querySelector('.vippsoverlay.vipps-redirecting')?.classList.add('vipps-recurring-express-redirecting');
             // Keep the SDK iframe in place until parent navigation takes over.
-            navigate(attempt, target.href);
+            navigate(attempt, target);
         };
 
         const dismiss = (close, cancelled = false) => {
