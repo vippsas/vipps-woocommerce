@@ -39,6 +39,8 @@ Start with two cases where the shopper never reaches the return handler. Put A i
 
 When the original page resumes, can the [handoff logic](checkout-integration.md#handoff-smoke-checks) confirm the outcome and reconcile that browser’s cart? Distinguish a stale page from a cart still stored in WooCommerce. Refreshing the page alone can redisplay the same purchased items. A tab switch or app launch alone says nothing about payment success.
 
+For a future review, consider checking the Woo order status before deciding whether to refresh the original page or reconcile its cart. Determine how that browser can identify and access the right order. The current history marker carries only a timestamp and refreshed paths. A pending order may still be waiting for the delayed callback. Keep the page intact while the outcome is unknown.
+
 Also consider handling the next request in the original session, even if the shopper opens the cart directly without resuming the checkout page. Test both purchase types with A already in the cart. Buying the whole cart should leave it empty. Buying B through single-product Express should leave A exactly once, including after a later visit to the thank-you page.
 
 ## Verification

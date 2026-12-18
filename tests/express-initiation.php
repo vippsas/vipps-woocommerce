@@ -153,6 +153,27 @@ class ExpressRedirect extends Exception {}
 function wp_redirect($url) { throw new ExpressRedirect($url); }
 function clean_post_cache($id) {}
 function wp_check_password($token, $hash) { return $token === 'return' && $hash === 'saved'; }
+// Incomplete return URLs should reach the normal error page without PHP warnings. CDX 2026-12-18
+class UnknownReturnOrder extends Exception {}
+function wp_die($message) { throw new UnknownReturnOrder($message); }
+set_error_handler(static function ($level, $message) {
+    if (error_reporting() & $level) throw new RuntimeException($message);
+}, E_WARNING);
+try {
+    foreach ([[], ['id' => 42], ['ls' => 'return']] as $params) {
+        $_GET = $params;
+        try {
+            (new ReflectionMethod(Vipps::class, 'handle_payment_poll_and_redirect'))->invoke(new ExpressReturn());
+            throw new RuntimeException('expected missing return parameters to stop order processing');
+        } catch (UnknownReturnOrder $error) {
+            expect($error->getMessage(), 'Unknown order', 'incomplete return URL');
+        }
+    }
+} finally {
+    $_GET = [];
+    restore_error_handler();
+}
+
 function failed_return() {
     $_GET = ['id' => 42, 'ls' => 'return'];
     try {

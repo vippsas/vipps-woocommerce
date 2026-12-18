@@ -85,10 +85,19 @@ host. The Blocks controller can also start the host if the
 helper is absent. Host initialization alone does not affect WooCommerce navigation.
 
 The SDK normally opens a dialog on desktop. Mobile, tablet
-and desktop fallback paths may navigate. SDK success/cancel handlers close the
-dialog and follow the merchant-return URL when supplied. These return URLs serve
+and desktop fallback paths may navigate. The Blocks success and cancel handlers
+follow the merchant return URL when supplied. These return URLs serve
 a different purpose from the initial payment-session URL. See the
 [Widget SDK documentation](https://developer.vippsmobilepay.com/docs/buttons-and-widgets/widget/).
+
+**Why a return request can just say `ok`.** The SDK payment iframe and the
+shop page can both reach the same return URL. [Payment’s return handler](../Vipps.class.php#L2985)
+acknowledges an unmarked iframe request with `ok` and stops before polling.
+The shop’s success and cancel handlers add `pw=1` (parent window) when following
+an SDK return URL. This lets the shop handle the return even when the shop
+itself is embedded. [Recurring’s return page](../../recurring/includes/pages/payment-redirect-page.php)
+uses the same convention. For one-time payments the [return token](../lifecycle/README.md#shipping-session-and-browser-return)
+still controls access to the order.
 
 URL delivery clears the pending submission and sets `handedOffToWidget`.
 Woo completes checkout when the success observer returns. If the shopper closes

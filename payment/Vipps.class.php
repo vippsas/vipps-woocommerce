@@ -2986,8 +2986,8 @@ else:
 
         // Because the new SDK still uses the old payment landing page in an iframe, we may get an extra return here. We should
         // ignore that, as those iframes are going to be gone. IOK 2026-10-12
-        // Unless this *site* is in an iframe, in which case, go head. The "pw" argument stands for "parent window", it
-        // is added in our successhandlers, only.
+        // Keep this guard for SDK versions that send a second return. The shop may itself be embedded,
+        // so our success and cancel handlers add pw=1 (parent window) to the shop's return. CDX 2026-12-18
         $is_iframe = ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') == 'iframe';
         $parentframe = $_GET['pw'] ?? 0;
         if ($is_iframe  && !$parentframe) {
@@ -2996,14 +2996,14 @@ else:
         }
 
         $gw = $this->gateway();
-        $limited_session = sanitize_text_field(@$_GET['ls']);
+        $limited_session = sanitize_text_field($_GET['ls'] ?? '');
+        $orderid = 0;
+        $order = null;
 
-        // Now we *should* have a session at this point, but the session may have been deleted,
-        // or the session may be in another browser, because we get here by the Vipps app opening the app.
-        // If so, we will read the order id from the GET arguments and check if the auth token is correct,
-        // simulating the session with that.
-        // IOK 2019-11-19, changed to using GET 2023-01-23
-        // IOK 2026-12-02 Replaced original session-handling here as superfluous - this hopefully makes debugging easier.
+        // The app may return in a different browser. Check the token even when Woo
+        // already has a session, then grant that session access to this order.
+        // The return parameters moved to GET in 2023. We stopped restoring the
+        // original session here in 2026. IOK 2019-11-19, 2023-01-23, 2026-12-02. CDX 2026-12-18
         if ($limited_session) {
             $orderid = intval($_GET['id'] ?? false);
         }
@@ -3012,7 +3012,7 @@ else:
             $order = wc_get_order($orderid); 
         }
 
-        // if we came here with no session, check to see if we are allowed to do stuff with the order.
+        // Accept the original return link or the recovery link issued on a payment retry. CDX 2026-12-18
         if ($order) {
             $original = $order->get_meta('_vipps_limited_session');
             $recovery = $order->get_meta('_vipps_recovery_session');
@@ -3079,7 +3079,7 @@ else:
             exit();
         }
 
-        // We are done, but in failure. Don't poll.
+        // Failed and cancelled orders can share a merchant-defined redirect. CDX 2026-12-18
         $failure_redirect = apply_filters('woo_vipps_order_failed_redirect', '', $orderid);
 
         // Status is failed; still send to return url (as of now /order-recieved), the text there will depend on the status.
@@ -3112,7 +3112,8 @@ else:
     }
 
     public function vipps_wait_for_payment() {
-        // This will have been computed in template_redirect, but the status will be either still pending or failed. IOK 2026-09-21
+        // template_redirect already redirects failed orders to the retry page. Show cancellation
+        // here when there is no custom redirect, or wait for confirmation. IOK 2026-09-21, CDX 2026-12-18
         $data = apply_filters('woo_vipps_wait_for_payment_status', []);
 
         $orderid = $data['orderid'] ?? 0;
@@ -3139,7 +3140,7 @@ else:
 
         $failure_redirect = apply_filters('woo_vipps_order_failed_redirect', '', $orderid);
 
-        // Carry the order status to the checking script IOK 2026-09-21 
+        // The waiting script posts the order key and nonce. The AJAX handler checks session access. CDX 2026-12-18
         $content .= "<form id='vippsdata'>"; 
         $content .= "<input type='hidden' name='key' value='".htmlspecialchars($order->get_order_key())."'>";
         $content .= "<input type='hidden' name='action' value='check_order_status'>";

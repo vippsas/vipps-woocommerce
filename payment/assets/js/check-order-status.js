@@ -79,27 +79,20 @@ jQuery(document).ready(function () {
        const orderStatus = result['order_status'] ?? '';
 
        // If provided, continue to custom 'order failed' page IOK 2018-12-04
-       var next = jQuery("#continueToOrderFailed").attr("href");
-       if (next != '') {
+       // Only failed orders fall back to Woo's retry page. Cancelled orders stay
+       // here unless the merchant supplied a redirect. LP 2026-03-27, CDX 2026-12-18
+       let destination = jQuery("#continueToOrderFailed").attr("href");
+       if (!destination && orderStatus === 'failed') {
+          destination = jQuery("#continueToOrderFailedFallback").attr("href");
+       }
+
+       if (destination) {
           setTimeout(function () {
-             window.location.href = next;
+             window.location.href = destination;
           }, 500);
        }
 
-       // Fallback redirect on failed status, unless already redirected above.
-       // added gw return url as a fallback here so we can separate redirect on status
-       // 'failed' vs 'cancelled', but still prioritize #continueToOrderFailed because it comes from a filter. LP 2026-03-27
-       if ('failed' === orderStatus) {
-         const fallbackRedirect = jQuery("#continueToOrderFailedFallback").attr("href");
-         if (fallbackRedirect != '') {
-            setTimeout(function () {
-               console.log("Redirecting to", fallbackRedirect);
-               window.location.href = fallbackRedirect;
-            }, 500);
-         }
-       }
-
-      jQuery("#waiting").hide();
+       jQuery("#waiting").hide();
        jQuery("#success").hide(); 
        jQuery("#failure").show();
        jQuery("#error").hide();

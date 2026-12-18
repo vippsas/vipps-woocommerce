@@ -49,11 +49,15 @@ Ordinary wallet and card starts skip that save. A retry on a populated partial o
 
 ### Normal path when the shopper returns
 
-The [return controller](../Vipps.class.php#L2985) verifies the session and normally polls once for a pending order. The poll takes the order lock without waiting and reloads the order. A busy lock or lookup error leaves the previous Woo status in place.
+The [return controller](../Vipps.class.php#L2985) checks the return token against the original and recovery tokens, even if Woo already has a session. It records the order in the returning browser’s session and normally polls once for a pending order. The poll takes the order lock without waiting and reloads the order. A busy lock or lookup error leaves the previous Woo status in place.
 
 Repeated polls usually see an unchanged initiated payment and skip order writes. An unchanged `AUTHORIZED` or `SALE` can still need work if the previous request saved the provider status before populating the partial order. Resume that attempt unless `_vipps_attempt_finalized` is set. Check the provider value here because the legacy interpreter also groups `REFUNDED` under `authorized`.
 
 If Woo still reports `pending`, the [waiting page](../assets/js/check-order-status.js) calls `Vipps::ajax_check_order_status()` after three seconds. Each check reads the Woo order and may poll Vipps once if it is still pending. Only a `waiting` response schedules another check. The delay is three seconds for the first 15 seconds, five seconds until one minute, then ten seconds. Slow requests never overlap. The controller's `$do_poll` switch controls only the initial return poll.
+
+The waiting page sends the Woo order key and a nonce. The [AJAX handler](../Vipps.class.php#L2743) checks that the order belongs to the returning session. Both failed and cancelled Woo orders produce a `failed` response. Inspect `order_status` to distinguish a payment the shopper can retry from a cancellation.
+
+The direct return and the waiting page both honor `woo_vipps_order_failed_redirect` for failed and cancelled orders. Without a custom redirect, a failed order goes to Woo’s order-received page, where the shopper can retry payment. A cancelled order stays on the cancellation page. Run `node tests/waiting-page.js` to check all four waiting-page outcomes.
 
 The original eCom flow had to wait for a callback. A static file made that wait cheap. Now the store can ask Vipps directly even when no callback arrives. Callback receipt and the browser checks run independently.
 
