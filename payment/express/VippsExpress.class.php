@@ -179,12 +179,22 @@ final class VippsExpress {
             WC()->checkout->create_order_tax_lines( $order, WC()->cart);
             WC()->checkout->create_order_coupon_lines( $order, WC()->cart);
             do_action('woo_vipps_before_calculate_totals_partial_order', $order);
+            // Calculate from the order lines to exclude any shipping and shipping VAT already in the cart. CDX 2026-12-18
             $order->calculate_totals(true);
-
             // Added to support third-party plugins that wants to do stuff with the order before it is saved. IOK 2020-07-03
+            // Woo already saved the order during calculation. The explicit save below persists changes made by this hook. CDX 2026-12-18
             do_action('woocommerce_checkout_create_order', $order, array());
-
             $orderid = $order->save();
+
+            // Like WC_Checkout::create_order(), stop before payment if a non-empty cart
+            // produced no saved product lines. A failed insert can leave the products
+            // on the in-memory order, so read the order back. CDX 2026-12-18
+            if (WC()->cart->get_cart_contents_count() > 0) {
+                $saved_order = $orderid ? wc_get_order($orderid) : false;
+                if (!$saved_order || !$saved_order->get_items()) {
+                    throw new Exception(__('Order items could not be saved. Please try again.', 'woocommerce'));
+                }
+            }
 
             do_action('woo_vipps_express_checkout_order_created', $orderid);
 
@@ -1373,7 +1383,7 @@ final class VippsExpress {
     }
 
     // Delete express checkout orders with no customer information - these were abandoned before the app started. IOK 2019-08-26
-    // Mark only here. Scheduled cleanup rechecks the billing email before deleting. CDX 2026-12-15
+    // Mark only here. Scheduled cleanup checks population and billing email before deletion. CDX 2026-12-17
     public static function maybe_delete_order($gateway, $orderid) {
         $order = wc_get_order($orderid);
         if (!$order) return;
@@ -1383,9 +1393,9 @@ final class VippsExpress {
         $email = $order->get_billing_email();
         if ($email) return false;
 
-        // Only delete if we have to
+        // The merchant can opt into cleanup of abandoned Express orders. CDX 2026-12-17
         if ($gateway->get_option('deletefailedexpressorders')  != 'yes') return false;
-        // Mark this order that an order that wasn't completed with any user info - it can be deleted. IOK 2019-11-13
+        // Mark the order for later review by the cleanup job. IOK 2019-11-13, CDX 2026-12-17
         $order->update_meta_data('_vipps_delendum',1);
         $order->save();
         return true;
@@ -1425,11 +1435,11 @@ final class VippsExpress {
         }
 
         foreach ($delenda as $del) {
-            // Delete only if there is no customer info for the order IOK 2022-10-12
-            if (!$del->get_billing_email()) {
+            // Protect populated orders even if the billing email is missing. CDX 2026-12-17
+            if (!self::is_order_populated($del) && !$del->get_billing_email()) {
                 $del->delete(true);
             }  else {
-                // If we've gotten a billing email, don't delete this. IOK 2022-10-12
+                // Hosted Checkout can supply a useful contact email before population. IOK 2022-10-12, CDX 2026-12-17
                 $del->delete_meta_data('_vipps_delendum');
                 $del->save_meta_data(); // Keep protected orders out of subsequent cleanup batches. CDX 2026-12-15
             }

@@ -18,11 +18,13 @@ This module serves the hosted checkout page and its SDK. For the wallet and card
 | Debug a widget or coupon | [Widget actions](VippsCheckout.class.php#L1017) extend `woo_vipps_checkout_callback_actions`. The [browser callback](VippsCheckout.class.php#L618) dispatches these actions. |
 | Follow a payment notification | The [server callback](../Vipps.class.php#L2206) verifies the hosted callback and passes it to [payment lifecycle](../lifecycle/README.md). The ePayment webhook branch skips hosted orders expecting the full callback. |
 | Switch payment method | [choose_other_gw()](VippsCheckout.class.php#L185) handles the `vipps_gw` admin-post action. Keep the order lock while [populating the partial order](../express/README.md#populating-a-partial-order). [maybe_proceed_to_payment()](VippsCheckout.class.php#L130) reads `_vc_proceed` on pay-for-order. |
-| Investigate an abandoned session | Check [cart changes and abandonment](VippsCheckout.class.php#L1328) and [session expiry on cancellation](VippsCheckout.class.php#L100). |
+| Investigate an abandoned session | Check [cart changes and abandonment](VippsCheckout.class.php#L1334) and [session expiry on cancellation](VippsCheckout.class.php#L100). |
 
 ## Stock hold
 
-When Woo proposes cancelling an unpaid order with a saved hosted session, [payment lifecycle](../lifecycle/README.md#when-woos-stock-hold-expires) loads the class on demand even if the activation option is absent. [can_cancel_unpaid_order()](VippsCheckout.class.php#L1672) protects `PaymentInitiated` and `PaymentSuccessful`. If the [session lookup](../api/VippsApi.class.php#L1116) returns `ERROR`, the store cannot tell whether payment succeeded, so it leaves the order for Woo’s next check. `EXPIRED` allows cancellation.
+When Woo proposes cancelling an unpaid order with a saved hosted session, [payment lifecycle](../lifecycle/README.md#when-woos-stock-hold-expires) loads the class on demand even if the activation option is absent. [can_cancel_unpaid_order()](VippsCheckout.class.php#L1666) protects `PaymentInitiated` and `PaymentSuccessful`. If the [session lookup](../api/VippsApi.class.php#L1116) returns `ERROR`, the store cannot tell whether payment succeeded, so it leaves the order for Woo’s next check. `EXPIRED` allows cancellation.
+
+When the cart changes, [abandonVippsCheckoutOrder()](VippsCheckout.class.php#L1345) clears the browser’s pending order ID and address hash. It uses the same session check before cancelling the old order. On `ERROR` or an exception, the shopper can start over while the old order stays pending for reconciliation. Only a cancelled order is marked for [scheduled cleanup](../express/README.md#abandoned-partial-orders).
 
 ## Shipping
 

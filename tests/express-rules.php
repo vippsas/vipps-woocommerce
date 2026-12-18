@@ -112,8 +112,22 @@ expect($gateway->maybe_delete_order(3), false, 'ordinary order');
 expect($gateway->maybe_delete_order(1), true, 'mark abandoned order');
 expect($gateway->maybe_delete_order(2), true, 'mark before customer data arrives');
 $orders[2]->email = 'buyer@example.test';
+$orders[4] = new RulesOrder();
+expect($gateway->maybe_delete_order(4), true, 'mark before population finishes');
+$orders[4]->meta['_vipps_shipping_set'] = true;
+
+// Hosted Checkout can mark an abandoned session directly after a cart change. CDX 2026-12-17
+$orders[5] = new RulesOrder();
+$orders[5]->meta += ['_vipps_checkout'=>1, '_vipps_delendum'=>1];
+$orders[5]->email = 'checkout@example.test';
 $vipps->delete_old_cancelled_orders();
 expect($orders[1]->deleted, true, 'delete marked anonymous order');
 expect($orders[2]->deleted, false, 'protect order with email');
 expect(isset($orders[2]->stored['_vipps_delendum']), false, 'persist removal of obsolete marker');
+expect($orders[4]->deleted, false, 'keep populated order even without a billing email');
+expect($orders[5]->deleted, false, 'keep unpopulated hosted order with billing email');
+foreach ([4, 5] as $id) {
+    expect($orders[$id]->stored['_vipps_express_checkout'], 1, 'save retained order metadata');
+    expect(isset($orders[$id]->stored['_vipps_delendum']), false, 'clear cleanup marker on retained order');
+}
 echo "Express eligibility, confirmation, cancellation emails and abandoned-order cleanup passed.\n";

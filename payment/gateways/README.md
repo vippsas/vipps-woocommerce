@@ -19,7 +19,7 @@ The [admin order badge](../Vipps.class.php#L1128) identifies Vipps test payments
 
 [Vipps::gateway()](../Vipps.class.php#L266) checks that WooCommerce is loaded and returns the wallet singleton. [WooCommerce registration](../Vipps.class.php#L2628) passes the wallet instance when available, falling back to its class name. It passes the card class name. Both classes expose `instance()`, but WooCommerce can construct a card object itself.
 
-[Checkout Block registration](../Vipps.class.php#L2200) loads card first. The card file requires its wallet parent. [Single-product Express](../express/VippsExpress.class.php#L848) loads the wallet directly. Keep both load orders working.
+[Checkout Block registration](../Vipps.class.php#L2200) loads card first. The card file requires its wallet parent. [Single-product Express](../express/VippsExpress.class.php#L858) loads the wallet directly. Keep both load orders working.
 
 The [wallet constructor](WC_Gateway_Vipps.class.php#L190) sets up settings migration, refund checks and order-status hooks. The [card constructor](WC_Gateway_VippsCard.class.php#L57) initializes its own settings and save hook without calling the wallet constructor. Both create a [VippsApi](../api/README.md) client using the current gateway object.
 

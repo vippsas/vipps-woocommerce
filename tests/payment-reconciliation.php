@@ -513,3 +513,28 @@ foreach (['ERROR'=>false, 'EXPIRED'=>true] as $result => $cancel) {
     expect(VippsPaymentLifecycle::cancel_unpaid_order($Vipps, true, $order), $cancel, "hosted session result $result");
 }
 echo "Stock hold checks passed.\n";
+
+// A cart change detaches the old session even if Vipps cannot confirm the outcome. CDX 2026-12-17
+$hosted = new class extends VippsCheckout {
+    public function gateway() { return $GLOBALS['gateway']; }
+    public function log($what, $type='info') {}
+};
+$wc->session = new class {
+    public $data = [];
+    public function set($key, $value) { $this->data[$key] = $value; }
+};
+foreach (['ERROR', new Exception('offline'), ['sessionState'=>'PaymentSuccessful'],
+    ['sessionState'=>'PaymentInitiated'], 'EXPIRED', ['sessionState'=>'SessionCreated']] as $result) {
+    $order = new class(32) extends WC_Order {
+        public function set_status($status, $note, $manual) { $this->status = $status; }
+    };
+    $order->meta['_vipps_checkout_session'] = ['token'=>'saved'];
+    $wc->session->data = ['vipps_checkout_current_pending'=>32, 'vipps_address_hash'=>'hash'];
+    $gateway->api->result = $result;
+    $hosted->abandonVippsCheckoutOrder($order);
+    $cancel = $result === 'EXPIRED' || $result === ['sessionState'=>'SessionCreated'];
+    expect($wc->session->data, ['vipps_checkout_current_pending'=>0, 'vipps_address_hash'=>false], 'detach hosted session');
+    expect($order->status, $cancel ? 'cancelled' : 'pending', 'abandon only an unpaid session');
+    expect((bool) $order->get_meta('_vipps_delendum'), $cancel, 'protect unresolved order from cleanup');
+}
+echo "Hosted Checkout abandonment checks passed.\n";

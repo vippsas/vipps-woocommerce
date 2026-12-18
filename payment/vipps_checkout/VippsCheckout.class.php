@@ -1339,7 +1339,6 @@ jQuery(document).ready(function () {
         $current_pending = is_a(WC()->session, 'WC_Session') ? WC()->session->get('vipps_checkout_current_pending') : false;
         $order = $current_pending ? wc_get_order($current_pending) : null;
         if (!$order) return;
-        $this->log(sprintf(__("%1\$s: cart changed while session %2\$d in progress - now cancelled", 'woo-vipps'), Vipps::CheckoutName(), $order->get_id()), 'debug');
         $this->abandonVippsCheckoutOrder($order);
     } 
     
@@ -1356,23 +1355,18 @@ jQuery(document).ready(function () {
             $order = wc_get_order($order->get_id());
             if ($order->get_status() != 'pending') return false;
 
-            // And to be extra sure, check status at vipps
-            $session = $order->get_meta('_vipps_checkout_session');
-            if (!$session) return false;
-
+            // The shopper can start over with the changed cart. Leave the old order
+            // pending for reconciliation if its payment is unresolved. CDX 2026-12-17
+            if (!$order->get_meta('_vipps_checkout_session')) return false;
             try {
-                $polldata = $this->gateway()->api->checkout_get_session_info($order);
-                $sessionState = (!empty($polldata) && is_array($polldata) && isset($polldata['sessionState'])) ? $polldata['sessionState'] : "";
-                $this->log("Checking Checkout status on cart/order change for " . $order->get_id() . " $sessionState ", 'debug');
-                if ($sessionState == 'PaymentSuccessful' || $sessionState == 'PaymentInitiated') {
-                    // If we have started payment, we do not kill the order.
-                    $this->log("Checkout payment started - cannot cancel for " . $order->get_id(), 'debug');
+                if (!self::can_cancel_unpaid_order($this->gateway()->api, $order)) {
+                    $this->log("Keeping Checkout order " . $order->get_id() . " pending after session check", 'debug');
                     return false;
                 }
             } catch (Exception $e) {
                 $this->log(sprintf(__('Could not get Checkout status for order %1$s in progress while cancelling', 'woo-vipps'), $order->get_id()), 'debug');
+                return false;
             }
-
 
             // NB: This can *potentially* be revived by a callback!
             $this->log(sprintf(__('Cancelling Checkout order because order changed: %1$s', 'woo-vipps'), $order->get_id()), 'debug');
@@ -1665,7 +1659,7 @@ jQuery(document).ready(function () {
     }
 
     /**
-     * Allow Woo to cancel an abandoned hosted session when the stock hold expires.
+     * Check whether a cart change or expired stock hold can cancel a hosted order.
      * Protect a payment in progress or already successful while Woo is still
      * waiting for the result. IOK 2025-10-08, CDX 2026-12-17
      */
