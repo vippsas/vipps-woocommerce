@@ -813,8 +813,8 @@ final class VippsExpress {
         }
         // There might be extra values here now, which would typically have been posted as POST arguments, in a form.
         // User-defined stuff and so on. We'll initiate the POST value with these to simulate this for backwards compatibility.
-        $others =$args['post'] ?? [];
-        foreach($args['post'] as $key=>$value) {
+        $others = $args['post'] ?? [];
+        foreach ($others as $key => $value) {
             $_POST[$key] = $value;
         }
 
@@ -879,8 +879,8 @@ final class VippsExpress {
 
         // There might be extra values here now, which would typically have been posted as POST arguments, in a form.
         // User-defined stuff and so on. We'll initiate the POST value with these to simulate this for backwards compatibility.
-        $others =$args['post'] ?? [];
-        foreach($args['post'] as $key=>$value) {
+        $others = $args['post'] ?? [];
+        foreach ($others as $key => $value) {
             $_POST[$key] = $value;
         }
 

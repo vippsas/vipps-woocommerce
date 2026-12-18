@@ -76,7 +76,7 @@ $order = new class {
     public function save() {}
 };
 $request = new class {
-    public $args = ['post'=>[], 'cookies'=>['exact'=>'posted', 'track_id'=>'123', 'ignore'=>'no']];
+    public $args = ['cookies'=>['exact'=>'posted', 'track_id'=>'123', 'ignore'=>'no']];
     public function get_json_params() { return $this->args; }
 };
 $wc = (object) [
@@ -100,17 +100,19 @@ $wc = (object) [
 $original = $wc->cart->items;
 $events = [];
 $_COOKIE = ['exact'=>'header'];
+// Both confirmation requests should accept an omitted post field without warnings. CDX 2026-12-18
+set_error_handler(static function ($level, $message) { throw new RuntimeException($message); }, E_WARNING);
 expect($vipps->rest_do_express_checkout($request)['ok'], 2, 'cart confirmation');
 expect($_COOKIE, ['exact'=>'header', 'track_id'=>'123'], 'existing cookie wins');
 $request->args += ['product_id'=>7, 'variation_id'=>8, 'quantity'=>2];
-$request->args['post']['attribute_size'] = 'L';
 expect($vipps->rest_do_single_product_express_checkout($request)->data['ok'], 2, 'product confirmation');
+restore_error_handler();
 $cartHook = 'woo_vipps_before_start_cart_express_checkout';
 $productHook = 'woo_vipps_before_start_single_product_express_checkout';
 expect($events, [$cartHook, $productHook], 'prepare each route before confirmation');
 expect($wc->cart->items, $original, 'confirmation preserves cart');
 
-$request->args['post']['confirmed'] = 1;
+$request->args['post'] = ['attribute_size'=>'L', 'confirmed'=>1];
 $vipps->fail = true;
 expect($vipps->rest_do_express_checkout($request)['ok'], 0, 'payment failure');
 expect($wc->session->get('woo_vipps_last_express'), null, 'failed payment not recorded');

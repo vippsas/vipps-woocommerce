@@ -26,11 +26,17 @@ The public gateway methods delegate to [VippsExpress](VippsExpress.class.php#L11
 
 - [Cart checkout](VippsExpress.class.php#L762) fires `woo_vipps_before_start_cart_express_checkout` with the REST request after checking for a JSON payload and before loading or checking the Woo cart. Pricing extensions can install filters here. The action also runs when a cart is already loaded and on confirmation requests. Single-product Buy Now skips it. Cart checkout checks availability and stock, then asks for confirmation if required. It returns an array.
 - [Single-product checkout](VippsExpress.class.php#L847) accepts product, variation or SKU data. After checking for a JSON payload, it fires `woo_vipps_before_start_single_product_express_checkout` with the REST request, including on confirmation requests. This lets integrations such as Snap Pixel prepare before Woo adds the product. For a fresh guest session it exposes the new Woo cookie to the current request before loading the cart. After confirmation, [product validation](VippsExpress.class.php#L945) uses the variation ID first, then the product ID. Woo looks up the SKU only if both IDs are absent. This route wraps confirmation and purchase results in a REST response.
-- Both paths restore posted cookies without replacing existing cookies. [Allowlist compilation](VippsExpress.class.php#L1070) serves both the JavaScript configuration and server-side filtering. The existing POST fields remain available to extensions.
+- Both routes copy the JSON `post` fields into `$_POST` for extensions that expect a Woo checkout form.
 
 Both routes use the active Woo cart. If the shopper has A in the cart and clicks Buy Now for B, Express clones the cart to remember A, then empties the active cart and adds B. Only once the gateway returns a payment redirect does Express mark the order as a single-product purchase and save A in the session for [restoration on return](VippsExpress.class.php#L1342). Leaving the page without returning can therefore leave B in the cart.
 
 [create_and_process_express_order()](VippsExpress.class.php#L1033) creates the partial order, fires `woo_vipps_ajax_do_express_checkout`, applies optional static shipping and calls the gateway's `process_payment()`. Only successful starts record the purchase hash, order ID and timestamp in `woo_vipps_last_express`. See [payment initiation](../lifecycle/README.md) for attempt handling.
+
+### Why Express sends cookies in JSON
+
+Some cache proxies strip tracking cookies from the request headers. [getCookies()](js/express-checkout.js#L697) collects cookies visible to JavaScript, skipping `wordpress_test_cookie` and names starting with `wp-settings`. PHP uses the JSON copy to fill gaps in `$_COOKIE` for this request. Existing values take precedence.
+
+The `woo_vipps_express_cookie_allowlist` filter controls only this extra copy. Return `null` for the default behaviour, `[]` to forward none, or an array such as `['_ga', 'sbjs_*']` for an exact name and a prefix. Matching is case-sensitive. Register the filter for both page rendering and REST requests. [JavaScript](js/express-checkout.js#L436) applies the rules after transaction hooks run, and [PHP](VippsExpress.class.php#L1089) checks them again before restoring cookies. The browser still sends its usual cookie header.
 
 ## Creating a partial order
 

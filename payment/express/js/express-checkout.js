@@ -693,7 +693,7 @@
         };
     }
 
-    /** Pass eligible browser cookies to the express endpoint for session context. */
+    /** Collect a fallback copy in case a proxy strips tracking cookies. createPaymentSession() applies the allowlist. CDX 2026-12-18 */
     function getCookies() {
         const cookies = {};
 
