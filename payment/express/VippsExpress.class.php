@@ -1337,7 +1337,8 @@ final class VippsExpress {
         do_action('woo_vipps_cart_restored');
     }
 
-    // This restores the cart on order complete, but only if the current order was a single product buy with an active cart.
+    // Restore the cart that Buy Now replaced, including on failed and cancelled returns.
+    // Woo retries payment against the order itself. CDX 2026-12-18
     public static function maybe_restore_cart($vipps, $orderid,$failed=false) {
         if (!$orderid) return;
         $o = null;
@@ -1349,6 +1350,10 @@ final class VippsExpress {
         if (!$o) return;
         if (!$o->get_meta('_vipps_single_product_express')) return;
         if ($failed && !apply_filters('woo_vipps_restore_cart_on_express_checkout_failure', true, $o)) return;
+        // Another browser may have no snapshot, or a previous return may have consumed it.
+        // In either case leave the current cart alone. CDX 2026-12-18
+        $carts = WC()->session->get('_vipps_carts');
+        if (!isset($carts[$o->get_id()])) return;
         // Restoring cart! But clear it first so we dont add this single product to the restored cart. LP 2026-09-22
         WC()->cart->empty_cart();
         $vipps->restore_cart($o);

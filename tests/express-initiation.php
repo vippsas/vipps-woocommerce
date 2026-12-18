@@ -30,6 +30,7 @@ function wc_get_product($id) {
     };
 }
 function apply_filters($hook, $value, ...$args) {
+    if ($hook === 'woo_vipps_restore_cart_on_express_checkout_failure') return $GLOBALS['restore_failure'] ?? $value;
     return $hook === 'woo_vipps_express_cookie_allowlist' ? ['exact', 'track_*'] : $value;
 }
 function add_action($hook, $callback, $priority = 10, $accepted = 1) {
@@ -69,6 +70,7 @@ $vipps = new ExpressStart();
 $order = new class {
     public $meta = [];
     public function get_id() { return 42; }
+    public function get_status() { return 'failed'; }
     public function get_meta($key) { return $this->meta[$key] ?? ""; }
     public function update_meta_data($key, $value) { $this->meta[$key] = $value; }
     public function save() {}
@@ -80,6 +82,7 @@ $request = new class {
 $wc = (object) [
     'session' => new class {
         public $data = [];
+        public function has_session() { return true; }
         public function set($key, $value) { $this->data[$key] = $value; }
         public function get($key) { return $this->data[$key] ?? null; }
         public function save_data() {}
@@ -126,10 +129,61 @@ expect($wc->cart->items, [[7, 2, 8, ['attribute_size'=>'L']]], 'variation in tem
 expect($order->meta['_vipps_single_product_express'], true, 'product marker');
 expect($wc->session->get('_vipps_carts')[42], base64_encode(serialize($original)), 'original cart snapshot');
 $woocommerce = $wc;
+$temporary = $wc->cart->items;
+$snapshots = $wc->session->get('_vipps_carts');
 $vipps->maybe_restore_cart(42);
 expect($wc->cart->items, [[1, 1, 0, [], ['custom'=>'saved']]], 'original cart restored with metadata');
 expect($wc->session->get('_vipps_carts'), [], 'consume saved cart');
 expect(array_slice($events, -2), ['woo_vipps_restoring_cart', 'woo_vipps_cart_restored'], 'restore hooks');
+
+// A failed direct return redirects to Woo for retry. Check the cart before
+// the redirect ends the request, including a later return for the same order. CDX 2026-12-18
+class ExpressReturnGateway extends WC_Gateway_Vipps {
+    public function __construct() {}
+    public function interpret_vipps_order_status($status) { return 'failed'; }
+    public function get_return_url($order=null) { return 'retry-page'; }
+}
+class ExpressReturn extends Vipps {
+    public function __construct() {}
+    public function gateway() { return new ExpressReturnGateway(); }
+}
+class ExpressRedirect extends Exception {}
+function wp_redirect($url) { throw new ExpressRedirect($url); }
+function clean_post_cache($id) {}
+function wp_check_password($token, $hash) { return $token === 'return' && $hash === 'saved'; }
+function failed_return() {
+    $_GET = ['id' => 42, 'ls' => 'return'];
+    try {
+        (new ReflectionMethod(Vipps::class, 'handle_payment_poll_and_redirect'))->invoke(new ExpressReturn());
+        throw new RuntimeException('missing failed order redirect');
+    } catch (ExpressRedirect $redirect) {
+        expect($redirect->getMessage(), 'retry-page', 'preserve failed order redirect');
+    } finally {
+        $_GET = [];
+    }
+}
+$order->meta['_vipps_limited_session'] = 'saved';
+$wc->session->set('_vipps_carts', $snapshots);
+$wc->cart->items = $temporary;
+$restore_failure = false;
+failed_return();
+expect($wc->cart->items, $temporary, 'honour failure restoration filter');
+expect($wc->session->get('_vipps_carts'), $snapshots, 'keep snapshot when restoration is disabled');
+$restore_failure = true;
+failed_return();
+expect($wc->cart->items, [[1, 1, 0, [], ['custom'=>'saved']]], 'failed direct return restores original cart');
+expect($wc->session->get('_vipps_carts'), [], 'failed return consumes snapshot');
+$wc->cart->add_to_cart(3, 1);
+$afterRetry = $wc->cart->items;
+failed_return();
+expect($wc->cart->items, $afterRetry, 'repeat return preserves restored cart and later additions');
+$wc->session->set('_vipps_carts', [43 => $snapshots[42]]);
+failed_return();
+expect($wc->cart->items, $afterRetry, 'another order snapshot cannot clear this cart');
+$wc->session->set('_vipps_carts', [42 => base64_encode(serialize([]))]);
+$wc->cart->items = $temporary;
+failed_return();
+expect($wc->cart->items, [], 'restore an originally empty cart');
 
 // Buy Now can be a guest's first request with a Woo session. CDX 2026-12-15
 class WC_Session {}

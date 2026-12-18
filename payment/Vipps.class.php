@@ -3085,6 +3085,7 @@ else:
         // Status is failed; still send to return url (as of now /order-recieved), the text there will depend on the status.
         // For failed it shows a "Retry payment" button that takes the customer to /pay-for-order where it will be retried. LP 2026-03-17
         if ('failed' == $status) {
+            $this->maybe_restore_cart($orderid, true);
             $failure_redirect = $failure_redirect ?: $gw->get_return_url($order);
             wp_redirect($failure_redirect);
             exit();
