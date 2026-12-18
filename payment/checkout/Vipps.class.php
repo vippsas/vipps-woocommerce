@@ -12,13 +12,11 @@ namespace Automattic\WooCommerce\Blocks\Payments\Integrations;
 require_once __DIR__ . '/VippsStoreApiPaymentBridge.class.php';
 
 final class Vipps extends AbstractPaymentMethodType {
-	private $localized = 0;
 	private static $store_api_payment_processor = null;
 	protected $name = 'vipps';
 	protected $payment_method_name = 'Vipps';
 	protected $country = '';
 	protected $brand_merged;
-	public $vippsJSConfig = [];
 
 	/**
 	 * Load gateway settings and register the Store API bridge when Blocks initializes this integration.
@@ -122,7 +120,6 @@ final class Vipps extends AbstractPaymentMethodType {
 		$blue = $this->brand_merged && \VippsBranding::uses_blue_branding($this->country);
 		$logo = \VippsBrandImages::wallet_mark($payment_method, $blue);
 		$language = $Vipps->resolve_html_button_language($Vipps->get_html_button_attrs_for_context()['language']);
-		$this->vippsJSConfig['webcomponentLanguage'] = $language;
 
 		$data = [
 			'title'                 => $this->payment_method_name,

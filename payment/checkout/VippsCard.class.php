@@ -11,7 +11,6 @@
 namespace Automattic\WooCommerce\Blocks\Payments\Integrations;
 
 final class VippsCard extends AbstractPaymentMethodType {
-        private $localized=0;
 	protected $name = 'vipps_card';
         protected $payment_method_name = "";
         protected $description = "";

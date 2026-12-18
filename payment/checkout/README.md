@@ -130,7 +130,7 @@ wallet observer does would leave the shopper on checkout.
 
 ## Express Vipps (`vippsexpress`)
 
-`ExpressCheckoutButton` renders the [server-generated button markup](Vipps.class.php#L88). [`express-checkout.js`](../express/js/express-checkout.js) handles
+`ExpressCheckoutButton` renders the [server-generated button markup](Vipps.class.php#L86). [`express-checkout.js`](../express/js/express-checkout.js) handles
 the button and [requests the URL before opening the SDK](../express/README.md#reading-the-rest-response).
 A confirmation prompt can therefore be dismissed without ever calling `trigger.open()`. Although registration maps `paymentMethodId` to `vipps`,
 this express flow does not use the standard button's pending Store API promise.

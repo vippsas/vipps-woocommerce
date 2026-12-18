@@ -53,6 +53,17 @@ Register callbacks before Payment's `wp_enqueue_scripts` callback runs, for exam
 
 These globals are shared by all checkout methods on the page. Keep gateway-specific values in the relevant method's settings, especially when Payment and Recurring have different countries or branding. The separate `vipps-admin` localization keeps its existing payload and bypasses the frontend filters.
 
+## Tracing a Checkout Block submission
+
+Each call to [`registerVippsWidgetPaymentMethod()`](js/blocks-payment-controller.js) creates a separate controller for one payment method. Woo mounts the submit button and the description (`Content`) separately. The button starts an attempt, but the description subscribes to the Woo events that finish it. Keep those subscriptions when changing the description.
+
+| Symptom | Where to look |
+| --- | --- |
+| Button remains busy | `VippsCheckoutPlaceOrderButton` checks Woo’s processing and redirect flags as well as local state. `begin()` creates the pending URL promise. Check that `onCheckoutSuccess` or `onCheckoutFail` runs for the submission. |
+| Wallet works but Recurring gets no URL | `getVippsCheckoutPaymentUrl()` accepts both wallet payment details and Woo’s redirect. The [wallet bridge](../../payment/checkout/VippsStoreApiPaymentBridge.class.php) handles only `vipps`. The [Recurring gateway](../../recurring/includes/wc-gateway-vipps-recurring.php) returns the agreement URL in `redirect`. Preserve the redirect fallback. |
+| Woo navigates away from the widget | Check the active attempt and the [empty redirect returned by the success observer](../../payment/checkout/README.md#why-the-empty-redirect-is-required). A merchant return URL takes precedence for a payment that already succeeded. |
+| An Express customization affects both gateways | The [Recurring entry](../../recurring/assets/js/vipps-recurring-payment-method-block.js) remaps the description, label and ordinary payment visibility filters. Both methods still use `woo_vipps_checkout_block_express_button` and `woo_vipps_checkout_block_show_express_checkout`. Check the method settings passed to the filter. |
+
 ## One host, separate payment attempts
 
 `ensureVippsWidgetHostStarted()` starts the desktop host once per page. It checks for `window.vipps.host` and sets `window.__vippsWidgetHostStarted` after calling `start()`. If the SDK is absent the flag stays unset, so another caller can try later. The runtime does not poll for the SDK.

@@ -1,3 +1,9 @@
+/**
+ * Register one wallet or Recurring method in Woo's Checkout Block. Each call
+ * gives the button and checkout event subscriber their own shared attempt.
+ * The SDK host is common to the page. Express buttons have separate handlers.
+ * See shared/checkout/README.md and payment/checkout/README.md. CDX 2026-12-18
+ */
 window.registerVippsWidgetPaymentMethod = function (settings, method = 'vipps', filters = {}) {
 
 // Imports
@@ -8,7 +14,7 @@ const { registerExpressPaymentMethod }  = wc.wcBlocksRegistry;
 const { applyFilters } = wp.hooks;
 const { createElement, useEffect, useRef, useState } = wp.element;
 
-//( 'hookName', content, arg1, arg2, ... )
+// Recurring maps selected filter names. Unmapped filters run under the wallet names. CDX 2026-12-18
 
 // Data
 const expressMethod = method === 'vipps' ? 'vippsexpress' : `${method}_express`;
@@ -249,6 +255,8 @@ function getVippsCheckoutPaymentDetails(data) {
 /**
  * Prefer widget-specific payment details; use the normal gateway redirect as a
  * fallback when checkout was processed through the legacy Store API adapter.
+ * Recurring returns its agreement URL as a gateway redirect. The one-time
+ * wallet bridge only processes the vipps method. CDX 2026-12-18
  */
 function getVippsCheckoutPaymentUrl(data) {
         const details = getVippsCheckoutPaymentDetails(data);
@@ -772,7 +780,8 @@ const canMakePayment = (args) => {
 };
 
 /**
- * Vipps  payment method config object.
+ * Register the normal method with its own submit button. The Express entry
+ * displays markup for a separate purchase flow. CDX 2026-12-18
  */
 const VippsPaymentMethod = {
       name: method,
