@@ -147,10 +147,6 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
                 current.phase = 'payment';
                 current.paymentUrl = url;
                 setBusy(false);
-                if (current.closed) {
-                    navigate('');
-                    return null;
-                }
                 return url;
             }).catch((xhr) => {
                 if (attempt !== current) return null;
@@ -177,12 +173,18 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
                 .filter(({ name }) => !['payment_method', 'woocommerce-pay-nonce', '_wpnonce'].includes(name))
                 .map(({ name, value }) => ({ key: name, value }));
             paymentData.push({ key: 'vipps_checkout_widget', value: '1' });
-            attempt = { phase: 'submitting', closed: false, paymentUrl: '', paymentData, method: $form.find('[name="payment_method"]:checked').val() };
-            const current = attempt;
-            setBusy(true);
+            attempt = { phase: 'submitting', paymentUrl: '', paymentData, method: $form.find('[name="payment_method"]:checked').val() };
+            startOrderPay(attempt);
+            return false;
+        }
+
+        // Handle validation and direct store returns before opening the widget.
+        // The SDK logs null as an invalid payment URL. CDX 2026-12-18
+        async function startOrderPay(current) {
             try {
+                setBusy(true);
                 window.ensureVippsWidgetHostStarted();
-                current.trigger = window.vipps.trigger(() => requestPayment(current))
+                const trigger = window.vipps.trigger(() => current.paymentUrl)
                     .on('success', (close, url) => {
                         current.phase = 'leaving';
                         if (url) {
@@ -203,29 +205,30 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
                     .on('close', () => {
                         if (attempt !== current) return;
                         if (current.phase === 'leaving') return;
-                        if (current.phase === 'submitting') {
-                            current.closed = true;
-                        } else {
-                            navigate('');
-                        }
+                        navigate('');
                     })
-                    .on('error', () => {
-                        if (current.phase === 'leaving') return;
-                        if (current.paymentUrl) navigate(current.paymentUrl);
-                        else if (current.phase === 'submitting') current.closed = true;
-                        else release();
-                    });
-                Promise.resolve(current.trigger.open()).catch(() => {
-                    if (attempt === current && current.phase !== 'leaving' && !current.paymentUrl) {
-                        release();
-                        showWooNotice(message('widgetStartFailed', 'Could not start the payment. Please try again.'));
-                    }
-                });
+                    .on('error', () => orderPayError(current));
+
+                const url = await requestPayment(current);
+                if (url && attempt === current) {
+                    await trigger.open();
+                }
             } catch {
-                release();
-                showWooNotice(message('widgetStartFailed', 'Could not start the payment. Please try again.'));
+                orderPayError(current);
             }
-            return false;
+        }
+
+        // The SDK can both emit an error and reject open(). Follow an existing
+        // payment URL once, without submitting the order again. CDX 2026-12-18
+        function orderPayError(current) {
+            if (attempt !== current || current.phase === 'leaving') return;
+            if (current.paymentUrl) {
+                current.phase = 'leaving';
+                navigate(current.paymentUrl);
+                return;
+            }
+            release();
+            showWooNotice(message('widgetStartFailed', 'Could not start the payment. Please try again.'));
         }
 
         $form.on('submit.vippsOrderPay', submit);
@@ -312,8 +315,6 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
         attempt.fields.forEach((disabled, field) => {
             field.disabled = disabled;
         });
-        // Clear our reference first: close() may synchronously emit another event.
-        attempt.trigger?.close();
     }
 
     /**
@@ -333,7 +334,6 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
         // submit_error removes processing; restore the guard for this uncertain result.
         lockForm(attempt);
         $form.removeAttr('aria-busy');
-        attempt.trigger?.close();
     }
 
     /** Navigate once, retaining locked state until the page has actually left. */
@@ -355,16 +355,9 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
         }
     }
 
-    /** A close during submission waits for the outstanding request, not another POST. */
+    /** A widget can close only after Woo has supplied a payment URL. CDX 2026-12-18 */
     function finishWidget(attempt, close, redirectUrl, successful = false) {
         if (activeAttempt !== attempt || ['uncertain', 'leaving'].includes(attempt.phase)) {
-            return;
-        }
-        if (attempt.phase === 'submitting') {
-            attempt.closed = true;
-            if (close) {
-                close();
-            }
             return;
         }
         // Set the phase before close(), which may emit a nested close event.
@@ -374,18 +367,16 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
         }
     }
 
-    /**
-     * If the SDK fails after a request was sent, wait for its result. A known URL
-     * can use full-page fallback without creating a second order or payment.
-     */
+    // A failed widget can still use the payment URL Woo already created. CDX 2026-12-18
     function sdkError(attempt) {
         if (activeAttempt !== attempt || ['uncertain', 'leaving'].includes(attempt.phase)) {
             return;
         }
         if (attempt.paymentUrl) {
             navigate(attempt, attempt.paymentUrl);
-        } else if (attempt.requestSent) {
-            attempt.sdkFailed = true;
+        } else if (attempt.phase === 'submitting' && attempt.requestSent) {
+            requireReload(attempt, translate('checkoutResultUnknown',
+                'The checkout result could not be confirmed. Check your order before trying again.'));
         } else {
             release(attempt);
             showError(attempt, errorMarkup(translate('widgetStartFailed', 'Could not start the payment. Please try again.')));
@@ -406,10 +397,8 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
         }
     }
 
-    /**
-     * The SDK calls this resolver from open(). WooCommerce still creates/resumes
-     * and validates the order; only the browser handling of the result is replaced.
-     */
+    // Submit once to Woo. Only a payment URL needs the SDK. Woo notices,
+    // uncertain results and direct store returns are handled here. CDX 2026-12-18
     async function createSession(attempt) {
         let result;
         try {
@@ -459,10 +448,6 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
         attempt.phase = 'payment';
         handedOff = true;
         stopSpinner();
-        if (attempt.closed || attempt.sdkFailed) {
-            navigate(attempt, attempt.closed ? null : paymentUrl);
-            return null;
-        }
         return paymentUrl;
     }
 
@@ -503,17 +488,23 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
             formData: $.param(fields).replace(/'/g, '%27'),
             fields: new Map(),
             phase: 'submitting',
-            requestSent: false,
-            trigger: null
+            requestSent: false
         };
         activeAttempt = attempt;
         lockForm(attempt);
         $form.find('.woocommerce-NoticeGroup-checkout').remove();
 
+        startClassicCheckout(attempt);
+        return false;
+    }
+
+    // Keep submitVipps synchronous. Returning a promise there would let Woo
+    // submit again while we wait for its first response. CDX 2026-12-18
+    async function startClassicCheckout(attempt) {
         try {
             window.setVippsPaymentBusy(true, owner);
             window.ensureVippsWidgetHostStarted();
-            attempt.trigger = window.vipps.trigger(() => createSession(attempt))
+            const trigger = window.vipps.trigger(() => attempt.paymentUrl)
                 .on('success', (close, url) => {
                     if (url) {
                         url = new URL(url, window.location.href);
@@ -530,11 +521,13 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
                 })
                 .on('close', () => finishWidget(attempt))
                 .on('error', () => sdkError(attempt));
-            Promise.resolve(attempt.trigger.open()).catch(() => sdkError(attempt));
+            const url = await createSession(attempt);
+            if (url && activeAttempt === attempt) {
+                await trigger.open();
+            }
         } catch {
             sdkError(attempt);
         }
-        return false;
     }
 
     methods.forEach((method) => $form.on(`checkout_place_order_${method}.vippsClassic`, submitVipps));

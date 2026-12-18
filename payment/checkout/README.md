@@ -5,7 +5,7 @@ Start with the form the shopper used. Several forms can reach the same gateway, 
 | Shopper action | Who submits the order? | Who opens payment? |
 | --- | --- | --- |
 | Choose Vipps in the Checkout Block | Woo submits through the Store API | The [Blocks controller](../../shared/checkout/js/blocks-payment-controller.js) waits for the checkout success event |
-| Choose Vipps in classic checkout | The [classic controller](../../shared/checkout/js/classic-checkout-controller.js) posts the Woo checkout form | The SDK requests the URL from that controller |
+| Choose Vipps in classic checkout | The [classic controller](../../shared/checkout/js/classic-checkout-controller.js) posts the Woo checkout form | The controller opens the SDK after Woo returns a payment URL |
 | Pay for an existing order | The classic form uses the Store API route for that order | The same classic controller uses its order-pay branch |
 | Click an Express button, including in a block | [Express](../express/README.md#starting-express-checkout) calls its own REST route | Express opens the SDK after any confirmation and a successful response |
 | Choose card payment | Woo submits checkout normally | Woo follows the gateway redirect |
@@ -142,24 +142,32 @@ Its confirmation dialog and history-restoration helper remain in the shared chec
 `#vipps-classic-checkout-submit` button and starts the [shared classic controller](../../shared/checkout/js/classic-checkout-controller.js)
 on the existing WooCommerce form. The controller handles
 `checkout_place_order_vipps` synchronously, suppresses core's default AJAX request,
-and submits the full checkout form to `wc_checkout_params.checkout_url` from the
-SDK resolver. WooCommerce still performs validation, creates/resumes the order,
-and invokes the gateway. This adapter owns the response, so core does not also
+and submits the full checkout form to `wc_checkout_params.checkout_url`.
+WooCommerce validates the form, creates or resumes the order and invokes the
+gateway. The submit handler must return `false` immediately so Woo sends no
+second request.
+
+Both classic forms prepare the trigger before submitting but call `open()` only
+after receiving a payment URL. The SDK resolver reads that URL from the current
+attempt. When Woo rejects the form, for example because the terms were unchecked,
+the shopper sees the Woo notice and the SDK never receives a null URL.
+A merchant return URL goes directly to the store.
+
+This adapter owns the response, so core does not also
 redirect to the payment URL. It does not emit the classic success hook, whose
 normal consumer would redirect or enter its generic error branch.
 
 The script reuses the shared host and spinner. Form fields are serialized before
-being disabled; their prior disabled states are restored on a known checkout
+being disabled. Their prior disabled states are restored on a known checkout
 failure. The form stays locked after URL delivery until the dialog exits, so
 another payment cannot be submitted behind the dialog. A close/cancel without a
-return URL reloads checkout; a close during submission waits for the request to
-finish first. Restoring an old attempt from the back-forward cache also reloads.
+return URL reloads checkout. Restoring an old attempt from the back-forward cache also reloads.
 
 Server checkout errors remain visible through WooCommerce's error presenter when
 available, with a notice fallback for versions that do not pass the checkout
 controller into the hook. Refresh/reload responses are honored. An unconfirmed
 network result or unusable success response offers a reload link and blocks a
-second POST; it never automatically retries a possibly successful payment request.
+second POST. The controller never retries a possibly successful request automatically.
 If the SDK fails after submission, a valid returned payment URL can be followed
 directly without creating another payment.
 
@@ -216,3 +224,7 @@ including pay-for-order on shops whose main checkout uses Blocks. Its version
 comes from `filemtime()` of its own script. The entry depends on the shared classic
 controller, which loads `jquery`, `wc-checkout`, and the shared SDK runtime before
 the customer submits.
+
+## Checking the classic forms
+
+Run `node tests/classic-widget.js` for both wallet and Recurring with simulated Woo responses and SDK events. In a browser, leave the terms unchecked and submit. Classic checkout should show Woo's validation notice. Pay-for-order checks the terms before sending its Store API request. Neither path should open the widget or log an invalid URL. Accept the terms and retry. Verify a single payment request and a single widget launch, then check closing the desktop dialog and returning from the mobile app.
