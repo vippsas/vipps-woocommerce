@@ -25,6 +25,11 @@ Both alternatives preserve the original session for shipping quotations. Review 
 
 ## Questions for the review
 
+Start with two cases where the shopper never reaches the return handler. Put A in the cart and use Buy Now for B.
+
+- **Initiation fails.** Express replaces A with B before creating the order. It saves A in the session only after payment starts successfully. A simulated gateway failure left B in the cart with no snapshot. Also check a rejected `add_to_cart()`, a partial-order creation error and a static shipping error. Decide whether to restore A immediately while the original cart is still available in memory.
+- **The shopper reloads after initiation.** A snapshot may exist, but reloading the storefront does not establish that payment was abandoned. Determine whether the original session is still needed for shipping before replacing B, and account for any later cart edits.
+
 1. Should we clear an unchanged purchased cart if the shopper never returns or returns in another browser? How can we tell that the original session still contains that cart? Preserve later additions, quantity changes and a pre-existing cart set aside for Buy Now. Consider an expired session and simultaneous edits in another tab.
 2. When can we safely act? The existing REST request runs before WooCommerce has finished handling the payment attempt. If the return poll wins, the worker can skip that request altogether. Cleanup only inside that endpoint would miss successful cross-browser returns. Consider whether a separate operation after success is warranted. Repeated callbacks and retries must be harmless.
 3. Coordinate with the [callback delay review](payment-lifecycle.md#review-confirmation-email-timing). A longer delay gives return polling more time but also leaves more time for the shopper to change the original cart. A shorter delay can overlap a return. Measure actual scheduler latency, confirmation email timing and how often each path runs. Timing alone cannot establish that the cart is unchanged.

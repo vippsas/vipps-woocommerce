@@ -854,7 +854,7 @@ final class VippsExpress {
 
         $result = ['ok' => 0, 'msg'=>'', 'orderid'=>0, 'url'=>''];
 
-        // We receive the varid, prodid, sku and quantity directly. One of these. The sku is the dominant one. IOK 2026-08-27
+        // Keep all supplied identifiers for the purchase hash. start_product_order() resolves the product. CDX 2026-12-18
         $varid = intval($args['variation_id'] ?? 0);
         $prodid = intval($args['product_id'] ?? 0);
         $sku = sanitize_text_field($args['sku'] ?? "");
@@ -927,8 +927,8 @@ final class VippsExpress {
 
         // Basically always return 200 after this, and always return an object with an 'ok' and a 'msg' value, possibly 'orderid' and 'url'.
         $result = self::start_product_order($vipps, $prodid, $varid, $sku, $quantity, $variations);
-        // And if we're going to express now so let's note the order. IOK 2026-08-27. Now this assumes success, but *basically* I think this is ok.
-        // We'll reset it on order failure I think. IOK 2026-08-20 FIXME
+        // Remember the start so we can warn about a repeat purchase. If payment later fails,
+        // express_order_needs_confirmation() ignores the failed order. CDX 2026-12-18
         if ($result['ok'] == 1) {
             $orderid = $result['orderid'];
             WC()->session->set('woo_vipps_last_express', "$current_hash:$orderid:" . time());
@@ -941,7 +941,7 @@ final class VippsExpress {
         return $response;
     }
 
-    // Common private method to do single product express checkout, used by the new REST express. IOK 2026-08-25
+    // Validate the Buy Now selection and replace the active Woo cart with that selection. CDX 2026-12-18
     private static function start_product_order($vipps, $prodid, $varid, $sku, $quantity=1, $variations=[]) {
         require_once(dirname(__DIR__) . "/gateways/WC_Gateway_Vipps.class.php");
         $gw = $vipps->gateway();
@@ -950,10 +950,10 @@ final class VippsExpress {
             $result = array('ok'=>0, 'msg'=>sprintf(__('%1$s is not available for this order','woo-vipps'), Vipps::ExpressCheckoutName()), 'url'=>false);
             return $result;
         }
-        // Here we will either have a product-id, a variant-id and a product-id, or just a SKU. The product-id will not be a variant - but
-        // we'll double-check just in case. Also if we somehow *just* get a variant-id we should fix that too. But a SKU trumps all. IOK 2018-10-02
+        // Use the variation ID first, then the product ID. Only look up the SKU when neither ID
+        // was supplied. An invalid ID therefore fails even if the SKU is valid. CDX 2026-12-18
 
-        // Find the product, or variation, and get everything in order so we can check existence, availability etc. IOK 2018-10-02
+        // The original lookup rule was “a SKU trumps all” (IOK 2018-10-02). CDX 2026-12-18
         // Moved rules around as the _sku variant broke in 3.6.1 for stores that didn't bother to update the database IOK 2019-04-24
         // This broke single-product purchases for variable products; fixed IOK 2019-05-21 thanks to Gaute Terland Nilsen @ Easyweb for the report
         try {
@@ -978,7 +978,7 @@ final class VippsExpress {
         $parentid = $product ? $product->get_parent_id() : null; // If the product is a variation, then the parent product is the parentid.
         $parent = $parentid ? wc_get_product($parentid) : null;
 
-        // This can't really happen, but if it did..
+        // If the request names a parent, the selected variation must belong to it. CDX 2026-12-18
         if ($prodid && $parentid && ($prodid != $parentid)) {
             $result = array('ok'=>0, 'msg'=>__('Selected product variant is not available','woo-vipps'), 'url'=>false);
             return $result;
@@ -988,7 +988,7 @@ final class VippsExpress {
             return $result;
         }
 
-        // Somebody addded the wrong SKU
+        // A variable parent alone does not tell us which variation to buy. CDX 2026-12-18
         if ($product->get_type() == 'variable'){
             $result = array('ok'=>0, 'msg'=>__('Selected product variant is not available for purchase','woo-vipps'), 'url'=>false);
             return $result;
@@ -1000,8 +1000,8 @@ final class VippsExpress {
         }
 
         // Now it should be safe to continue to the checkout process. IOK 2018-10-02
-        // Create a new temporary cart for this order. We need to get (and save) the real session cart,
-        // because some plugins actually override this.
+        // Some plugins override the cart. Clone the loaded WC()->cart to remember the previous contents,
+        // then reuse the active cart for Buy Now. Only a successful start saves the snapshot in the session. CDX 2026-12-18
         // NB: Please note the cart must have been loaded here, be aware when doing REST. IOK 2026-08-27
         $current_cart = clone WC()->cart;
         WC()->cart->empty_cart();
@@ -1027,9 +1027,9 @@ final class VippsExpress {
         return $result;
     }
 
-    // Actually create a express checkout order object, with no shipping or personal information, returning information about
-    // the result. The order should at this point be in a/the cart. For single product purchases, this is a different cart than
-    // the main one; for cart purchases, it's just the WC()->cart object. IOK 2026-08-25
+    // Create a partial order from WC()->cart and start payment. Cart checkout uses the shopper's
+    // existing contents. Buy Now has already replaced them with the selected product. Success
+    // means we have a redirect URL. Payment may still fail or be cancelled. CDX 2026-12-18
     private static function create_and_process_express_order($vipps) {
         $result = null;
         $gw = $vipps->gateway();
