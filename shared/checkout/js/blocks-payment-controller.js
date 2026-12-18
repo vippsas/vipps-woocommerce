@@ -1,6 +1,6 @@
 /**
  * Register one wallet or Recurring method in Woo's Checkout Block. Each call
- * gives the button and checkout event subscriber their own shared attempt.
+ * lets the button and checkout event subscriber share one submission flag.
  * The SDK host is common to the page. Express buttons have separate handlers.
  * See shared/checkout/README.md and payment/checkout/README.md. CDX 2026-12-18
  */
@@ -26,7 +26,7 @@ const checkoutHandoff = window.createVippsPaymentHandoff({
         storageKey: `${method}CheckoutPaymentHandoff`
 });
 
-let vippsCheckoutController = null;
+let submitting = false;
 let setVippsCheckoutBusy = () => {};
 
 /**
@@ -123,8 +123,7 @@ function getVippsCheckoutPaymentDetails(data) {
  * Recurring returns its agreement URL as a gateway redirect. The one-time
  * wallet bridge only processes the vipps method. CDX 2026-12-18
  */
-function getVippsCheckoutPaymentUrl(data) {
-        const details = getVippsCheckoutPaymentDetails(data);
+function getVippsCheckoutPaymentUrl(data, details) {
         const paymentUrl = details.vippsPaymentUrl ||
                 details.vipps_payment_url ||
                 details.paymentUrl ||
@@ -137,226 +136,65 @@ function getVippsCheckoutPaymentUrl(data) {
 }
 
 /**
- * Bridge the custom button and the checkout event subscriber with one pending URL
- * promise. WooCommerce creates the order; the SDK waits for its payment URL.
- * An attempt covers order submission and URL delivery, not the whole payment session.
+ * Woo mounts the button and Content separately. Share the submission flag
+ * within this method so only the button that submitted checkout can claim
+ * the resulting URL. Release the spinner before opening payment. CDX 2026-12-18
  */
-function createVippsCheckoutController(setBusy) {
-        let currentAttempt = null;
-        let nextAttemptId = 0;
-        let trigger = null;
-        let handedOffToWidget = false;
+function setSubmitting(busy) {
+        submitting = busy;
+        window.setVippsPaymentBusy(busy, `${method}-checkout-block`);
+        setVippsCheckoutBusy(busy);
+}
 
-        /**
-         * Reuse one trigger and start the shared host once. The resolver waits for Store API
-         * completion; SDK success/cancel callbacks own subsequent merchant-return navigation.
-         */
-        function getTrigger() {
-                if (trigger || !window.vipps?.trigger) {
-                        return trigger;
-                }
-
-                if (typeof window.ensureVippsWidgetHostStarted === 'function') {
-                        window.ensureVippsWidgetHostStarted();
-                } else if (!window.__vippsWidgetHostStarted && window.vipps?.host) {
-                        window.vipps.host().start();
-                        window.__vippsWidgetHostStarted = true;
-                }
-
-                trigger = window.vipps
-                        .trigger(async () => {
-
-                                if (!currentAttempt) {
-                                        throw new Error(getPaymentMethodMessage('checkout attempt is no longer active.'));
-                                }
-
-                                const paymentUrl = await currentAttempt.paymentUrlPromise;
-
-                                return paymentUrl;
-                        })
-                        .on('success', (_close, redirectUrl) => {
-                                clear();
-                                if (redirectUrl) {
-                                        window.showVippsSuccessRedirectOverlay('checkout-block-redirect');
-                                        window.location.assign(window.vippsParentRedirectUrl(redirectUrl));
-                                } else {
-                                        checkoutHandoff.clear();
-                                }
-                        })
-                        .on('cancel', (_close, redirectUrl) => {
-                                if (!redirectUrl) {
-                                        closeWithoutRedirect();
-                                        return;
-                                }
-
-                                clear();
-                                window.location.assign(window.vippsParentRedirectUrl(redirectUrl));
-                        })
-                        .on('close', closeWithoutRedirect)
-                        .on('error', (error) => {
-                                clear();
-                                checkoutHandoff.clear();
-
-                                // We resolve with null when Woo should navigate without the widget.
-                                // The SDK logs it before notifying us. Avoid reporting it again. CDX 2026-12-18
-                                if (
-                                        window.vipps?.InvalidTriggerUrlError &&
-                                        error instanceof window.vipps.InvalidTriggerUrlError &&
-                                        error.url === null
-                                ) {
-                                        return;
-                                }
-
-                                errorVippsCheckout('Widget SDK error event.', error);
-                        });
-
-                return trigger;
+/**
+ * Open the widget for an order Woo has already processed. Woo completes
+ * checkout as soon as our success observer returns, so dismissing the dialog
+ * without navigating must reload checkout to enable another try. CDX 2026-12-18
+ */
+async function openPayment(paymentUrl) {
+        checkoutHandoff.mark();
+        if (!window.vipps?.trigger) {
+                warnVippsCheckout('Widget SDK unavailable; falling back to full-page redirect.');
+                window.location.assign(paymentUrl);
+                return;
         }
 
-        /**
-         * Create one pending URL promise and disable the button to prevent duplicate submissions.
-         */
-        function begin() {
-                if (currentAttempt) {
-                        warnVippsCheckout('Checkout attempt already active; refusing to begin another.', currentAttempt);
-                        return null;
+        // The SDK can emit close after success or cancel, and reject open()
+        // after reporting an error. Handle only the first outcome. CDX 2026-12-18
+        let finished = false;
+        function finish(outcome, redirectUrl, error) {
+                if (finished) {
+                        return;
+                }
+                finished = true;
+
+                if (redirectUrl) {
+                        if (outcome === 'success') {
+                                window.showVippsSuccessRedirectOverlay('checkout-block-redirect');
+                        }
+                        window.location.assign(window.vippsParentRedirectUrl(redirectUrl));
+                        return;
                 }
 
-                let resolvePaymentUrl;
-                let rejectPaymentUrl;
-                const paymentUrlPromise = new Promise((resolve, reject) => {
-                        resolvePaymentUrl = resolve;
-                        rejectPaymentUrl = reject;
-                });
-
-                currentAttempt = {
-                        id: ++nextAttemptId,
-                        paymentUrlPromise,
-                        resolvePaymentUrl,
-                        rejectPaymentUrl
-                };
-
-                setBusy(true);
-                return currentAttempt;
-        }
-
-        /**
-         * Start the SDK resolver before submitting checkout; do not await URL delivery here.
-         */
-        function open() {
-                const vippsTrigger = getTrigger();
-
-                if (!vippsTrigger) {
-                        warnVippsCheckout('Widget SDK trigger is unavailable; cannot open trigger.');
-                        return Promise.resolve(false);
-                }
-
-                return vippsTrigger.open();
-        }
-
-        /**
-         * Deliver the successful Store API payment URL to the SDK, or navigate directly if
-         * the SDK is unavailable. Return false for missing URLs so Blocks can display an error.
-         */
-        function resolve(data) {
-                if (!currentAttempt) {
-                        warnVippsCheckout('Received checkout success without active attempt.');
-                        return false;
-                }
-
-                const paymentUrl = getVippsCheckoutPaymentUrl(data);
-
-                if (!paymentUrl) {
-                        errorVippsCheckout('Missing checkout payment URL in Store API success payload.');
-                        currentAttempt.rejectPaymentUrl(new Error(
-                                translate('missingPaymentUrl', getPaymentMethodMessage('did not return a payment URL.'))
-                        ));
-                        clear();
-                        return false;
-                }
-
-                checkoutHandoff.mark();
-
-                if (!window.vipps?.trigger) {
-                        warnVippsCheckout('Widget SDK trigger disappeared; falling back to full-page redirect.');
-                        clear();
-                        window.location.assign(paymentUrl);
-                        return true;
-                }
-
-                handedOffToWidget = true;
-                currentAttempt.resolvePaymentUrl(paymentUrl);
-                currentAttempt = null;
-                setBusy(false);
-                return true;
-        }
-
-        /**
-         * Reject the waiting SDK resolver when WooCommerce fails, then release the attempt.
-         */
-        function reject(error) {
-                warnVippsCheckout('Rejecting checkout attempt.', {
-                        attemptId: currentAttempt?.id,
-                        error
-                });
-
-                if (currentAttempt) {
-                        currentAttempt.rejectPaymentUrl(error || new Error(getPaymentMethodMessage('checkout failed.')));
-                }
-
-                clear();
-        }
-
-        /**
-         * Release local state after completion, cancellation, or failure.
-         */
-        function clear() {
-                handedOffToWidget = false;
-                currentAttempt?.resolvePaymentUrl(null);
-                currentAttempt = null;
-                setBusy(false);
-        }
-
-        function closeWithoutRedirect() {
-                const shouldReload = handedOffToWidget;
-                clear();
                 checkoutHandoff.clear();
-
-                // Blocks has completed checkout after handing the URL to the widget.
-                if (shouldReload) {
+                if (outcome === 'error') {
+                        errorVippsCheckout('Could not open the payment widget.', error);
+                } else if (outcome !== 'success') {
                         window.location.reload();
                 }
         }
 
-        /**
-         * Identify whether this controller owns a pending order submission.
-         */
-        function hasAttempt() {
-                return Boolean(currentAttempt);
+        try {
+                window.ensureVippsWidgetHostStarted();
+                await window.vipps.trigger(() => paymentUrl)
+                        .on('success', (_close, url) => finish('success', url))
+                        .on('cancel', (_close, url) => finish('cancel', url))
+                        .on('close', () => finish('close'))
+                        .on('error', error => finish('error', null, error))
+                        .open();
+        } catch (error) {
+                finish('error', null, error);
         }
-
-        return { begin, open, resolve, reject, clear, hasAttempt };
-}
-
-/**
- * Share the controller between Content and the custom button, which Blocks mounts
- * as separate components. Keep the button state setter available to event callbacks.
- */
-function getVippsCheckoutController(setBusy) {
-        if (setBusy) {
-                setVippsCheckoutBusy = setBusy;
-        }
-
-        if (!vippsCheckoutController) {
-                vippsCheckoutController = createVippsCheckoutController((busy) => {
-                        // Use the same overlay as express checkout while the Store API
-                        // creates the order. resolve/reject/clear release it for the SDK UI.
-                        window.setVippsPaymentBusy(busy, `${method}-checkout-block`);
-                        setVippsCheckoutBusy(busy);
-                });
-        }
-
-        return vippsCheckoutController;
 }
 
 /**
@@ -404,49 +242,48 @@ const Content = (props) => {
 
                 const unsubscribeCheckoutSuccess = onCheckoutSuccess
                         ? onCheckoutSuccess((data) => {
-                        const controller = getVippsCheckoutController();
+                                if (!submitting) {
+                                        return true;
+                                }
 
-                        if (!controller?.hasAttempt()) {
-                                return true;
-                        }
+                                setSubmitting(false);
+                                const details = getVippsCheckoutPaymentDetails(data);
+                                const returnUrl = details.vippsMerchantReturnUrl;
+                                if (returnUrl) {
+                                        checkoutHandoff.clear();
+                                        return { type: emitResponseRef.current.responseTypes.SUCCESS, redirectUrl: returnUrl };
+                                }
 
-                        const returnUrl = getVippsCheckoutPaymentDetails(data).vippsMerchantReturnUrl;
-                        if (returnUrl) {
-                                controller.clear();
-                                checkoutHandoff.clear();
-                                return { type: emitResponseRef.current.responseTypes.SUCCESS, redirectUrl: returnUrl };
-                        }
+                                const paymentUrl = getVippsCheckoutPaymentUrl(data, details);
+                                if (!paymentUrl) {
+                                        return {
+                                                type: emitResponseRef.current.responseTypes.ERROR,
+                                                message: translate('missingPaymentUrl', getPaymentMethodMessage('did not return a payment URL.')),
+                                                retry: true
+                                        };
+                                }
 
-			if (!controller.resolve(data)) {
-				const response = {
-					type: emitResponseRef.current.responseTypes.ERROR,
-					message: translate('missingPaymentUrl', getPaymentMethodMessage('did not return a payment URL.')),
-					retry: true
-				};
-
-                                return response;
-                        }
-
-			const response = {
-				type: emitResponseRef.current.responseTypes.SUCCESS,
-                                // WooCommerce completes checkout after this callback. An explicit
-                                // empty redirect clears its stored URL; the widget owns navigation.
-                                // SET_COMPLETE checks typeof redirectUrl === 'string', so omitting
-                                // this field (or returning true) would retain the gateway redirect.
-                                // See payment/checkout/README.md for the WooCommerce source references. CDX 2026-12-18
-                                redirectUrl: ''
-			};
-
-                        return response;
-                })
+                                // Do not wait for the dialog to close before Woo completes checkout. CDX 2026-12-18
+                                openPayment(paymentUrl);
+                                return {
+                                        type: emitResponseRef.current.responseTypes.SUCCESS,
+                                        // WooCommerce completes checkout after this callback. An explicit
+                                        // empty redirect clears its stored URL; the widget owns navigation.
+                                        // SET_COMPLETE checks typeof redirectUrl === 'string', so omitting
+                                        // this field (or returning true) would retain the gateway redirect.
+                                        // See payment/checkout/README.md for the WooCommerce source references. CDX 2026-12-18
+                                        redirectUrl: ''
+                                };
+                        })
                         : () => {};
 
-                // Let WooCommerce display its checkout error; release the waiting SDK resolver.
                 const unsubscribeCheckoutFail = onCheckoutFail
                         ? onCheckoutFail(() => {
-                        getVippsCheckoutController().reject(new Error('Checkout failed'));
-                        return true;
-                })
+                                if (submitting) {
+                                        setSubmitting(false);
+                                }
+                                return true;
+                        })
                         : () => {};
 
 			return () => {
@@ -509,10 +346,8 @@ const ExpressCheckoutButton = props => {
 };
 
 /**
- * Validate the Checkout Block, create a pending attempt, start the SDK, and then
- * call WooCommerce onSubmit to create/process the order through the Store API.
- * Awaiting trigger.open before onSubmit would deadlock the resolver waiting for that order.
- * Editor/preview rendering must not start a payment.
+ * Validate and submit the order. Content opens payment only when Woo
+ * supplies a payment URL for this submission. CDX 2026-12-18
  */
 const VippsCheckoutPlaceOrderButton = (props) => {
         const {
@@ -525,16 +360,15 @@ const VippsCheckoutPlaceOrderButton = (props) => {
                 isPreview
         } = props;
         const [busy, setBusy] = useState(false);
-        const controllerRef = useRef(null);
-
-        useEffect(() => () => {
-                // Blocks can unmount the button when the selected method changes.
-                window.setVippsPaymentBusy(false, `${method}-checkout-block`);
+        useEffect(() => {
+                setVippsCheckoutBusy = setBusy;
+                return () => {
+                        if (setVippsCheckoutBusy === setBusy) {
+                                setVippsCheckoutBusy = () => {};
+                                window.setVippsPaymentBusy(false, `${method}-checkout-block`);
+                        }
+                };
         }, []);
-
-        if (!controllerRef.current) {
-                controllerRef.current = getVippsCheckoutController(setBusy);
-        }
 
         if (isEditor || isPreview) {
                 return createElement('button', {
@@ -543,13 +377,13 @@ const VippsCheckoutPlaceOrderButton = (props) => {
                 }, decodeEntities(settings.title || defaultLabel));
         }
 
-        const isDisabled = disabled || waitingForProcessing || waitingForRedirect || busy;
+        const isDisabled = disabled || waitingForProcessing || waitingForRedirect || busy || submitting;
 
         const handleClick = async (event) => {
 
                 event.preventDefault();
 
-                if (isDisabled || controllerRef.current.hasAttempt()) {
+                if (isDisabled || submitting) {
                         return;
                 }
 
@@ -557,30 +391,21 @@ const VippsCheckoutPlaceOrderButton = (props) => {
                         ? await validate()
                         : { hasError: false };
 
-                if (validationResult?.hasError) {
+                // Another click can finish validation first. CDX 2026-12-18
+                if (validationResult?.hasError || submitting) {
                         return;
                 }
-
-                const attempt = controllerRef.current.begin();
-
-                if (!attempt) {
-                        warnVippsCheckout('Could not begin checkout attempt after validation.');
-                        return;
-                }
-
-                controllerRef.current.open().catch((error) => {
-                        if (window.vipps?.InvalidTriggerUrlError &&
-                                error instanceof window.vipps.InvalidTriggerUrlError && error.url === null) {
-                                return;
-                        }
-                        errorVippsCheckout('Widget SDK trigger open promise rejected.', error);
-                        controllerRef.current.reject(error);
-                });
-
-                if (onSubmit) {
-                        onSubmit();
-                } else {
+                if (!onSubmit) {
                         warnVippsCheckout('No onSubmit prop available on Vipps checkout button.');
+                        return;
+                }
+
+                setSubmitting(true);
+                try {
+                        await onSubmit();
+                } catch (error) {
+                        setSubmitting(false);
+                        errorVippsCheckout('Could not submit checkout.', error);
                 }
         };
 

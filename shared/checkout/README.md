@@ -6,7 +6,7 @@ This module shares browser code between one-time payments and Recurring. Start w
 
 | Flow | Where the payment URL comes from | When the SDK opens |
 | --- | --- | --- |
-| Wallet and Recurring in the Checkout Block | [Blocks controller](js/blocks-payment-controller.js) and Woo’s Store API success event | Before submission. The resolver waits for the event. Awaiting `open()` before submitting would leave both sides waiting. |
+| Wallet and Recurring in the Checkout Block | [Blocks controller](js/blocks-payment-controller.js) and Woo’s Store API success event | After Woo returns a payment or agreement URL. An existing payment goes straight back to the store. |
 | Classic checkout and pay-for-order | [Classic controller](js/classic-checkout-controller.js) submits the checkout form or requests payment for an existing order | After Woo returns a payment URL. Validation errors stay on the form. |
 | [One-time Express](../../payment/express/js/express-checkout.js) | Payment’s Express REST routes | After any confirmation and a successful URL response. |
 | [Recurring Express](../../recurring/assets/js/vipps-recurring-express.js) | Recurring’s own REST routes | The SDK resolver runs the request and waits for any confirmation. Closing can leave an agreement available to resume. |
@@ -59,7 +59,7 @@ Each call to [`registerVippsWidgetPaymentMethod()`](js/blocks-payment-controller
 
 | Symptom | Where to look |
 | --- | --- |
-| Button remains busy | `VippsCheckoutPlaceOrderButton` checks Woo’s processing and redirect flags as well as local state. `begin()` creates the pending URL promise. Check that `onCheckoutSuccess` or `onCheckoutFail` runs for the submission. |
+| Button remains busy | `VippsCheckoutPlaceOrderButton` checks Woo’s processing and redirect flags as well as local state. `setSubmitting(true)` locks the method before calling Woo. Check that `onCheckoutSuccess` or `onCheckoutFail` runs for the submission. |
 | Wallet works but Recurring gets no URL | `getVippsCheckoutPaymentUrl()` accepts both wallet payment details and Woo’s redirect. The [wallet bridge](../../payment/checkout/VippsStoreApiPaymentBridge.class.php) handles only `vipps`. The [Recurring gateway](../../recurring/includes/wc-gateway-vipps-recurring.php) returns the agreement URL in `redirect`. Preserve the redirect fallback. |
 | Woo navigates away from the widget | Check the active attempt and the [empty redirect returned by the success observer](../../payment/checkout/README.md#why-the-empty-redirect-is-required). A merchant return URL takes precedence for a payment that already succeeded. |
 | An Express customization affects both gateways | The [Recurring entry](../../recurring/assets/js/vipps-recurring-payment-method-block.js) remaps the description, label and ordinary payment visibility filters. Both methods still use `woo_vipps_checkout_block_express_button` and `woo_vipps_checkout_block_show_express_checkout`. Check the method settings passed to the filter. |
@@ -105,7 +105,7 @@ One-time Express keeps its own attempt locked after the spinner stops. If a seco
 
 ## Checks
 
-Run `node tests/checkout-runtime.js`, `node tests/express-widget.js` and `node tests/classic-widget.js` from the plugin root. These simulate the SDK. Verify real browser behaviour with wallet only, Recurring only and both enabled.
+Run `node tests/blocks-widget.js`, `node tests/checkout-runtime.js`, `node tests/express-widget.js` and `node tests/classic-widget.js` from the plugin root. These simulate the SDK. Verify real browser behaviour with wallet only, Recurring only and both enabled.
 
 1. On a page with both methods, check that each registers once and both use one desktop host. Cancel one attempt and start another. Verify that the spinner clears and the second method can submit.
 2. Leave terms unchecked, correct the form and retry. Check for a single payment request on the successful submission. Verify card checkout still follows Woo’s redirect.

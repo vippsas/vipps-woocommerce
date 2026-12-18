@@ -31,10 +31,9 @@ WooCommerce's legacy fallback skip a second payment call.
 
 ### Order creation and widget handoff
 
-1. The button validates checkout, creates a pending payment-URL promise, and starts
-   the SDK trigger. The trigger resolver waits for that promise.
-2. The button calls WooCommerce's `onSubmit()`. Awaiting `trigger.open()` here would
-   deadlock checkout. The trigger needs the URL produced by this submission.
+1. The button validates checkout and checks that Woo supplied `onSubmit`.
+2. It sets the method’s `submitting` flag and calls `onSubmit()`. The flag
+   prevents a second click and tells the success observer which method submitted.
 3. `onPaymentSetup` supplies the payment method and `vipps_checkout_widget` marker.
    Its success response means request data is ready; it does not mean the customer
    has paid. The PHP bridge currently selects requests by payment method, not by
@@ -48,12 +47,12 @@ WooCommerce's legacy fallback skip a second payment call.
 
 **Existing payment.** Check `vippsMerchantReturnUrl` first. It takes precedence
 even if a payment URL is also present. The payment is already authorized or paid,
-so the observer releases the waiting SDK resolver with `null` and lets Woo follow
-the merchant return URL to recover the order.
+so the observer lets Woo follow the merchant return URL without opening the SDK.
 
 **New payment.** The controller prefers `vippsPaymentUrl` and accepts the normal
-`redirectUrl` as a fallback for a legacy gateway response. It resolves the SDK
-promise with this URL. The observer returns `{ type: SUCCESS, redirectUrl: '' }`
+`redirectUrl` as a fallback, including for Recurring agreements. Only now does
+`openPayment()` create a trigger whose resolver returns the known URL.
+The observer immediately returns `{ type: SUCCESS, redirectUrl: '' }`
 to complete Woo checkout and clear its automatic redirect.
 
 ### Why the empty redirect is required
@@ -81,8 +80,7 @@ Source references (reviewed September 2026; upstream paths may change):
 
 [The checkout runtime](../../shared/checkout/js/checkout-runtime.js) exposes
 `ensureVippsWidgetHostStarted()` so Express and standard checkout share one desktop
-host. The Blocks controller can also start the host if the
-helper is absent. Host initialization alone does not affect WooCommerce navigation.
+host. Starting the host alone does not affect WooCommerce navigation.
 
 The SDK normally opens a dialog on desktop. Mobile, tablet
 and desktop fallback paths may navigate. The Blocks success and cancel handlers
@@ -99,11 +97,11 @@ itself is embedded. [Recurring’s return page](../../recurring/includes/pages/p
 uses the same convention. For one-time payments the [return token](../lifecycle/README.md#shipping-session-and-browser-return)
 still controls access to the order.
 
-URL delivery clears the pending submission and sets `handedOffToWidget`.
-Woo completes checkout when the success observer returns. If the shopper closes
-the widget or cancels without a redirect, `closeWithoutRedirect()` reloads the
-page so the shopper can submit again. Closing before handoff clears the attempt
-without that reload. Neither event establishes the payment status.
+The success observer clears the submission flag before opening the widget.
+Woo completes checkout when the observer returns. If the shopper closes the
+widget or cancels without a redirect, the controller reloads checkout so the
+shopper can submit again. Each trigger handles only its first outcome. A
+`close` after a successful redirect must leave that navigation alone.
 
 WooCommerce's processing/redirect flags also disable the
 button. During the attempt, the runtime's `setVippsPaymentBusy()` shows the same
@@ -113,19 +111,15 @@ one cannot hide the other's spinner. URL delivery or failure releases the overla
 for the SDK UI; unmounting the checkout button also releases its overlay owner.
 The button exposes `aria-busy` while its attempt is pending.
 Missing payment URLs return a retryable checkout error; checkout failures
-reject the waiting resolver. If the SDK is unavailable at handoff, the controller
+release the button without opening the SDK. If the SDK is unavailable at handoff, the controller
 uses full-page navigation directly.
 
 A session-storage handoff marker lets the Blocks controller refresh a checkout page restored from browser history. A per-path guard prevents repeated reloads. A fresh page load clears the marker. Tab switches leave the active checkout page in place. The marker stores only the creation time and the paths already refreshed.
 
 ### When the widget has no URL to open
 
-If the gateway returns `vippsMerchantReturnUrl`, Woo should take the shopper
-back to the store. The Blocks controller resolves the waiting SDK promise with
-`null` so it can let Woo navigate. Vipps accepted this convention, but the SDK
-can still log `InvalidTriggerUrlError` before invoking our error handler.
-
-To diagnose the message, inspect `payment_result.payment_details` in the checkout
+If Woo returns to the store directly or checkout reports a missing payment
+URL, inspect `payment_result.payment_details` in the checkout
 request’s network response. Look for `vippsMerchantReturnUrl` by key, including
 in a list of key/value pairs. Compare with `processingResponse.paymentDetails`
 in the Blocks success event. [The controller](../../shared/checkout/js/blocks-payment-controller.js)
@@ -144,7 +138,7 @@ wallet observer does would leave the shopper on checkout.
 `ExpressCheckoutButton` renders the [server-generated button markup](Vipps.class.php#L86). [`express-checkout.js`](../express/js/express-checkout.js) handles
 the button and [requests the URL before opening the SDK](../express/README.md#reading-the-rest-response).
 A confirmation prompt can therefore be dismissed without ever calling `trigger.open()`. Although registration maps `paymentMethodId` to `vipps`,
-this express flow does not use the standard button's pending Store API promise.
+this Express flow uses its own REST request instead of the standard button’s Store API submission.
 Its confirmation dialog and history-restoration helper remain in the shared checkout runtime.
 
 ## Classic shortcode checkout
