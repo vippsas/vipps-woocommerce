@@ -107,7 +107,7 @@ foreach ([[false, 0, true, 'yes'], ['ischeckout', 17, false, 'no']] as [$mode, $
     check(($saved->meta['_vipps_api'] ?? null) === ($mode ? 'epayment' : null), 'hosted API marker');
     $expected = [
         'woo_vipps_express_checkout_before_calculate_totals', 'fees', 'cart_totals',
-        'woo_vipps_before_create_express_checkout_order', 'woo_vipps_create_express_checkout_cart_contents',
+        'woo_vipps_before_create_express_checkout_order',
         'woo_vipps_express_checkout_created_via', 'woocommerce_checkout_customer_id',
         'create_order_line_items', 'create_order_fee_lines', 'create_order_tax_lines', 'create_order_coupon_lines',
         'woo_vipps_before_calculate_totals_partial_order', 'order_totals', 'woocommerce_checkout_create_order',

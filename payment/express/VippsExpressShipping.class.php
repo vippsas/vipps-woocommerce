@@ -2,6 +2,17 @@
 
 defined('ABSPATH') || exit;
 
+/**
+ * Quote shipping for Express and hosted Checkout, then apply the selected rate.
+ *
+ * During a quote, Woo and shipping extensions use the customer's cart and
+ * destination. Save the rates with their extension metadata on the order.
+ * During population, use the ID returned by Vipps to recover the rate the
+ * shopper chose. Applying a stored rate does not require a fresh quote.
+ *
+ * See [Applying the shipping line](README.md#applying-the-shipping-line).
+ * CDX 2026-12-18
+ */
 final class VippsExpressShipping {
     private const RATE_TABLE = '_vipps_express_checkout_shipping_method_table';
 
@@ -9,6 +20,13 @@ final class VippsExpressShipping {
     // First, an intermediate representation is created, based on the original Express API. This is kept because users may still have filters
     // that expects this representation. Later, these are transformed and augmented for the newer APIs.  IOK 2025-08-14
     // Also used for Static Shipping for both representations.  IOK 2025-08-14
+    /**
+     * Return the delivery options for a destination, using the order address
+     * when hosted Checkout requests a new quote without a new address.
+     * A new address can be saved on the order at this point. The shopper
+     * still has to choose a rate, so this does not mark the order populated.
+     * CDX 2026-12-18
+     */
     public static function calculate_shipping_options($vipps, $order, $vippsdata, $vippsorderid, $hosted_formatter = null) {
         $ischeckout = $hosted_formatter !== null;
         // This filter is used in sub-functions to keep track of what we are calculating for, without having to set globals or pass arguments. IOK 2025-08-14
@@ -245,6 +263,12 @@ final class VippsExpressShipping {
         return $methods;
     }
 
+    /**
+     * Build the response and save the rates behind its option IDs.
+     * Formatters may change the mapping, so build the table afterwards.
+     * If one rate cannot be stored, omit its options and keep the others.
+     * CDX 2026-12-18
+     */
     private static function format_and_store_rates($vipps, $methods, $order, $addressid, $vippsorderid, $hosted_formatter) {
         $vippsmethods = array();
 
@@ -743,6 +767,12 @@ final class VippsExpressShipping {
         return $table['_meta_has_free_shipping'] ?? false;
     }
 
+    /**
+     * Prepare the order's rate table and return it alongside the IDs that
+     * failed serialization. Keep each Woo rate intact so carrier-specific
+     * metadata survives the round trip through Vipps.
+     * CDX 2026-12-18
+     */
     public static function build_rate_table($ratemap, $has_free_shipping) {
         // We need to store the WC_Shipping_Rate objects with all its meta data in the database until return from Vipps. IOK 2020-02-17
         $storedmethods = array();
@@ -772,6 +802,13 @@ final class VippsExpressShipping {
     }
 
     // A pickup selection also supplies pickupPoint for the order and shipping line. CDX 2026-12-14
+    /**
+     * Recover the quoted Woo rate from the selected shippingMethodId.
+     * Legacy IDs use the details supplied with the selection. For stored rates,
+     * a suffix can select a pickup point, which is copied back into $shipping.
+     * The caller handles a missing or unreadable rate.
+     * CDX 2026-12-18
+     */
     public static function resolve_rate($gateway, $order, &$shipping) {
         $method = $shipping['shippingMethodId'];
         if (substr($method, 0, 1) != '$') {
@@ -861,6 +898,13 @@ final class VippsExpressShipping {
 
     // The gateway has saved the address and set the Woo customer location for VAT. Pass any
     // resolved pickup point back to the final shipping hook. CDX 2026-12-15
+    /**
+     * Add the selected rate and its tax to the saved base amount once.
+     * Reuse a line left by an interrupted attempt. On an address-only order
+     * there may be no line to add. VippsExpress still has to finish customer
+     * assignment and run the order hook before marking the order populated.
+     * CDX 2026-12-18
+     */
     public static function apply_shipping_line($gateway, $order, &$shipping, $alldata) {
         // We may need the order total early on, so start with that
         $ordertotal = $order->get_total() ?: 0;

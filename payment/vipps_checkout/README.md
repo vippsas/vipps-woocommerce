@@ -30,7 +30,7 @@ When the cart changes, [abandonVippsCheckoutOrder()](VippsCheckout.class.php#L13
 
 [Payment](../payment.php#L82) checks activation again on `woocommerce_shipping_init` before loading [shipping classes](VippsCheckoutShippingMethods.php). This runs after WooCommerce supplies its base class. The file registers a second callback at priority 20 on the same hook. It extends flat rate, free shipping and local pickup settings. Carrier registration also checks `vipps_checkout_enabled` and individual settings for Posten, PostNord, Helthjem, Porterbuddy and Posti.
 
-For rate conversion, follow the [shared shipping calculation](../express/VippsExpressShipping.class.php#L332) into [format_shipping_methods()](VippsCheckout.class.php#L1499). Express must continue working when hosted Checkout has never been activated.
+For rate conversion, follow the [shared shipping calculation](../express/VippsExpressShipping.class.php#L356) into [format_shipping_methods()](VippsCheckout.class.php#L1499). Express must continue working when hosted Checkout has never been activated.
 
 ## Assets and checks
 

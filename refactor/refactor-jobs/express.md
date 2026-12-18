@@ -26,9 +26,6 @@ Preserve the dedicated synchronous REST request for populating partial orders wi
 
 The current partial order reserves an order ID before the shopper supplies an address. If considering Woo checkout drafts instead, first compare stock reservation and release, order visibility, expiry, promotion and late callbacks. Keep the existing pending-order model during extraction.
 
-
-The builder calls `woo_vipps_create_express_checkout_cart_contents`, but the returned array is never passed to WooCommerce. The line builders receive the current cart. Check the original intent and whether extensions depend on side effects before changing that behavior. The extraction keeps the filter and its timing.
-
 ## Verify
 
 Cover a guest and a signed-in shopper, shippable and non-shippable products, applying a saved rate with its tax and pickup details, and completion after customer return and in the background. Check shipping totals against the authorization, customer details before confirmation, and the absence of duplicate shipping lines if more than one reconciliation path runs.

@@ -6,6 +6,8 @@ define('ABSPATH', dirname(__DIR__) . '/');
 define('WC_VERSION', '9.0');
 
 class WC_Payment_Gateway {}
+class WP_Error {}
+function is_wp_error($value) { return $value instanceof WP_Error; }
 class WC_Customer {
     public $billing = false, $shipping = false;
     public function __construct(public $id = 0) {}
@@ -18,7 +20,13 @@ class WC_Session_Handler {
     public function init() { $this->init_session_cookie(); }
     public function init_session_cookie() {}
     public function get_session_cookie() { return ['shopper', time() + 3600, time() + 1800, 'hash']; }
-    public function get_session_data() { return $GLOBALS['sessions'][$this->_customer_id]; }
+    public function get_session_data() {
+        $GLOBALS['session_reads'][] = $this->_customer_id;
+        return $GLOBALS['sessions'][$this->_customer_id] ?? [];
+    }
+    public function generate_customer_id() { return 'fresh'; }
+    public function set_session_expiration() { $this->_session_expiration = time() + 3600; }
+    public function destroy_session() { throw new RuntimeException('Callback destroyed the shopper session'); }
     public function get($key, $default = null) { return $this->_data[$key] ?? $default; }
     public function set($key, $value) { $this->_data[$key] = $value; }
     public function save_data() { $GLOBALS['sessions']['shopper'] = $this->_data; }
@@ -57,7 +65,9 @@ foreach ([0, 17] as $shopper) {
         public $meta = [], $saved = [];
         public function update_meta_data($key, $value) { $this->meta[$key] = $value; }
         public function save() { $this->saved = $this->meta; }
-        public function get_meta($key) { return $this->saved[$key]; }
+        public function get_meta($key) { return $this->saved[$key] ?? ''; }
+        public function delete_meta_data($key) { unset($this->meta[$key]); }
+        public function save_meta_data() { $this->saved = $this->meta; }
     };
     $woo = new class {
         public $session, $customer, $cart;
@@ -96,7 +106,29 @@ foreach ([0, 17] as $shopper) {
     check($woo->cart->contents['item']['data']->id === 34 && $woo->cart->contents['item']['extension_key'] === 'item', 'variation and cart item filter');
     check($woo->cart->coupons === ['sale'], 'cart coupons');
     check($session->get('chosen_shipping_methods') === ['pickup_location:2'], 'preserve pickup');
+    $order = $orders[42];
+    // The order may disappear between session initialization and a later lookup. CDX 2026-12-18
+    foreach ([false, new WP_Error()] as $failed_lookup) {
+        $orders[42] = $failed_lookup;
+        check($session->get_session_cookie() === false, 'unavailable order has no cookie');
+        check($session->forget_session() === false, 'skip cleanup when the order cannot be loaded');
+    }
     $Vipps->callback_destroy_session();
     check($Vipps->callbackorder === null && get_class($woo->session) === 'WC_Session_Handler', 'restore ordinary handler');
+
+    // The browser can renew the session after the order saves its cookie. CDX 2026-12-18
+    $orders[42] = $order;
+    $order->update_meta_data('_vipps_sessiondata', json_encode(['shopper', time() - 60, time() - 120, 'hash']));
+    $order->save_meta_data();
+    $original = $sessions['shopper'];
+    $session_reads = [];
+    $Vipps->callbackorder = 42;
+    $expired = new VippsCallbackSessionHandler();
+    $expired->init();
+    check(!isset($order->saved['_vipps_sessiondata']), 'remove the expired reference from the saved order');
+    check($session_reads === ['fresh'], 'load only the fresh session');
+    check(!$expired->has_session() && !$expired->get('cart'), 'no restored cookie or cart');
+    check($sessions['shopper'] === $original, 'leave the shopper session unchanged');
+    $Vipps->callbackorder = null;
 }
-echo "Guest and signed-in Express session recovery passed.\n";
+echo "Guest and signed-in Express session recovery and cookie expiry passed.\n";

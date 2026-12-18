@@ -6,7 +6,7 @@
 
 Stores using a B2B extension can direct exempt customers through ordinary Woo checkout. This is an optional store policy. See [how partial orders handle VAT exemption](../express/README.md#vat-exempt-carts).
 
-If the extension already knows the customer is exempt, return false from `woo_vipps_express_checkout_available`. Otherwise preserve the incoming value. Both [cart checkout](../express/VippsExpress.class.php#L704) and [Buy Now](../express/VippsExpress.class.php#L861) check availability on the server.
+If the extension already knows the customer is exempt, return false from `woo_vipps_express_checkout_available`. Otherwise preserve the incoming value. Both [cart checkout](../express/VippsExpress.class.php#L775) and [Buy Now](../express/VippsExpress.class.php#L938) check availability on the server.
 
 For a rule specific to the current cart, `woo_vipps_cart_supports_express_checkout` receives the cart as its second argument. Buy Now checks availability before building its temporary cart, so this filter alone cannot cover that path. Check when the B2B extension sets the exemption before relying on either filter.
 
@@ -30,7 +30,7 @@ When reviewing retirement, check the [default gateway decision](../Vipps.class.p
 
 | Trigger | Hook and behavior |
 | --- | --- |
-| [YITH Name Your Price](VippsYITHNameYourPrice.class.php) | After premium initialization, the priority 20 loader registers the adapter when YITH is present. [Cart Express](../express/VippsExpress.class.php#L687) fires `woo_vipps_before_start_cart_express_checkout` to load frontend pricing filters before cart restoration. Check that a customer-entered price survives into the order. Single-product Buy Now is unaffected. |
+| [YITH Name Your Price](VippsYITHNameYourPrice.class.php) | After premium initialization, the priority 20 loader registers the adapter when YITH is present. [Cart Express](../express/VippsExpress.class.php#L758) fires `woo_vipps_before_start_cart_express_checkout` to load frontend pricing filters before cart restoration. Check that a customer-entered price survives into the order. Single-product Buy Now is unaffected. |
 | [Tutor LMS](VippsTutorLMS.class.php) | `woo_vipps_before_create_express_checkout_order` installs `tutor_is_gift_item` to defer enrollment on a partial order. `woo_vipps_set_order_shipping_details` enrolls the customer once identified. |
 | [Snap Pixel](VippsSnapPixel.class.php) | On `woo_vipps_before_start_single_product_express_checkout`, remove Snap Pixel’s priority 10 `woocommerce_add_to_cart` callback before Buy Now builds its temporary cart. This protects the REST response from inline JavaScript and leaves ordinary cart requests alone. |
 | [NGINX Helper](VippsNginxHelper.class.php) | `woocommerce_new_order_note_data` removes the priority 200 comment purge callback from `wp_insert_comment` so order notes do not purge the cache. |

@@ -31,6 +31,16 @@ SOFTWARE.
 
  */
 
+/**
+ * Load a Woo session from the cookie saved on a partial order.
+ *
+ * VippsExpress::callback_restore_session() selects the order before Woo
+ * initializes this handler. The callback can use the shopper's session
+ * data without acquiring their WordPress login or sending a browser cookie.
+ *
+ * See [Restoring the customer and cart](README.md#restoring-the-customer-and-cart).
+ * CDX 2026-12-18
+ */
 class VippsCallbackSessionHandler extends WC_Session_Handler {
     protected $callbackorder = 0;
     protected $sessiondata=null;
@@ -58,11 +68,6 @@ class VippsCallbackSessionHandler extends WC_Session_Handler {
             $this->_has_cookie         = true;
             $this->_data               = $this->get_session_data();
 
-            if ( ! $this->is_session_cookie_valid_ignoring_loggedinness() ) {
-                $this->destroy_session();
-                $this->set_session_expiration();
-            }
-
             // We also won't do the logged-in update check, because we aren't logged in.
 
             // Update session if its close to expiring.
@@ -77,22 +82,15 @@ class VippsCallbackSessionHandler extends WC_Session_Handler {
         }
     }
 
-    // We can't override is_session_cookie_valid, which checks whether or not we are logged in.
-    // Therefore, call this instead in init_session_cookie. IOK 2022-03-14
-    private function is_session_cookie_valid_ignoring_loggedinness() {
-        // If session is expired, session cookie is invalid.
-        if ( time() > $this->_session_expiration ) {
-            return false;
-        }
-        return true;
-    }
-
-
-
+    /**
+     * Read the session reference from the selected order. Return false if
+     * there is no saved cookie, so Woo can initialize a fresh session.
+     * CDX 2026-12-18
+     */
     public function get_session_cookie() {
         if (!$this->callbackorder) return false;
         $order = wc_get_order($this->callbackorder);
-        if (empty($order) && is_wp_error($order))  {
+        if (!$order || is_wp_error($order)) {
             return false;
         }
         $sessionjson = $order->get_meta('_vipps_sessiondata');
@@ -101,6 +99,16 @@ class VippsCallbackSessionHandler extends WC_Session_Handler {
         if (empty($sessiondata)) return false;
         list($customer_id, $session_expiration, $session_expiring, $cookie_hash) = $sessiondata;
         if (empty($customer_id)) return false;
+        // Discard an expired cookie before loading any shopper data. The browser
+        // may have renewed the underlying Woo session since the order saved this
+        // copy, so leave that session alone. CDX 2026-12-18
+        if (time() > $session_expiration) {
+            $order->delete_meta_data('_vipps_sessiondata');
+            $order->save_meta_data();
+            $this->sessiondata = null;
+            $this->_has_cookie = false;
+            return false;
+        }
         $this->sessiondata = $sessiondata;
         // If passed as an actual cookie, we would verify the cookie_hash here, but since this is
         // stored in the order object to which the user has no access, we don't. 
@@ -115,7 +123,7 @@ class VippsCallbackSessionHandler extends WC_Session_Handler {
     public function forget_session() {
         if (!$this->has_session()) return;
         $order = wc_get_order($this->callbackorder);
-        if (empty($order) && is_wp_error($order)) return false;
+        if (!$order || is_wp_error($order)) return false;
         $order->delete_meta_data('_vipps_sessiondata');
         wc_empty_cart();
         $this->_data        = array();

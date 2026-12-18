@@ -2,6 +2,17 @@
 
 defined('ABSPATH') || exit;
 
+/**
+ * Show Express and Buy Now buttons and prepare their landing pages.
+ *
+ * Vipps registers the storefront hooks during startup. A button can come
+ * from a cached page, so VippsExpress checks eligibility again when the
+ * browser starts a purchase. Follow the request from js/express-checkout.js
+ * to start_cart_checkout() or start_single_product_checkout().
+ *
+ * See [Storefront buttons and landing pages](README.md#storefront-buttons-and-landing-pages).
+ * CDX 2026-12-18
+ */
 final class VippsExpressFrontend {
     private $vipps;
 
@@ -48,6 +59,11 @@ final class VippsExpressFrontend {
         return $express_version;
     }
 
+    /**
+     * Add attribution and cookie forwarding settings before VippsConfig is
+     * published. VippsExpress also checks the allowlist on incoming requests.
+     * CDX 2026-12-18
+     */
     public function configure_script($gateway) {
         // Add late: if this value isn't 'yes' we wil not add order attribution to express orders. IOK 2026-09-10
         $this->vipps->vippsJSConfig['expressOrderAttribution'] = $gateway->get_option('vippsorderattribution');
@@ -309,6 +325,12 @@ final class VippsExpressFrontend {
         echo "<div class='vipps_buy_now_wrapper loop'>$button</div>";
     }
 
+    /**
+     * In compatibility mode, let Woo and product extensions add the item
+     * through the normal product form, then send the shopper to Express
+     * with the resulting cart.
+     * CDX 2026-12-18
+     */
     public function woocommerce_add_to_cart_redirect ($url) {
         if ( empty($_REQUEST['add-to-cart']) || ! is_numeric($_REQUEST['add-to-cart']) || empty($_REQUEST['vipps_compat_mode']) || !$_REQUEST['vipps_compat_mode']) {
             return $url;

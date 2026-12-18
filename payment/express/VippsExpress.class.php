@@ -4,8 +4,26 @@ defined('ABSPATH') || exit;
 
 require_once __DIR__ . '/VippsExpressShipping.class.php';
 
+/**
+ * Start Express purchases and turn partial orders into Woo orders with customer and delivery details.
+ *
+ * Vipps needs a reference before the shopper chooses an address. We create a pending
+ * order first. Hosted Vipps Checkout shares that builder and the population step.
+ * VippsExpressShipping quotes and applies rates. VippsPaymentLifecycle decides
+ * when the payment result allows Woo to finish handling the payment.
+ *
+ * See [Creating a partial order](README.md#creating-a-partial-order) and
+ * [Populating a partial order](README.md#populating-a-partial-order).
+ * CDX 2026-12-18
+ */
 final class VippsExpress {
 
+    /**
+     * Save the Woo session cookie on the order so a shipping callback can find
+     * the cart without the shopper's browser. The cart itself stays in Woo's
+     * session storage. Buy Now saves the previous cart separately in save_cart().
+     * CDX 2026-12-18
+     */
     public static function save_session_in_order($order) {
         // Express and hosted Checkout only. Shipping callbacks arrive without cookies and need the original
         // Woo customer and cart for rates and VAT. The callback worker and periodic failsafe also restore
@@ -51,6 +69,13 @@ final class VippsExpress {
     // When we get callbacks from Vipps, we want to restore the Woo session in place for the order.
     // For many plugins this is strictly neccessary because they don't check to see if there is a session
     // or not - and for many others, wrong results are produced without the (correct) session. IOK 2019-10-22
+    /**
+     * Rebuild the Woo customer and cart for one order in this request.
+     * Shipping extensions need them to calculate rates and VAT. Restoring the
+     * session does not log in the shopper. Only one restoration per request is
+     * reliable, so the callback worker uses a separate REST request for each order.
+     * CDX 2026-12-18
+     */
     public static function callback_restore_session($vipps, $orderid) {
         $vipps->callbackorder = $orderid;
         require_once __DIR__ . '/VippsCallbackSessionHandler.class.php';
@@ -127,6 +152,16 @@ final class VippsExpress {
 
     // For the express checkout mechanism, create a partial order without shipping details by simulating checkout->create_order();
     // IOK 2018-05-25
+    /**
+     * Create a pending order from the current cart and return its ID.
+     * Leave out shipping until the shopper chooses a rate. The caller starts
+     * payment or a hosted session only after this method succeeds.
+     *
+     * Hosted Checkout passes 'ischeckout' through to the created-via filter.
+     * A checkout exception can leave a saved order because Woo saves during
+     * tax calculation. Propagate the exception so the caller stops before payment.
+     * CDX 2026-12-18
+     */
     public static function create_partial_order(WC_Gateway_Vipps $gateway, $ischeckout=false) {
         // This is neccessary for some plugins, like Yith Dynamic Pricing, that adds filters to get_price depending on whether or not ischeckout is true.
         // so basically, since we are impersonating WC_Checkout here, we should define this constant too. IOK 2020-07-03
@@ -141,8 +176,8 @@ final class VippsExpress {
         // We store this in the order so we don't have to access the cart when initiating payment. This allows us to restart orders etc.
         $needs_shipping = WC()->cart->needs_shipping();
 
-        $contents = WC()->cart->get_cart_contents();
-        $contents = apply_filters('woo_vipps_create_express_checkout_cart_contents',$contents);
+        // Use the same Woo cart for the hash, totals and order lines. Buy Now has
+        // already replaced its contents with the selected product. CDX 2026-12-18
         try {
             $cart_hash = WC()->cart->get_cart_hash();
             $order = new WC_Order();
@@ -220,6 +255,16 @@ final class VippsExpress {
         return $orderid;
     }
 
+    /**
+     * Apply customer details and any chosen shipping to a partial order.
+     * The caller holds the order lock. The local guard also stops a shipping
+     * hook from starting the same work again within this request.
+     *
+     * Check is_order_populated() for the outcome, including address-only orders.
+     * The legacy return value is true for an already populated order, false on
+     * re-entry and null after a normal first pass.
+     * CDX 2026-12-18
+     */
     public static function populate_partial_order($gateway, $order, $shipping, $user, $billing=false, $alldata=null, $assigncustomer=true) {
         if (self::is_order_populated($order)) return true;
 
@@ -235,6 +280,14 @@ final class VippsExpress {
         }
     }
 
+    /**
+     * Save addresses and shipping before optional customer assignment.
+     * An extension can interrupt this sequence after the shipping line is saved.
+     * Publish the population marker only after the final hook and save succeed.
+     * If assignment reloads the order, refresh the caller's metadata so it can
+     * see the marker even though it still holds the original order object.
+     * CDX 2026-12-18
+     */
     private static function apply_order_details($gateway, $order, $shipping, $user, $billing, $alldata, $assigncustomer) {
         // Callers hold the order lock. Keep the original object for callers if customer assignment reloads it. CDX 2026-12-14
         $original_order = $order;
@@ -354,6 +407,12 @@ final class VippsExpress {
     // To handle this, we provide this utility that ensures we have userDetails no matter the input. For this we use the anonymous filters and "billingDetails" if present
     // if not, we use shippingDetails. IOK 2023-01-10
     // Also, epayment uses mobileNumber and checkout uses phoneNumber, so normalize.
+    /**
+     * Return payment data with a userDetails array for normalizeShippingDetails().
+     * A cancellation lookup may supply just an email. Empty fields in the result
+     * are placeholders and do not establish that we have a full customer address.
+     * CDX 2026-12-18
+     */
     public static function ensure_userDetails($vippsdata, $order) {
         $userDetails = [];
 
@@ -424,6 +483,12 @@ final class VippsExpress {
     }
 
     // IOK 2025-08-12 Normalize the shippingDetails field for backwards compatibility, since this is different from old express, new express and checkout.
+    /**
+     * Return payment data with a consistent shippingDetails structure for
+     * Express and hosted Checkout. Run ensure_userDetails() first. An address
+     * can be present even when the shopper selected no shipping method.
+     * CDX 2026-12-18
+     */
     public static function normalizeShippingDetails($result, $order) {
 
         // We may actually get no shipping details eg. for Checkout when not asking for addresses etc.
@@ -677,6 +742,12 @@ final class VippsExpress {
         return (bool) $order->get_meta('_vipps_shipping_set');
     }
 
+    /**
+     * Start Express for the shopper's current cart. Check availability and
+     * stock before asking for confirmation. A confirmation response lets the
+     * browser resubmit the request without having created an order yet.
+     * CDX 2026-12-18
+     */
     public static function start_cart_checkout($vipps, $request) {
         $args = $request->get_json_params();
         if (!$args) {
@@ -756,6 +827,12 @@ final class VippsExpress {
 
     }
 
+    /**
+     * Handle a Buy Now request for a single product or variation.
+     * Ask for confirmation before replacing the cart. On a successful start,
+     * keep the previous cart in the Woo session for the shopper's return.
+     * CDX 2026-12-18
+     */
     public static function start_single_product_checkout($vipps, $request) {
         $args = $request->get_json_params();
         if (!$args) {
@@ -1211,6 +1288,12 @@ final class VippsExpress {
         do_action('woo_vipps_cart_saved');
     }
 
+    /**
+     * Consume the Buy Now snapshot for this order in the current session.
+     * The caller clears the temporary cart first. Re-add the original products
+     * through Woo so extensions can initialize their cart items again.
+     * CDX 2026-12-18
+     */
     public static function restore_cart($order) {
         global $woocommerce;
         $carts = $woocommerce->session->get('_vipps_carts');
@@ -1319,6 +1402,13 @@ final class VippsExpress {
     }
 
     // Populate a partial order in an isolated request for the callback worker or failsafe. CDX 2026-12-15
+    /**
+     * Populate one order when the callback worker or periodic failsafe runs
+     * without the shopper's browser. The worker sends the payment details here
+     * so session restoration is isolated. Recheck the order under the lock
+     * because a return poll may have populated it while the request was in flight.
+     * CDX 2026-12-18
+     */
     public static function rest_order_set_shipping($gateway, $request) {
         $order_id = $request->get_param('order_id');
         // Serialize with return polling before restoring the order's Woo session. CDX 2026-12-14
