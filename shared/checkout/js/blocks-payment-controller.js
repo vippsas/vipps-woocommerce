@@ -345,7 +345,8 @@ function createVippsCheckoutController(setBusy) {
                                 clear();
                                 checkoutHandoff.clear();
 
-                                // A null resolver URL is the SDK's deliberate no-session signal.
+                                // We resolve with null when Woo should navigate without the widget.
+                                // The SDK logs it before notifying us. Avoid reporting it again. CDX 2026-12-18
                                 if (
                                         window.vipps?.InvalidTriggerUrlError &&
                                         error instanceof window.vipps.InvalidTriggerUrlError &&
@@ -583,7 +584,7 @@ const Content = (props) => {
                                 // empty redirect clears its stored URL; the widget owns navigation.
                                 // SET_COMPLETE checks typeof redirectUrl === 'string', so omitting
                                 // this field (or returning true) would retain the gateway redirect.
-                                // See Payment/README.md for the WooCommerce source references.
+                                // See payment/checkout/README.md for the WooCommerce source references. CDX 2026-12-18
                                 redirectUrl: ''
 			};
 

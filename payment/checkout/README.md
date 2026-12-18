@@ -1,6 +1,18 @@
 # Payment integration with WooCommerce checkout
 
-This module owns the Checkout Block adapters and Payment's classic checkout and pay-for-order integration. The [Payment facade](../Vipps.class.php) loads the Blocks adapters when WooCommerce's payment-method registry is available. [VippsClassicCheckout](VippsClassicCheckout.class.php) registers the classic hooks through the existing facade callbacks, loads the [wallet script](js/vipps-classic-checkout.js), and renders the branded submit button and pay-for-order config. The [shared checkout module](../../shared/checkout/README.md) owns the reusable browser controllers.
+Start with the form the shopper used. Several forms can reach the same gateway, but each has its own way of submitting the order and handling the payment URL.
+
+| Shopper action | Who submits the order? | Who opens payment? |
+| --- | --- | --- |
+| Choose Vipps in the Checkout Block | Woo submits through the Store API | The [Blocks controller](../../shared/checkout/js/blocks-payment-controller.js) waits for the checkout success event |
+| Choose Vipps in classic checkout | The [classic controller](../../shared/checkout/js/classic-checkout-controller.js) posts the Woo checkout form | The SDK requests the URL from that controller |
+| Pay for an existing order | The classic form uses the Store API route for that order | The same classic controller uses its order-pay branch |
+| Click an Express button, including in a block | [Express](../express/README.md#starting-express-checkout) calls its own REST route | Express opens the SDK after any confirmation and a successful response |
+| Choose card payment | Woo submits checkout normally | Woo follows the gateway redirect |
+
+The [Payment facade](../Vipps.class.php) loads the Blocks adapters. The namespaced [Vipps](Vipps.class.php) class here is the wallet adapter. [VippsClassicCheckout](VippsClassicCheckout.class.php) registers classic hooks through the facade and renders the branded submit button and pay-for-order configuration.
+
+The [shared controllers](../../shared/checkout/README.md) also serve Recurring. Its [Blocks entry](../../recurring/assets/js/vipps-recurring-payment-method-block.js) supplies a separate method ID and filters. Its [classic integration](../../recurring/includes/wc-vipps-recurring-express-checkout.php) can add `vipps_recurring` to `VippsClassicCheckoutMethods`. Test both methods when changing a shared controller. The one-time Express controller lives in Payment.
 
 ## Vipps (`vipps`)
 
@@ -19,27 +31,28 @@ WooCommerce's legacy fallback skip a second payment call.
 
 1. The button validates checkout, creates a pending payment-URL promise, and starts
    the SDK trigger. The trigger resolver waits for that promise.
-2. The button calls WooCommerce's `onSubmit()`. Do not await `trigger.open()` first:
-   the trigger needs the URL from the order this submission will create.
+2. The button calls WooCommerce's `onSubmit()`. Awaiting `trigger.open()` here would
+   deadlock checkout. The trigger needs the URL produced by this submission.
 3. `onPaymentSetup` supplies the payment method and `vipps_checkout_widget` marker.
    Its success response means request data is ready; it does not mean the customer
    has paid. The PHP bridge currently selects requests by payment method, not by
    this marker.
 4. WooCommerce creates/processes the order through the Store API. The PHP bridge
    calls the gateway's normal `process_payment()` unless its pre-process filter
-   supplies a result. It places the payment URL/reference in payment details and
-   sets the result status to success. This status also tells WooCommerce's later
-   legacy fallback that processing has already been handled.
-5. `onCheckoutSuccess` reads `processingResponse.paymentDetails`, with support for
-   older event/response shapes. It prefers `vippsPaymentUrl` and accepts the normal
-   `redirectUrl` as a fallback for a legacy gateway response.
-6. The controller resolves the SDK promise with the URL. The observer returns
-   `{ type: SUCCESS, redirectUrl: '' }`, completing WooCommerce checkout while
-   clearing its automatic redirect. This override applies only to an active
-   widget attempt; unrelated success events return `true`.
-7. A `vippsMerchantReturnUrl` means the payment is already authorized or paid.
-   The observer releases the SDK with a null session URL and lets WooCommerce
-   follow the merchant return URL to recover the existing payment.
+   supplies a result. The bridge puts the result in payment details and sets
+   the status to success so Woo's legacy fallback skips a second gateway call.
+5. For an active widget attempt, `onCheckoutSuccess` decides who navigates.
+   Unrelated success events return `true` and leave Woo in control.
+
+**Existing payment.** Check `vippsMerchantReturnUrl` first. It takes precedence
+even if a payment URL is also present. The payment is already authorized or paid,
+so the observer releases the waiting SDK resolver with `null` and lets Woo follow
+the merchant return URL to recover the order.
+
+**New payment.** The controller prefers `vippsPaymentUrl` and accepts the normal
+`redirectUrl` as a fallback for a legacy gateway response. It resolves the SDK
+promise with this URL. The observer returns `{ type: SUCCESS, redirectUrl: '' }`
+to complete Woo checkout and clear its automatic redirect.
 
 ### Why the empty redirect is required
 
@@ -69,14 +82,19 @@ Source references (reviewed September 2026; upstream paths may change):
 host. The Blocks controller can also start the host if the
 helper is absent. Host initialization alone does not affect WooCommerce navigation.
 
-The SDK owns payment presentation: desktop normally uses a dialog; mobile/tablet
+The SDK normally opens a dialog on desktop. Mobile, tablet
 and desktop fallback paths may navigate. SDK success/cancel handlers close the
 dialog and follow the merchant-return URL when supplied. These return URLs serve
 a different purpose from the initial payment-session URL. See the
-[Widget SDK documentation](https://developer.vippsmobilepay.com/docs/knowledge-base/widget/).
+[Widget SDK documentation](https://developer.vippsmobilepay.com/docs/buttons-and-widgets/widget/).
 
-The controller's attempt ends when the URL is delivered. It does not represent
-payment settlement. WooCommerce's processing/redirect flags also disable the
+URL delivery clears the pending submission and sets `handedOffToWidget`.
+Woo completes checkout when the success observer returns. If the shopper closes
+the widget or cancels without a redirect, `closeWithoutRedirect()` reloads the
+page so the shopper can submit again. Closing before handoff clears the attempt
+without that reload. Neither event establishes the payment status.
+
+WooCommerce's processing/redirect flags also disable the
 button. During the attempt, the runtime's `setVippsPaymentBusy()` shows the same
 spinner and overlay as express checkout, reusing the existing `.vippsoverlay`
 markup and `body.processing` styles. Each flow has its own owner key so clearing
@@ -89,11 +107,32 @@ uses full-page navigation directly.
 
 A session-storage handoff marker lets the Blocks controller refresh a checkout page restored from browser history. A per-path guard prevents repeated reloads. A fresh page load clears the marker. Tab switches leave the active checkout page in place. Order metadata in the marker is optional.
 
+### When the widget has no URL to open
+
+If the gateway returns `vippsMerchantReturnUrl`, Woo should take the shopper
+back to the store. The Blocks controller resolves the waiting SDK promise with
+`null` so it can let Woo navigate. Vipps accepted this convention, but the SDK
+can still log `InvalidTriggerUrlError` before invoking our error handler.
+
+To diagnose the message, inspect `payment_result.payment_details` in the checkout
+request’s network response. Look for `vippsMerchantReturnUrl` by key, including
+in a list of key/value pairs. Compare with `processingResponse.paymentDetails`
+in the Blocks success event. [The controller](../../shared/checkout/js/blocks-payment-controller.js)
+normalizes these formats. If neither a merchant return URL nor a usable payment
+URL reaches the observer, it reports a retryable checkout error.
+
+## Card payment (`vipps_card`)
+
+[VippsCard](VippsCard.class.php) supplies the settings for the [card component](js/wc-payment-method-vipps-card.js).
+That component renders the label, card logos and description. The wallet bridge
+ignores this method. Preserve Woo's normal redirect here. Clearing it as the
+wallet observer does would leave the shopper on checkout.
+
 ## Express Vipps (`vippsexpress`)
 
-`ExpressCheckoutButton` renders the [server-generated button markup](Vipps.class.php#L87). [`express-checkout.js`](../express/js/express-checkout.js) handles
-the express button, calls the express session endpoint, and supplies its URL
-directly to the SDK. Although registration maps `paymentMethodId` to `vipps`,
+`ExpressCheckoutButton` renders the [server-generated button markup](Vipps.class.php#L88). [`express-checkout.js`](../express/js/express-checkout.js) handles
+the button and [requests the URL before opening the SDK](../express/README.md#reading-the-rest-response).
+A confirmation prompt can therefore be dismissed without ever calling `trigger.open()`. Although registration maps `paymentMethodId` to `vipps`,
 this express flow does not use the standard button's pending Store API promise.
 Its confirmation dialog and history-restoration helper remain in the shared checkout runtime.
 
@@ -132,6 +171,8 @@ button remains the fallback when the branded button or JavaScript is unavailable
 The button uses the same form-submit path, so it does not bypass WooCommerce
 validation or create a second payment request.
 
+## Pay for order
+
 Pay-for-order always renders the classic form, regardless of the shop's main checkout type.
 On that form, the adapter calls the existing-order Store API route.
 Payment renders `VippsOrderPayConfig` on
@@ -162,14 +203,13 @@ so the customer can correct the form and retry.
 
 The order-pay form remains native when this configuration or the SDK is missing.
 Its existing submit handler is prevented only for an active Vipps SDK attempt.
-Success hands the URL to the SDK; cancellation/close reloads the same authorized
-pay URL, and failures restore the form for retry. The adapter never automatically
-reposts an uncertain request.
-Blocks and non-Vipps methods retain their existing handlers. If the main plugin
-already attaches a Vipps-specific classic submit handler, consolidate that handler
-with this one so it cannot initiate a second payment independently.
+A payment URL opens the widget. A merchant return URL goes straight to the
+store. Cancellation follows the supplied redirect when available. Closing
+without a redirect returns to the current order-pay page. If the SDK fails
+after receiving a payment URL, the controller can navigate to that URL directly.
+It never automatically resubmits an uncertain request.
 
-### Loading and dependencies
+## Loading and dependencies
 
 The `vipps-classic-checkout` handle loads on classic checkout and pay-for-order,
 including pay-for-order on shops whose main checkout uses Blocks. Its version

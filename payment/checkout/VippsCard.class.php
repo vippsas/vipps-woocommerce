@@ -1,6 +1,7 @@
 <?php
 /**
- * Vipps payment gateway implementation for Gutenberg Blocks
+ * Register card payment for WooCommerce Blocks. Woo follows the gateway redirect.
+ * See payment/checkout/README.md. CDX 2026-12-18
  *
  * @package WooCommerce/Blocks
  * @since 3.0.0

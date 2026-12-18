@@ -2,6 +2,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Translate a wallet gateway result into the Store API response used by Blocks
+ * and pay-for-order. Send a new payment URL to the widget or send the shopper
+ * back to the store when the existing payment has already succeeded.
+ * See payment/checkout/README.md. CDX 2026-12-18
+ */
 final class VippsStoreApiPaymentBridge {
 	private $payment_method_name;
 

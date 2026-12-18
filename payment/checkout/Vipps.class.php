@@ -1,6 +1,7 @@
 <?php
 /**
- * Vipps payment gateway implementation for Gutenberg Blocks
+ * Register the wallet and supply Express button markup for WooCommerce Blocks.
+ * See payment/checkout/README.md. CDX 2026-12-18
  *
  * @package WooCommerce/Blocks
  * @since 3.0.0
@@ -82,7 +83,7 @@ final class Vipps extends AbstractPaymentMethodType {
 	}
 
 	/**
-	 * Reuse the gateway shortcode so express checkout retains its existing markup and data attributes.
+	 * Ask the Express frontend for the cart or checkout button through the Payment facade. CDX 2026-12-18
 	 */
         public function get_express_checkout_button () {
             $context = 'checkout_gutenberg';

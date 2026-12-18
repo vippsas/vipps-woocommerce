@@ -2,6 +2,11 @@
 
 defined('ABSPATH') || exit;
 
+/**
+ * Load the wallet UI for classic checkout and pay-for-order. The shared
+ * classic controller submits the form using the route appropriate to each page.
+ * See payment/checkout/README.md. CDX 2026-12-18
+ */
 final class VippsClassicCheckout {
     public static function register_checkout_hooks(Vipps $vipps): void {
         add_action('wp_enqueue_scripts', array($vipps, 'enqueue_classic_checkout_scripts'), 20);

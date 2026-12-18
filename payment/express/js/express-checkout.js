@@ -122,20 +122,17 @@
             vippsSdk.host().start();
         }
 
-        // Resolve a fresh URL for each SDK opening, including a retry after
-        // the confirmation form adds fields to the same transaction.
-        const trigger = vippsSdk.trigger(async () => {
-            if (!currentAttempt) {
-                warnVippsExpress("Trigger resolver has no active attempt; returning null.");
-                return null;
-            }
+        // The SDK logs null as an invalid URL before calling our error handler.
+        // Open it only when this attempt has a payment URL. CDX 2026-12-18
+        const trigger = vippsSdk.trigger(() => currentAttempt.lastResponse.url);
 
+        /** Return true only when the SDK can open. Confirmation keeps the attempt active. CDX 2026-12-18 */
+        async function preparePayment() {
             const attemptId = currentAttempt.id;
-            let result;
 
             // The attempt is locked while WooCommerce creates the order and
             // requests a payment session; no payment URL exists yet.
-            result = await createPaymentSession(
+            const result = await createPaymentSession(
                 currentAttempt.transaction,
                 currentAttempt.path
             );
@@ -145,7 +142,7 @@
                     attemptId,
                     currentAttempt
                 });
-                return null;
+                return false;
             }
 
             currentAttempt.lastResponse = result;
@@ -164,7 +161,7 @@
                     );
                     clearAttempt();
                     showError(message, button);
-                    throw new Error(message);
+                    return false;
                 }
 
                 // The order has a payment URL, but payment is still in progress.
@@ -175,14 +172,14 @@
                 // Do not emit vippsPurchaseFinished at this handoff.
                 setPurchaseButtonsBusy(false);
                 paymentHandoff?.activate();
-                return result.url;
+                return true;
             }
 
             if (Number(result.ok) === 2) {
                 // WooCommerce needs more input before it can return a payment URL.
                 // Keep this attempt so confirmation can retry the request.
                 showActionRequiredDialog(result.html || "");
-                return null;
+                return false;
             }
 
             if (Number(result.ok) === 0) {
@@ -200,9 +197,7 @@
                     window.location.assign(result.url);
                 }
 
-                throw new Error(
-                    result.msg || translate("expressCheckoutFailed", "Express checkout failed")
-                );
+                return false;
             }
 
             const button = currentAttempt.button;
@@ -215,8 +210,8 @@
             });
             clearAttempt();
             showError(message, button);
-            throw new Error(message);
-        });
+            return false;
+        }
 
         trigger
             .on("success", (close, redirectUrl) => {
@@ -255,13 +250,6 @@
             })
             .on("error", (error) => {
                 errorVippsExpress("Widget SDK error event.", error);
-                if (
-                    error instanceof vippsSdk.InvalidTriggerUrlError &&
-                    error.url === null
-                ) {
-                    return;
-                }
-
                 const button = currentAttempt?.button;
                 if (button) {
                     // The SDK could not complete the handoff. End the attempt
@@ -326,32 +314,29 @@
             };
         }
 
-        /** Let the SDK request a URL and open payment, handling launch failures. */
+        /** Confirmation calls start again with the extra fields on the same attempt. CDX 2026-12-18 */
         async function start() {
             if (!currentAttempt) {
                 throw new Error("No active checkout attempt");
             }
 
+            const attempt = currentAttempt;
             try {
-                await trigger.open();
+                if (await preparePayment() && currentAttempt === attempt) {
+                    await trigger.open();
+                }
             } catch (error) {
-                errorVippsExpress("Trigger open threw.", error);
-                if (
-                    error instanceof vippsSdk.InvalidTriggerUrlError &&
-                    error.url === null
-                ) {
+                // A failed request must not clear a newer attempt. SDK errors
+                // may already have cleared this one in the error event. CDX 2026-12-18
+                if (currentAttempt !== attempt) {
                     return;
                 }
-
-                const button = currentAttempt?.button;
-                if (button) {
-                    clearAttempt();
-                    showError(
-                        error.message || translate("vippsCheckoutFailed", "Vipps checkout failed"),
-                        button
-                    );
-                }
-                console.error(error);
+                errorVippsExpress("Could not start Express checkout.", error);
+                clearAttempt();
+                showError(
+                    error?.message || translate("vippsCheckoutFailed", "Vipps checkout failed"),
+                    attempt.button
+                );
             }
         }
 
