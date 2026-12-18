@@ -4071,16 +4071,18 @@ else:
         }
     }
 
-    // Maybe log in user
-    // It is done on the thank-you page of the order, and only for express checkout.
+    // The return poll can create a customer and reload the order before login.
+    // Remember the pair only for this request. A later visit must not grant login. CDX 2026-12-18
+    private static $new_hosted_customers = [];
+
+    // Sign in eligible shoppers on successful return, before the thank-you page. CDX 2026-12-18
     function maybe_log_in_user ($order) {
 
         if (is_user_logged_in()) return;
         if (!$order || ! self::is_vipps_order($order)) return;
 
-        // We *do* want to log in express checkout customers, but not those that 
-        // use the Checkout solution - those can change their emails in the
-        // checkout screen. IOK 2021-09-03
+        // Hosted Checkout allows shoppers to edit their email (IOK 2021-09-03).
+        // Only an account created for this order in this request qualifies. CDX 2026-12-18
         $do_login =  $order->get_meta('_vipps_express_checkout');
 
         // We will not log in Checkout users unless the option for that is true
@@ -4095,6 +4097,12 @@ else:
 
         $customer = $this->express_checkout_get_vipps_customer ($order);
         if( $customer) {
+            if ($order->get_meta('_vipps_checkout')) {
+                $order_id = $order->get_id();
+                $created_id = self::$new_hosted_customers[$order_id] ?? null;
+                unset(self::$new_hosted_customers[$order_id]);
+                if (!$created_id || $created_id !== (int) $customer->get_id()) return;
+            }
             $usermeta=get_userdata($customer->get_id());
             $iscustomer = (in_array('customer', $usermeta->roles) || in_array('subscriber', $usermeta->roles));
             // Ensure we don't have any admins with an additonal customer role logged in like this
@@ -4198,6 +4206,9 @@ else:
             update_user_meta( $customerid,'aiowps_account_status', 'approved');
 
             $customer = new WC_Customer($customerid);
+            if ($ischeckout) {
+                self::$new_hosted_customers[$order->get_id()] = (int) $customerid;
+            }
             do_action('woo_vipps_express_checkout_new_customer', $customer, $order->get_id());
 
             return $customer;
