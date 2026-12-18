@@ -24,7 +24,9 @@ The wallet adapter registers `process_gutenberg_checkout_payment()` on
 [VippsStoreApiPaymentBridge](VippsStoreApiPaymentBridge.class.php). The bridge
 handles the `vipps` method, calls the gateway, and maps its result into Store API
 payment details. Its existing `woo_vipps_gutenberg_*` filters allow integrations
-to supply or adjust the result. Hook priority 10 and the success status let
+to supply or adjust the result. For a new payment, extensions can add fields
+to the Store API response through `woo_vipps_gutenberg_checkout_payment_details`.
+Hook priority 10 and the success status let
 WooCommerce's legacy fallback skip a second payment call.
 
 ### Order creation and widget handoff
@@ -105,7 +107,7 @@ Missing payment URLs return a retryable checkout error; checkout failures
 reject the waiting resolver. If the SDK is unavailable at handoff, the controller
 uses full-page navigation directly.
 
-A session-storage handoff marker lets the Blocks controller refresh a checkout page restored from browser history. A per-path guard prevents repeated reloads. A fresh page load clears the marker. Tab switches leave the active checkout page in place. Order metadata in the marker is optional.
+A session-storage handoff marker lets the Blocks controller refresh a checkout page restored from browser history. A per-path guard prevents repeated reloads. A fresh page load clears the marker. Tab switches leave the active checkout page in place. The marker stores only the creation time and the paths already refreshed.
 
 ### When the widget has no URL to open
 
@@ -182,10 +184,16 @@ validation or create a second payment request.
 ## Pay for order
 
 Pay-for-order always renders the classic form, regardless of the shop's main checkout type.
-On that form, the adapter calls the existing-order Store API route.
-Payment renders `VippsOrderPayConfig` on
-`before_woocommerce_pay_form` after checking order access and any guest email
-verification:
+Woo checks order access and any required guest email verification before firing
+`before_woocommerce_pay_form`. [VippsClassicCheckout](VippsClassicCheckout.class.php)
+then prints the configuration for this order. If the widget is missing, check
+that the template fires this hook and that `#order_review` exists when
+[`initOrderPay()`](../../shared/checkout/js/classic-checkout-controller.js) runs.
+Without the form, order ID, endpoint, both address objects or SDK helpers,
+the controller leaves submission to Woo.
+
+The following example shows the shape of the configuration. Omit the order
+key, nonce and customer details when sharing diagnostics.
 
 ```js
 window.VippsOrderPayConfig = {
@@ -198,9 +206,12 @@ window.VippsOrderPayConfig = {
     shippingAddress: { first_name: '', last_name: '', address_1: '', city: '', state: '', postcode: '', country: '' }
 };
 ```
-The adapter sends the selected Vipps method and form fields as
-`payment_data`, then reads the URL from `payment_result.payment_details` or its
-redirect fallback. It never sends the pay form to cart checkout AJAX.
+The controller posts to the existing order’s Store API endpoint. It sends
+`payment_method` separately from `payment_data`, which contains the remaining
+form fields and the widget marker. It excludes Woo’s form nonces and sends
+the Store API nonce in the `Nonce` header when available. It reads the URL from
+`payment_result.payment_details` or the redirect fallback. Never send this form
+to cart checkout AJAX.
 
 Before sending a Vipps request, it checks the same `terms-field` marker and
 `terms` checkbox used by WooCommerce's native pay-for-order handler. Missing

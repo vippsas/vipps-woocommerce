@@ -305,12 +305,10 @@
         }
 
         /** Record that an order has a payment URL and may outlive this page view. */
-        function mark(result = {}) {
+        function mark() {
             try {
                 sessionStorage.setItem(storageKey, JSON.stringify({
                     createdAt: Date.now(),
-                    path: location.pathname,
-                    paymentReference: result.paymentReference || result.reference || null,
                     refreshedPaths: []
                 }));
             } catch {
@@ -345,7 +343,7 @@
 
             try {
                 sessionStorage.setItem(storageKey, JSON.stringify({
-                    ...handoff,
+                    createdAt: handoff.createdAt,
                     refreshedPaths: [...refreshedPaths, location.pathname]
                 }));
             } catch {

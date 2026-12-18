@@ -167,7 +167,7 @@
                 // Stop the spinner but keep the attempt locked. A second click
                 // must not start another order while the SDK is handling this
                 // payment, including during an app switch. CDX 2026-12-18
-                paymentHandoff?.mark(result);
+                paymentHandoff?.mark();
                 // The SDK is taking over, so the order creation spinner can stop.
                 // Do not emit vippsPurchaseFinished at this handoff.
                 setPurchaseButtonsBusy(false);

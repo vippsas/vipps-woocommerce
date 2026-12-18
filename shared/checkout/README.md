@@ -95,7 +95,7 @@ A shopper can switch to the app and return in another browser. Going back to the
 | Blocks | `createVippsCheckoutHandoff()` in the Blocks controller has its own marker per method, e.g. `vippsCheckoutPaymentHandoff`. Closing the widget after URL delivery without a redirect can also reload checkout so Woo accepts another submission. |
 | Classic and pay-for-order | The classic controller checks in-memory state on a persisted `pageshow`. Classic reloads for an active attempt or prior handoff. Order-pay reloads in the leaving phase. |
 
-Both marker implementations use `sessionStorage` with a 30-minute lifetime. On a history restore (`pageshow.persisted` or navigation type `back_forward`), they record the current pathname in `refreshedPaths` before reloading. If the guard cannot be written, they skip that reload. Switching tabs alone does not trigger a reload.
+Both marker implementations store only `createdAt` and `refreshedPaths` in `sessionStorage`. The default lifetime is 30 minutes. On a history restore (`pageshow.persisted` or navigation type `back_forward`), they record the current pathname in `refreshedPaths` before reloading. If writing the guard fails, Express skips the reload. Blocks tries to clear the marker and still reloads. Switching tabs alone does not trigger a reload.
 
 For example, going Back to the cart can trigger one refresh for that path. The helper’s own reload normally arrives as a fresh page load, which clears the whole marker, including `refreshedPaths`. A second Back navigation then has no marker to act on unless another handoff has occurred. The path guard matters while the marker still exists.
 

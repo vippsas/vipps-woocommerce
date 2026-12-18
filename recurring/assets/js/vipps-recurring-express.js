@@ -43,7 +43,7 @@ jQuery(($) => {
 
         attempt.leaving = true;
         setBusy(false);
-        handoff.mark({ orderId: attempt.orderId });
+        handoff.mark();
 
         window.location.assign(url || attempt.returnUrl || window.location.href);
     }

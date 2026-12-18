@@ -118,13 +118,10 @@ function createVippsCheckoutHandoff() {
         /**
          * Record the handoff before giving the SDK a URL, since it may navigate immediately.
          */
-        function mark(data = {}) {
+        function mark() {
                 try {
                         window.sessionStorage.setItem(CHECKOUT_HANDOFF_STORAGE_KEY, JSON.stringify({
                                 createdAt: Date.now(),
-                                path: window.location.pathname,
-                                orderId: data.orderId || null,
-                                paymentReference: data.paymentReference || null,
                                 refreshedPaths: []
                         }));
                 } catch (error) {
@@ -165,7 +162,7 @@ function createVippsCheckoutHandoff() {
 
                 try {
                         window.sessionStorage.setItem(CHECKOUT_HANDOFF_STORAGE_KEY, JSON.stringify({
-                                ...handoff,
+                                createdAt: handoff.createdAt,
                                 refreshedPaths: [...refreshedPaths, window.location.pathname]
                         }));
                 } catch (error) {
@@ -269,20 +266,6 @@ function getVippsCheckoutPaymentUrl(data) {
                 '';
 
         return paymentUrl;
-}
-
-/**
- * Read optional reference metadata for the handoff marker; it is not needed to open the SDK.
- */
-function getVippsCheckoutPaymentReference(data) {
-        const details = getVippsCheckoutPaymentDetails(data);
-        const paymentReference = details.vippsPaymentReference ||
-                details.vipps_payment_reference ||
-                details.paymentReference ||
-                details.payment_reference ||
-                '';
-
-        return paymentReference;
 }
 
 /**
@@ -431,10 +414,7 @@ function createVippsCheckoutController(setBusy) {
                         return false;
                 }
 
-                checkoutHandoff.mark({
-                        orderId: data?.orderId,
-                        paymentReference: getVippsCheckoutPaymentReference(data)
-                });
+                checkoutHandoff.mark();
 
                 if (!window.vipps?.trigger) {
                         warnVippsCheckout('Widget SDK trigger disappeared; falling back to full-page redirect.');

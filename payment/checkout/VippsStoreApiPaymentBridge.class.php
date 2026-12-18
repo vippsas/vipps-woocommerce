@@ -18,7 +18,7 @@ final class VippsStoreApiPaymentBridge {
 	/**
 	 * Process an existing Store API order through the gateway and expose its URL as
 	 * widget payment details. The pre-process filter may supply a result instead of
-	 * calling the gateway; subsequent filters may adapt the result, URL and reference.
+	 * calling the gateway. Later filters can adapt the result, URL and payment details. CDX 2026-12-18
 	 * Exceptions are surfaced by WooCommerce as checkout errors. A successful result
 	 * means payment initiation succeeded, not that payment has been captured.
 	 * The browser suppresses the normal redirect only after accepting the widget handoff.
@@ -100,19 +100,7 @@ final class VippsStoreApiPaymentBridge {
 			throw new \Exception( $this->get_payment_method_error_message( __( '%s did not return a payment URL.', 'woo-vipps' ) ) );
 		}
 
-		$payment_reference = apply_filters(
-			'woo_vipps_gutenberg_checkout_payment_reference',
-			$this->get_payment_reference( $payment_result, $order ),
-			$payment_result,
-			$context,
-			$result,
-			$gateway
-		);
-
-		$payment_details = array(
-			'vippsPaymentUrl'       => esc_url_raw( $payment_url ),
-			'vippsPaymentReference' => $payment_reference ? sanitize_text_field( $payment_reference ) : '',
-		);
+		$payment_details = array( 'vippsPaymentUrl' => esc_url_raw( $payment_url ) );
 
 		if ( isset( $result->payment_details ) && is_array( $result->payment_details ) ) {
 			$payment_details = array_merge( $result->payment_details, $payment_details );
@@ -148,27 +136,6 @@ final class VippsStoreApiPaymentBridge {
 		}
 
 		return null;
-	}
-
-	/**
-	 * Prefer the returned payment reference, then known order metadata; a missing reference is optional.
-	 */
-	private function get_payment_reference( $payment_result, $order ) {
-		foreach ( array( 'paymentReference', 'reference', 'vippsPaymentReference' ) as $key ) {
-			if ( ! empty( $payment_result[ $key ] ) ) {
-				return $payment_result[ $key ];
-			}
-		}
-
-		foreach ( array( '_vipps_payment_reference', '_vipps_reference', 'vipps_payment_reference' ) as $key ) {
-			$reference = $order->get_meta( $key, true );
-
-			if ( $reference ) {
-				return $reference;
-			}
-		}
-
-		return '';
 	}
 
 	/**
