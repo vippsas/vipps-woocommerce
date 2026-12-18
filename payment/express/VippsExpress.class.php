@@ -216,8 +216,8 @@ final class VippsExpress {
             do_action('woo_vipps_before_calculate_totals_partial_order', $order);
             // Calculate from the order lines to exclude any shipping and shipping VAT already in the cart. CDX 2026-12-18
             $order->calculate_totals(true);
-            // Added to support third-party plugins that wants to do stuff with the order before it is saved. IOK 2020-07-03
-            // Woo already saved the order during calculation. The explicit save below persists changes made by this hook. CDX 2026-12-18
+            // Added for third-party plugins that modify the order at checkout. IOK 2020-07-03, CDX 2026-12-18
+            // Woo saves during calculate_totals(). The next save persists changes made by this hook. CDX 2026-12-18
             do_action('woocommerce_checkout_create_order', $order, array());
             $orderid = $order->save();
 
@@ -341,11 +341,11 @@ final class VippsExpress {
 
     private static function apply_addresses($gateway, $order, $shipping, $user, $billing) {
         // We get different values from the normal callback and the Checkout callback, so be prepared for several results. IOK 2021-09-02
-        // IOK VERIFY this should be normalized now or soon at any rate
+        // normalizeShippingDetails() nests the address. Keep accepting flat data from gateway callers. CDX 2026-12-18
         $address = isset($shipping['address']) ? $shipping['address'] : $shipping;
 
         // Sometimes we get an empty shipping address! In this case, fill the details with the billing address.
-        // This only happens with ecommerce though, so we need to check before canonicalizing. IOK 2022-03-21
+        // Check the hosted Checkout fields before canonicalizing, while we can still detect an empty recipient. CDX 2026-12-18
         // billing is only present in Checkout, which uses phoneNumber, streetAddress, postalCode etc.
         $shipping_empty = true;
         if ($billing && array_key_exists('streetAddress', $address)) {
@@ -416,7 +416,7 @@ final class VippsExpress {
     public static function ensure_userDetails($vippsdata, $order) {
         $userDetails = [];
 
-        // If we have userDetails, use it (ecom API with user data requested - Express Checkout
+        // Use the supplied ePayment contact details even when only an email is available. CDX 2026-12-18
         if (isset($vippsdata['userDetails'])) {
             $userDetails = $vippsdata['userDetails'];
             // This is the verified user information from the app - this is always the customer for Express Checkout, but not for Checkout IOK 2025-08-12
@@ -428,7 +428,7 @@ final class VippsExpress {
             }
 
         } else if (isset($vippsdata['billingDetails'])) {
-            // Otherwise this is now Checkout, and we want to get it from billingDetails preferrably
+            // Prefer the hosted billing contact to the delivery recipient. CDX 2026-12-18
             $addr = $vippsdata['billingDetails'];
             $phone = $addr['phoneNumber'];
             $userDetails = array(
@@ -436,7 +436,7 @@ final class VippsExpress {
                     'lastName' => $addr['lastName'],
                     'email' => $addr['email'],
                     'phoneNumber' => $phone,
-                    // This is the verified user information from the app - this is always the customer for Express Checkout, but not for Checkout IOK 2025-08-12
+                    // The address does not establish the customer’s Vipps identity. CDX 2026-12-18
                     'sub' => ""
                     );
 
@@ -449,7 +449,7 @@ final class VippsExpress {
                     'lastName' => $addr['lastName'],
                     'email' => $addr['email'],
                     'phoneNumber' => $phone,
-                    // This is the verified user information from the app - this is always the customer for Express Checkout, but not for Checkout IOK 2025-08-12
+                    // The address does not establish the customer’s Vipps identity. CDX 2026-12-18
                     'sub' => ""
                     );
 
@@ -1065,8 +1065,8 @@ final class VippsExpress {
     }
 
     // This is used to control an allowlist for the cookies sent in POST in express checkout.
-    // This recieves an allowlist of the format ['_ga', '_sjbs*'] and compiles it into a javascript
-    // structure with a list of exact names and a list of prefixes. Only matching cookies will then be sent. IOK 2026-12-11
+    // This receives an allowlist of the format ['_ga', '_sjbs*'] and compiles it into a javascript
+    // structure with a list of exact names and a list of prefixes. Only matching cookies are copied into JSON. IOK 2026-12-11, CDX 2026-12-18
     public static function compile_express_cookie_allowlist($allowlist): array {
         $rules = ['names' => [], 'prefixes' => []];
         foreach (is_array($allowlist) ? $allowlist : [] as $pattern) {
@@ -1480,7 +1480,7 @@ final class VippsExpress {
         }
     }
 
-    // Delete express checkout orders with no customer information - these were abandoned before the app started. IOK 2019-08-26
+    // A missing billing email makes a cancelled partial order a cleanup candidate. IOK 2019-08-26, CDX 2026-12-18
     // Mark only here. Scheduled cleanup checks population and billing email before deletion. CDX 2026-12-17
     public static function maybe_delete_order($gateway, $orderid) {
         $order = wc_get_order($orderid);

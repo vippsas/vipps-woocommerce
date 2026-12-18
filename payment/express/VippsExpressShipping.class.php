@@ -196,7 +196,7 @@ final class VippsExpressShipping {
         }
         $order->update_meta_data('_vipps_shipping_tax_rates', $taxrate);
 
-        // Merchant is using the old 'woo_vipps_shipping_methods' filter, and hasn't chosen to disable it. Use legacy methd.
+        // Merchant is using the old 'woo_vipps_shipping_methods' filter, and hasn't chosen to disable it. Use the legacy method.
         // IOK 2025-08-14 I think we should add a deprecation notice to this now. It really should not be used anymore. FIXME
         if (has_action('woo_vipps_shipping_methods') &&  $vipps->gateway()->get_option('newshippingcallback') != 'new') {
             return $vipps->legacy_shipping_callback_handler($shipping_methods, $chosen, $addressid, $vippsorderid, $order, $acart);
@@ -303,8 +303,8 @@ final class VippsExpressShipping {
               $has_free_shipping = true;
            }
 
-           // We can't just use the method id, because the customer may have different addresses. Just to be sure, hash the entire method and use as a key.
-           // Actually, we probably *can* use the method id, because other addresses are irellevant. But still, add a random factor
+           // Give each offer a fresh key. The same Woo method can quote different rates for different destinations.
+           // The returned key identifies a rate in the latest table on this order. CDX 2026-12-18
            $rand = md5($methodid . bin2hex(random_bytes(32))); // Random enough, 32 chars
            // Ensure this never is over 100 chars. Use a dollar sign to indicate 'new method' IOK 2020-02-14
            // Reserve 8 chars to contain a : and an option index for Express Checkout IOK 2025-08-15
@@ -331,8 +331,8 @@ final class VippsExpressShipping {
 
            // Metadata and settings stored for later use for Checkout
            // and express checkout - basically, for each *key* have the corresponding object. IOK 2025-08-15
-           // In the end, this data will be serialized and stored in the Order, and used in the gateways method set_order_shipping_details to
-           // finalize the order. IOK 2025-08-15
+           // After formatting, store the rates on the order. The method instances are only used during formatting.
+           // resolve_rate() retrieves the chosen rate during population. CDX 2026-12-18
            $ratemap[$key]=$rate;
            $methodmap[$key]=$shipping_method;
         }
@@ -596,7 +596,7 @@ final class VippsExpressShipping {
             $entry['name'] = $point['name'];
             $options[] = $entry;
         }
-        // If we have pickup points added, then store them in a table in the rate itself. We'll strip that value when finalizing the order. IOK 2025-08-15
+        // If we have pickup points added, then store them in a table in the rate itself. We'll strip that value when applying the selection. IOK 2025-08-15, CDX 2026-12-18
         // This gets stored in the orders ratemap on return. IOK 2025-11-19
         if (!empty($pickup_point_table)) {
             $rate->add_meta_data('_vipps_pickupPoints', $pickup_point_table);
@@ -781,13 +781,13 @@ final class VippsExpressShipping {
             $serialized = '';
             try {
                 // We use serialize here instead of json_encode because we need the object back.
-                // we base64-encode the serialized object, because it is to be stored in a database in a text field.a IOK 2025-12-12
+                // we base64-encode the serialized object, because it is to be stored in a database in a text field. IOK 2025-12-12
                 $raw = @serialize($rate);
                 $serialized = $raw ? @base64_encode($raw) : null;
                 if (!$serialized) {
                     throw new Exception("Could not serialize rate $key");
                 }
-                // Retrieve these precalculated rates on return from the store IOK 2020-02-14
+                // Retrieve these precalculated rates on return from Vipps IOK 2020-02-14
                 $storedmethods[$key] = $serialized;
             } catch (Exception $e) {
                 $errormethods[] = $key;
@@ -828,7 +828,7 @@ final class VippsExpressShipping {
         if (is_array($shipping_table) && isset($shipping_table[$key])) {
             $decoded = $is_base64 ? @base64_decode($shipping_table[$key]) : $shipping_table[$key];
 
-            // Ensure no shop manager has injected an evil object (that they would have had to add as a plugin) here. IOK 2026-09-18
+            // Shop managers can edit order metadata. Limit the classes PHP may instantiate when reading a rate. IOK 2026-09-18, CDX 2026-12-18
             $allowed_classes = apply_filters('woo_vipps_express_checkout_allowed_shipping_classes', [WC_Shipping_Rate::class, \stdClass::class]);
             $shipping_rate = $decoded ? @unserialize($decoded, ['allowed_classes' => $allowed_classes]) : null;
             $shipping_rate = is_a($shipping_rate,'WC_Shipping_Rate') ? $shipping_rate : null;

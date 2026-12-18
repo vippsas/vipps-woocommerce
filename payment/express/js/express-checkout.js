@@ -765,9 +765,9 @@
             return;
         }
 
-        // In compatibility mode, we delegate to the existing buy now button
-        // instead of doing the logic ourselves. This allows more filters and
-        // actions in existing plugins to run. IOK 2019-02-26
+        // Click the product form's Add to cart button so other plugins can run
+        // their filters and actions. Woo then redirects to Express checkout
+        // for the resulting cart. IOK 2019-02-26, CDX 2026-12-18
         let action = () => {
             let input = form.querySelector("input[name='vipps_compat_mode']");
             if (!input) {

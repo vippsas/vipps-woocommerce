@@ -2,6 +2,13 @@
 
 [VippsExpress](VippsExpress.class.php) creates partial orders, manages the WooCommerce session used for shipping and populates the order with customer and shipping details. Hosted Vipps Checkout uses the same machinery. Express works when the hosted controller is absent.
 
+## Following an Express purchase
+
+1. [Start payment](#starting-express-checkout). The store creates a pending Woo order so Vipps has a reference. The customer can still abandon it.
+2. [Quote shipping](#calculating-shipping-offers) when needed. The shipping callback asks what the shopper can choose. It can run several times and says nothing about payment success.
+3. [Populate the order](#populating-a-partial-order) once the payment result supplies the customer and any selected rate. The [payment lifecycle](../lifecycle/README.md) handles the result on return, through a delayed payment callback if the shopper never returns, or through the periodic failsafe if the callback is missing.
+4. [Restore the original cart](#return-and-cart-restoration) on a Buy Now return. A return can require cart restoration even when payment failed.
+
 ## Storefront buttons and landing pages
 
 [VippsExpressFrontend](VippsExpressFrontend.class.php) registers the Express shortcodes and compatibility-mode add-to-cart redirect during `Vipps::init()`. During `after_setup_theme` it adds cart, mini-cart, classic checkout, product and catalog buttons. The [Cart and Checkout Block adapter](../checkout/Vipps.class.php#L87) calls `cart_express_checkout_button_html()` through the facade with the `cart_gutenberg` or `checkout_gutenberg` context. The public methods on [Vipps](../Vipps.class.php) still delegate to the frontend. Hooks now point directly to the frontend object.
@@ -22,15 +29,30 @@ The public gateway methods delegate to [VippsExpress](VippsExpress.class.php#L11
 
 ## Starting Express checkout
 
-[Vipps registers both REST routes](../Vipps.class.php#L394). The [public callbacks](../Vipps.class.php#L2835) keep their request checks, cache headers and locale handling. Follow the route into `VippsExpress` for the purchase itself.
+[Vipps registers both REST routes](../Vipps.class.php#L401). The [public callbacks](../Vipps.class.php#L2711) keep their request checks, cache headers and locale handling. Follow the route into `VippsExpress` for the purchase itself.
 
 - [Cart checkout](VippsExpress.class.php#L762) fires `woo_vipps_before_start_cart_express_checkout` with the REST request after checking for a JSON payload and before loading or checking the Woo cart. Pricing extensions can install filters here. The action also runs when a cart is already loaded and on confirmation requests. Single-product Buy Now skips it. Cart checkout checks availability and stock, then asks for confirmation if required. It returns an array.
 - [Single-product checkout](VippsExpress.class.php#L847) accepts product, variation or SKU data. After checking for a JSON payload, it fires `woo_vipps_before_start_single_product_express_checkout` with the REST request, including on confirmation requests. This lets integrations such as Snap Pixel prepare before Woo adds the product. For a fresh guest session it exposes the new Woo cookie to the current request before loading the cart. After confirmation, [product validation](VippsExpress.class.php#L945) uses the variation ID first, then the product ID. Woo looks up the SKU only if both IDs are absent. This route wraps confirmation and purchase results in a REST response.
 - Both routes copy the JSON `post` fields into `$_POST` for extensions that expect a Woo checkout form.
 
-Both routes use the active Woo cart. If the shopper has A in the cart and clicks Buy Now for B, Express clones the cart to remember A, then empties the active cart and adds B. Only once the gateway returns a payment redirect does Express mark the order as a single-product purchase and save A in the session for [restoration on return](VippsExpress.class.php#L1342). Leaving the page without returning can therefore leave B in the cart.
+Both routes use the active Woo cart. The important distinction for Buy Now is how B enters a cart that already holds A.
+
+- **Compatibility mode on.** [The browser](js/express-checkout.js#L756) clicks the product form’s Add to cart button so extensions can run. [Woo redirects to Express](VippsExpressFrontend.class.php#L334) with the resulting cart. This path uses cart checkout and takes no Buy Now snapshot.
+- **Compatibility mode off.** When the shopper clicks Buy Now for B, Express clones the cart to remember A, then empties the active cart and adds B. Only once the gateway returns a payment redirect does Express mark the order as a single-product purchase and save A in the session for [restoration on return](VippsExpress.class.php#L1342). Leaving the page without returning can therefore leave B in the cart.
 
 [create_and_process_express_order()](VippsExpress.class.php#L1033) creates the partial order, fires `woo_vipps_ajax_do_express_checkout`, applies optional static shipping and calls the gateway's `process_payment()`. Only successful starts record the purchase hash, order ID and timestamp in `woo_vipps_last_express`. See [payment initiation](../lifecycle/README.md) for attempt handling.
+
+### Reading the REST response
+
+The [Express controller](js/express-checkout.js#L153) reads `ok` from the response body. An HTTP 200 alone cannot tell you whether the order was created.
+
+| `ok` | What the browser does |
+| --- | --- |
+| 2 | Show the confirmation form before creating an order. On confirmation, repeat the request with the form fields and `post.confirmed = 1`. |
+| 1 | Give the payment URL to the SDK. The browser keeps the attempt locked while payment is in progress. Check the lifecycle for the actual payment outcome. |
+| 0 | Clear the attempt, display the error and follow the optional redirect. An order may already exist if payment initiation failed. |
+
+On a [landing page](js/vipps-purchase.js#L72), a tab that remembers auto-starting this URL offers manual retry on reload or history navigation. This guard controls the simulated click. It is separate from the [recent purchase check](#eligibility-and-confirmation) in the Woo session.
 
 ### Why Express sends cookies in JSON
 
@@ -98,7 +120,7 @@ Plan for one reliable restoration per request. We discovered this when a single 
 
 ## Calculating shipping offers
 
-The [HTTP callback](VippsExpressShipping.class.php#L1086) handles the request and session restoration. [Static shipping](VippsExpressShipping.class.php#L632) starts with the shop's base address. Hosted Checkout can also request new offers using the address already on the order. All three enter through [Vipps::vipps_shipping_details_callback_handler()](../Vipps.class.php#L2597).
+The [HTTP callback](VippsExpressShipping.class.php#L1086) handles the request and session restoration. [Static shipping](VippsExpressShipping.class.php#L632) starts with the shop's base address. Hosted Checkout can also request new offers using the address already on the order. All three enter through [Vipps::vipps_shipping_details_callback_handler()](../Vipps.class.php#L2475).
 
 1. [calculate_shipping_options()](VippsExpressShipping.class.php#L30) checks the destination, updates the order for a new address and sets the Woo customer location. It preserves the session's chosen methods across totals calculation. If the cart is empty, [maybe_reconstruct_cart()](VippsExpressShipping.class.php#L387) attempts to rebuild it from order lines.
 2. The calculation uses the first package's rates and records the shipping tax rate for hosted dynamic pricing. Merchants using `woo_vipps_shipping_methods` without the newer callback setting take the [legacy path](VippsExpressShipping.class.php#L688) with tax in the ID. That path returns before the modern rate table is built.
@@ -107,13 +129,13 @@ The [HTTP callback](VippsExpressShipping.class.php#L1086) handles the request an
 
 ## Quoted rates and pickup selection
 
-[VippsExpressShipping](VippsExpressShipping.class.php) owns the private order-meta format for shipping offers. Each address selection replaces the previous table. The app is expected to select from the latest offer. The separate Woo session map `vipps_shipping_rate_id_map` maps offer IDs to Woo rate IDs.
+[VippsExpressShipping](VippsExpressShipping.class.php) owns the private order-meta format for shipping offers. Each address selection replaces the previous table. The app is expected to select from the latest offer. The order stores the rates under `_vipps_express_checkout_shipping_method_table`. The separate Woo session map `vipps_shipping_rate_id_map` maps offer IDs to Woo rate IDs.
 
 - **Quote.** `build_rate_table()` serializes the full Woo rate so extensions get their original metadata back without having to recalculate shipping. Base64 protects the bytes in text storage. Some pickup data previously failed to round-trip. The reader also accepts older, unencoded entries. [remove_failed_rates()](VippsExpressShipping.class.php#L876) drops all offers for failed rates, including suffixed pickup options. Express keeps the remaining options in each group and drops empty groups. Both formats retain a surviving default or select the first remaining entry.
 - **Descriptions.** Express puts the Woo rate description in the option's `meta` field. A pickup location's display text takes precedence.
 - **Pickup.** The existing `Vipps::express_add_pickup_location_options()` hook delegates to `add_pickup_location_options()`. For example, a choice ending in `:2` selects entry `i2` on the underlying rate. `resolve_rate()` supplies the chosen address in `$shipping['pickupPoint']` and clears the list on the rate before Express copies metadata to the line.
 - **Hosted Checkout.** A coupon change can alter free shipping. Hosted Checkout checks `had_free_shipping()` and keeps the old table as an opaque snapshot. If the provider rejects the new offers, it restores that snapshot with `save_rate_table()`.
-- **Completion.** `resolve_rate()` restricts deserialization with `woo_vipps_express_checkout_allowed_shipping_classes` because order metadata can be edited. The defaults are `WC_Shipping_Rate` and `stdClass`. IDs without a leading `$` still use the legacy rate constructor and filter. Successful lookup clears the table on the order in memory. The shipping line stage saves that change with the order.
+- **Applying the selection.** `resolve_rate()` restricts deserialization with `woo_vipps_express_checkout_allowed_shipping_classes` because order metadata can be edited. The defaults are `WC_Shipping_Rate` and `stdClass`. IDs without a leading `$` still use the legacy rate constructor and filter. Successful lookup clears the table on the order in memory. The shipping line stage saves that change with the order.
 
 [Pickup display](VippsExpressShipping.class.php#L1195) adds carrier pickup details to confirmation pages and emails. WooCommerce renders its own `pickup_location` method.
 
@@ -162,7 +184,7 @@ On successful browser return, `Vipps::woocommerce_before_thankyou()` checks [log
 
 Hosted Checkout lets the shopper edit the billing email. An existing account matched by email can be assigned to the order, but that match cannot authorize login. With `checkoutcreateuser` enabled, only an account created for this order in the same request can be signed in automatically. The order and customer IDs survive an order reload in memory and are consumed at the login check. If a callback or periodic job created the account earlier, the shopper must sign in normally.
 
-For single-product Express, [save_cart()](VippsExpress.class.php#L1293) stores the original cart contents in the session by order ID. If the cart held A and the shopper used Buy Now for B, a successful, failed or cancelled return should leave A in the cart. The shopper can retry B from the order. Both direct returns and waiting-page polls respect `woo_vipps_restore_cart_on_express_checkout_failure` on failure or cancellation.
+For single-product Express with compatibility mode off, [save_cart()](VippsExpress.class.php#L1293) stores the original cart contents in the session by order ID. If the cart held A and the shopper used Buy Now for B, a successful, failed or cancelled return should leave A in the cart. The shopper can retry B from the order. Both direct returns and waiting-page polls respect `woo_vipps_restore_cart_on_express_checkout_failure` on failure or cancellation.
 
 [maybe_restore_cart()](VippsExpress.class.php#L1342) clears the temporary cart only when this session has a snapshot for the order. It consumes the snapshot and restores the items through Woo's add-to-cart API. A repeated return or a return in a different session without that snapshot leaves the current cart alone. See [original-cart handling](../../refactor/refactor-jobs/express-original-cart.md) for open questions about app switches and changes made before the first return.
 
@@ -178,6 +200,25 @@ Hosted Checkout can save a billing email and address before the shopper chooses 
 
 ## Checks
 
-Run `php tests/express-rules.php` for eligibility, confirmation and cleanup, `php tests/express-initiation.php` for both REST entry points, `php tests/express-population.php` for address handling and account assignment, `php tests/express-quotes.php` for Express, static, hosted and legacy offers, `php tests/express-partial-order.php` for both creation paths and their hooks, `php tests/express-session.php` for guest and signed-in recovery, `php tests/payment-initiation.php` for the storage conditions and `php tests/payment-shipping.php` for rate storage, pickup selection, missing rates, dynamic pricing, interruption and retry. In WooCommerce, verify a guest and a signed-in purchase with a coupon and pickup rate. Complete one by returning and one by closing the payment window. Check the chosen rate, VAT, customer and a single shipping line. Repeat with hosted Checkout where available.
+Run the relevant script with `php tests/<filename>` from the plugin root.
 
-For the remaining shipping and orchestration work, see the [Express extraction plan](../../refactor/refactor-jobs/express.md).
+| Change | Test |
+| --- | --- |
+| Storefront hooks, links and buttons | `express-frontend.php` |
+| Eligibility, confirmation and cleanup | `express-rules.php` |
+| REST initiation and Buy Now cart restoration | `express-initiation.php` |
+| Partial-order creation and hooks | `express-partial-order.php` |
+| When the session is saved | `payment-initiation.php` |
+| Guest and signed-in session restoration | `express-session.php` |
+| Express, static, hosted and legacy shipping offers | `express-quotes.php` |
+| Rate storage, pickup, fallback, dynamic pricing and retry | `payment-shipping.php` |
+| Addresses and account assignment | `express-population.php` |
+
+In WooCommerce, verify a guest and a signed-in purchase with a coupon and pickup rate. Complete one by returning and one by closing the payment window. Check the chosen rate, VAT, customer and a single shipping line. Repeat with hosted Checkout where available.
+
+For Buy Now, start each check with A in the cart and click Buy Now for B.
+
+- With compatibility mode off, check that the order contains only B and the same browser gets A back after returning. Repeat with a failed or cancelled payment.
+- With compatibility mode on, check that the order contains the contents of the cart after Woo adds B, normally A and B.
+
+For a virtual product, turn off the request for an address and check that contact details arrive without a shipping line.
