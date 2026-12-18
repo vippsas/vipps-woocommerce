@@ -92,6 +92,20 @@ foreach ([['email' => 'buyer@example.test'], ['firstName' => 'A', 'lastName' => 
     }
 }
 
+// Address-free Express supplies the same contact and subject in two formats. CDX 2026-12-18
+$contact = ['firstName' => 'Buyer', 'lastName' => 'Test', 'email' => 'buyer@example.test', 'mobileNumber' => '4712345678'];
+foreach ([['profile' => ['sub' => 'fixture']], ['sub' => 'fixture']] as $subject) {
+    $details = $gateway->ensure_userDetails(['userDetails' => $contact] + $subject, $order);
+    $details = $gateway->normalizeShippingDetails($details, $order);
+    expect($details['userDetails']['sub'], 'fixture', 'Express poll and webhook subject');
+    expect($details['shippingDetails']['address']['email'], $contact['email'], 'address-free contact');
+    expect($details['shippingDetails']['address']['addressLine1'], '', 'no street without address scope');
+}
+$checkoutOrder = new WC_Order();
+$checkoutOrder->update_meta_data('_vipps_checkout', true);
+$details = $gateway->ensure_userDetails(['userDetails' => $contact, 'sub' => 'payer'], $checkoutOrder);
+expect($details['userDetails']['sub'], '', 'hosted payer may differ from billing customer');
+
 $billing = ['email' => 'buyer@example.test', 'firstName' => 'A', 'lastName' => 'B', 'phoneNumber' => '4746123456',
     'streetAddress' => 'Gate 1', 'postalCode' => '1430', 'city' => 'Ås', 'country' => 'NO'];
 $hosted = $gateway->ensure_userDetails(['billingDetails' => $billing, 'shippingDetails' => ['firstName' => 'Recipient'] + $billing], $order);

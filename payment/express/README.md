@@ -116,6 +116,12 @@ The gateway still decides when to fetch details and which API to use. Its public
 1. [ensure_userDetails()](VippsExpress.class.php#L416) uses existing user details, otherwise billing, shipping or the anonymous customer filters, in that order. An email-only response keeps its email and gets empty name fields.
 2. [normalizeShippingDetails()](VippsExpress.class.php#L492) expects normalized user details. It preserves supplied recipient fields, fills missing contact information and supplies the address and shipping option aliases expected by integrations.
 
+For virtual purchases such as donations, Express can request name, email and phone without asking for an address. Both the ePayment poll and authorization webhook can supply these fields directly in `userDetails`. Earlier versions needed a separate UserInfo lookup using `sub`.
+
+Express normalizes the poll's `profile.sub` and the webhook's top-level `sub` into `userDetails.sub` for the optional Login integration. Hosted Checkout skips the webhook fallback because the payer and the billing customer can differ.
+
+If the merchant requests an address even when shipping is unnecessary, Vipps can return a list of saved addresses without asking the shopper to select one. In the absence of a delivery address, we use the first entry in `userDetails.addresses`.
+
 These methods prepare the response without writing to the order. Address conversion for the WooCommerce setters happens during population.
 
 ## Populating a partial order
@@ -148,11 +154,11 @@ For single-product Express, [save_cart()](VippsExpress.class.php#L1282) stores t
 
 ## Abandoned partial orders
 
-[Cancellation emails](VippsExpress.class.php#L1541) are suppressed for Express and hosted Checkout partial orders until `is_order_populated()` returns true. Populated orders retain WooCommerce's email setting. A billing email can arrive before population succeeds, so it protects the order from deletion independently of this notification rule.
+[Cancellation emails](VippsExpress.class.php#L1526) are suppressed for Express and hosted Checkout partial orders until `is_order_populated()` returns true. Populated orders retain WooCommerce's email setting. A billing email can arrive before population succeeds, so it protects the order from deletion independently of this notification rule.
 
-Pending and recently cancelled partial orders remain visible to the merchant and give some indication of checkout activity. For Express, the [pending-to-cancelled hook](VippsExpress.class.php#L1477) marks orders without a billing email for cleanup when `deletefailedexpressorders` is enabled. [Hosted Checkout](../vipps_checkout/VippsCheckout.class.php#L1345) can also set `_vipps_delendum` independently, for example after a cart change.
+Pending and recently cancelled partial orders remain visible to the merchant and give some indication of checkout activity. For Express, the [pending-to-cancelled hook](VippsExpress.class.php#L1462) marks orders without a billing email for cleanup when `deletefailedexpressorders` is enabled. [Hosted Checkout](../vipps_checkout/VippsCheckout.class.php#L1345) can also set `_vipps_delendum` independently, for example after a cart change.
 
-[Scheduled cleanup](VippsExpress.class.php#L1496) selects at most 30 marked cancelled orders last modified between ten minutes and seven days ago. The delay gives hooks and callbacks time to finish. With both HPOS and legacy storage, cleanup permanently deletes an order only if it is still **unpopulated and has no billing email**. Otherwise it removes the marker and keeps the order.
+[Scheduled cleanup](VippsExpress.class.php#L1481) selects at most 30 marked cancelled orders last modified between ten minutes and seven days ago. The delay gives hooks and callbacks time to finish. With both HPOS and legacy storage, cleanup permanently deletes an order only if it is still **unpopulated and has no billing email**. Otherwise it removes the marker and keeps the order.
 
 Hosted Checkout can save a billing email and address before the shopper chooses shipping. The merchant may want to follow up even if the shopper abandoned that cart. Express usually gets those details during population. An earlier email may belong to the signed-in account and differ from the one the shopper would have chosen in Vipps. Either way, a billing email protects the order. A customer ID alone does not.
 

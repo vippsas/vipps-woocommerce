@@ -421,11 +421,11 @@ final class VippsExpress {
             $userDetails = $vippsdata['userDetails'];
             // This is the verified user information from the app - this is always the customer for Express Checkout, but not for Checkout IOK 2025-08-12
             // Also, it may not always be available - it depends on consent and whether scope was added (probably) in epayment_initate_payment. IOK 2026-08-18
-            $sub = "";
-            if (isset($vippsdata['profile']) && isset($vippsdata['profile']['sub'])) {
-                $sub = $vippsdata['profile']['sub'];
+            // Polls use profile.sub. Express webhooks put the same subject at the top level. CDX 2026-12-18
+            $userDetails['sub'] = $vippsdata['profile']['sub'] ?? '';
+            if (!isset($vippsdata['profile']['sub']) && isset($vippsdata['sub']) && !$order->get_meta('_vipps_checkout')) {
+                $userDetails['sub'] = $vippsdata['sub'];
             }
-            $userDetails['sub'] = $sub;
 
         } else if (isset($vippsdata['billingDetails'])) {
             // Otherwise this is now Checkout, and we want to get it from billingDetails preferrably
@@ -500,8 +500,8 @@ final class VippsExpress {
         $user = $result['userDetails']; // Normalized earlier
         $address = $details['address'] ?? [];
 
-        // No address, but we have a list of addresses in the userDetails field. This is ecom with the address scope added.
-        // We will use the first one.
+        // With the address scope, ePayment can return saved addresses even for a virtual product.
+        // Use the first only when no delivery address was supplied. CDX 2026-12-18
         if (empty($address) && isset($result['userDetails']) && isset($result['userDetails']['addresses']) && !empty($result['userDetails']['addresses'])) {
            $address = $result['userDetails']['addresses'][0];
         }
@@ -1443,24 +1443,9 @@ final class VippsExpress {
 
         // For Checkout version 3 there are no more userDetails, so we will add it, including defaults for anonymous purchases IOK 2023-01-10
         // This will also normalize userDetails, adding 'sub' where possible and fields for backwards compatibility. 2025-08-12
+        // Address-free Express once needed a UserInfo lookup using sub. ePayment now supplies
+        // the requested contact details directly in both polls and webhooks. CDX 2026-12-18
         $data = $gateway->ensure_userDetails($data, $order);
-
-        // Some Express Checkout orders aren't really express checkout orders, but normal orders to which we have
-        // added scope name, email, phoneNumber. The reason is that we don't care about the address. But then
-        // we also get no user data in the callback, so we must replace the callback with a user info call. IOK 2023-03-10
-        // IOK 2025-09-29: This is probably *no longer true* - we now almost certainly *always* get a userDetails field if
-        // we have added a scope of any kind. This is therefore probably dead code.
-        // This being dead code, we'll not try to handle errors gracefully here. IOK 2026-03-18
-        if (!isset($data['userDetails'])) {
-            // This also calls ensure_userDetails and normalizeShippingDetails - but NB: it could fail, so call only when neccessary.
-            try {
-               $details = $gateway->get_payment_details($order);
-               $data = $details;
-            } catch (Exception $e) {
-              $gateway->log(sprintf(__("Could not get payment results for order %1\$s", 'woo-vipps'), $order->get_id()));
-              $gateway->log($e->getMessage());
-            }
-        }
 
         // Epayment Express Checkout is of course also significantly different from both the old Express and from Checkout in the formatting here. IOK 2025-08-12
         $data = $gateway->normalizeShippingDetails($data, $order);
