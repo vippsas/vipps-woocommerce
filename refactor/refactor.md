@@ -86,6 +86,8 @@ Each subproject can be reviewed and verified on its own. **Start with the shared
 | After Christmas 2026. [Combined plugin licensing](refactor-jobs/licensing.md) | Clarify MIT coverage with Vipps MobilePay and Everyday AS. | Record the decision and check notices and declarations in the repository and release archive. |
 | 7. [Merchant configuration design](refactor-jobs/api.md#merchant-configuration-follow-up) | Inventory the separate payment, recurring, and Login with Vipps configurations and their test and live keysets. Consider country-specific MSNs once provider requirements and integration ownership are clearer. | Agree on new-order account selection, credential resolution for existing orders, and migration or rollback behavior before changing settings or storage. |
 
+After the module extractions, [review internal calls through the façade and gateways](refactor-jobs/payment-facade.md#review-internal-calls-after-the-extractions). Then [review delivery to WordPress.org SVN](refactor-jobs/wp-org-delivery.md), including how to preview the release after the directory moves.
+
 The cutoff guard can ship independently of the other refactor slices. Reconsider the reconciliation design after the baseline is in place, and simplify compatibility paths only when their remaining consumers are understood.
 
 After the classic checkout move is tested, see the [jQuery follow-up](refactor-jobs/checkout-jquery.md) for removing direct script dependencies and preserving the legacy event contracts that are still in use.
