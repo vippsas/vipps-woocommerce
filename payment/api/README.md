@@ -16,11 +16,13 @@
 
 ## Merchant selection and authentication
 
-The [gateway](../gateways/WC_Gateway_Vipps.class.php#L399) resolves the current merchant serial number (MSN), credentials and test/live endpoint. [get_headers()](VippsApi.class.php#L108) obtains the token and subscription key for the selected MSN. [get_access_token()](VippsApi.class.php#L193) caches tokens under `_vipps_app_token_<sanitized MSN>` for half the returned lifetime. The plugin version in request headers is Payment's `WOO_VIPPS_VERSION`.
+The [gateway](../gateways/WC_Gateway_Vipps.class.php#L379) resolves the current merchant serial number (MSN), credentials and test/live endpoint. [get_headers()](VippsApi.class.php#L115) obtains the token and subscription key for the selected MSN. [get_access_token()](VippsApi.class.php#L200) caches tokens under `_vipps_app_token_<sanitized MSN>` for half the returned lifetime. The plugin version in request headers is Payment's `WOO_VIPPS_VERSION`.
 
-[`get_payment_msn()`](VippsApi.class.php#L71) uses the order's recorded MSN for status, financial operations, event history, receipts and hosted sessions. Unavailable credentials raise `VippsAPIConfigurationException`. Older orders fall back to the current merchant without backfilling. A lookup by reference alone can supply an explicit MSN, as the verified webhook does.
+Test mode, including `VIPPS_TEST_MODE`, requires a separate test MSN, client ID, secret and subscription key. If that account is unavailable, the gateway returns an empty current MSN so the settings page can still load. The API client raises `VippsAPIConfigurationException` before looking up a token or starting payment. An existing order with a recorded live MSN can still be queried, captured or refunded using its live credentials.
 
-[`get_start_msn()`](VippsApi.class.php#L79) selects the merchant for a new attempt and rejects a change between live and test. A same-environment retry can use a different merchant. See the [operation inventory](../../refactor/refactor-notes.md#epayment-msn-selection).
+[`get_payment_msn()`](VippsApi.class.php#L78) uses the order's recorded MSN for status, financial operations, event history, receipts and hosted sessions. Unavailable credentials raise `VippsAPIConfigurationException`. Older orders fall back to the current merchant without backfilling. A lookup by reference alone can supply an explicit MSN, as the verified webhook does.
+
+[`get_start_msn()`](VippsApi.class.php#L86) selects the merchant for a new attempt and rejects a change between live and test. A same-environment retry can use a different merchant. See the [operation inventory](../../refactor/refactor-notes.md#epayment-msn-selection).
 
 ## Order writes and retries
 
@@ -40,4 +42,4 @@ Inspect the operation wrapper before relying on a thrown exception. For example,
 
 ## Checks
 
-Run the PHP scripts in [tests](../../tests) separately. They exercise payment workflows with test doubles. For client changes, also inspect the outgoing URL, merchant headers, body, idempotency key and exception type with controlled HTTP responses. See the [API job](../../refactor/refactor-jobs/api.md) for sandbox and live checks.
+Run `php tests/payment-keyset.php` and `php tests/payment-keyset.php --forced-test` to check both ways of enabling test mode. Run the PHP scripts in [tests](../../tests) separately. They exercise payment workflows with test doubles. For client changes, also inspect the outgoing URL, merchant headers, body, idempotency key and exception type with controlled HTTP responses. See the [API job](../../refactor/refactor-jobs/api.md) for sandbox and live checks.

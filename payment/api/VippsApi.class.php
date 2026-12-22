@@ -43,9 +43,16 @@ class VippsApi {
         $this->gateway = $gateway;
     }
 
-    // These abstraction gets the correct client id and so forth based on whether or not test mode is on
+    // Require a configured test account before using the current merchant.
+    // Operations with an explicit order MSN bypass this selection. CDX 2026-12-22
     public function get_merchant_serial() {
-        return $this->gateway->get_merchant_serial();
+        $msn = $this->gateway->get_merchant_serial();
+        if (!$msn && $this->gateway->is_test_mode()) {
+            throw new VippsAPIConfigurationException(
+                __('Test mode requires a separate test MSN and complete test API keys.', 'woo-vipps')
+            );
+        }
+        return $msn;
     }
     public function get_clientid($msn="") {
         return $this->gateway->get_clientid($msn);
@@ -191,7 +198,7 @@ class VippsApi {
     // Get an App access token if neccesary. Returns this or throws an error. IOK 2018-04-18
     // IOK 2023-12-19 changed this so the system could use several MSNs in the future.
     public function get_access_token($msn="",$force=0) {
-        $msn = $msn ?? $this->get_merchant_serial();
+        if (!$msn) $msn = $this->get_merchant_serial();
         $transientname = '_vipps_app_token' . '_' . sanitize_title($msn);
         // First, get a stored token if it exists
         $stored = get_transient($transientname);

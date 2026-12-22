@@ -4,7 +4,7 @@
 if (PHP_SAPI !== 'cli') exit;
 define('ABSPATH', dirname(__DIR__) . '/');
 define('DAY_IN_SECONDS', 86400);
-define('VIPPS_TEST_MODE', false);
+define('VIPPS_TEST_MODE', in_array('--forced-test', $argv, true));
 class WC_Payment_Gateway {}
 require ABSPATH . 'payment/Vipps.class.php';
 require ABSPATH . 'payment/gateways/WC_Gateway_Vipps.class.php';
@@ -17,6 +17,8 @@ function get_transient($key) { return $GLOBALS['cache'][$key] ?? false; }
 function set_transient($key, $value, $ttl) { $GLOBALS['cache'][$key] = $value; }
 function get_option($key) { return $GLOBALS['options'][$key] ?? false; }
 function update_option($key, $value, $autoload) { $GLOBALS['options'][$key] = $value; }
+
+function sanitize_title($value) { return (string) $value; }
 
 class KeysetGateway extends WC_Gateway_Vipps {
     public $settings = [
@@ -32,6 +34,47 @@ class KeysetGateway extends WC_Gateway_Vipps {
     public function get_option($key) { return $this->settings[$key] ?? ''; }
     public function webhook_callback_url() { return 'shop'; }
     public function log($what, $type='info') { $this->errors[] = $what; }
+}
+
+// Also run with --forced-test to exercise VIPPS_TEST_MODE with the UI setting off.
+// Keep a warm keyset and token cache to catch accidental use of old keys. CDX 2026-12-22
+function check_incomplete_test_settings() {
+    $gateway = new KeysetGateway();
+    if (!VIPPS_TEST_MODE) $gateway->settings['testmode'] = 'yes';
+    $client = $gateway->api = new VippsApi($gateway);
+    $gateway->get_keyset();
+    $order = new class {
+        public $msn = '';
+        public function get_meta($key) { return $this->msn; }
+        public function get_id() { return 42; }
+    };
+    expect($client->get_start_msn($order), '202', 'complete test account');
+    $valid = $gateway->settings;
+    foreach ([['merchantSerialNumber_test',''], ['clientId_test',''], ['secret_test',''],
+              ['Ocp_Apim_Key_eCommerce_test',''], ['merchantSerialNumber_test','101']] as [$key, $value]) {
+        $gateway->settings = $valid;
+        $gateway->settings[$key] = $value;
+        expect($gateway->apiurl(), 'test', 'default endpoint stays in test mode');
+        foreach (['', '101'] as $previous) {
+            $order->msn = $previous;
+            try {
+                $client->get_start_msn($order);
+                throw new RuntimeException("accepted invalid test settings: $key");
+            } catch (VippsAPIConfigurationException $e) {
+                expect(str_contains($e->getMessage(), 'test'), true, 'diagnostic identifies test configuration');
+            }
+        }
+        [$ok, $message] = $gateway->check_connection();
+        expect($ok, false, 'invalid test configuration');
+        expect(str_contains($message, 'test MSN'), true, 'explain missing test credentials to the merchant');
+        expect($client->get_payment_msn($order), '101', 'existing live payment keeps its merchant');
+        expect($gateway->apiurl('101'), 'live', 'explicit live endpoint remains available');
+    }
+    echo "Incomplete test merchant checks passed.\n";
+}
+if (VIPPS_TEST_MODE) {
+    check_incomplete_test_settings();
+    exit;
 }
 
 $gateway = new KeysetGateway();
@@ -149,3 +192,29 @@ foreach (['101', '999', ''] as $msn) {
 }
 expect(ob_get_clean(), '', 'no unrelated, live or inferred test badges');
 echo "Test payment admin labels passed.\n";
+
+// Omitted and empty MSNs must follow the active merchant even when both tokens
+// and an old unscoped cache entry exist. CDX 2026-12-22
+$gateway = new KeysetGateway();
+$client = new VippsApi($gateway);
+foreach (['101', '202', ''] as $msn) {
+    $cache['_vipps_app_token_' . $msn] = ['access_token'=>'token-'.$msn, 'expires_on'=>time()+600];
+}
+expect($client->get_access_token(), 'token-101', 'default live token');
+expect($gateway->apiurl(''), 'live', 'default live endpoint');
+$gateway->settings['testmode'] = 'yes';
+expect($client->get_access_token(''), 'token-202', 'empty MSN uses test token');
+expect($client->get_access_token(), 'token-202', 'default token after mode switch');
+expect($gateway->apiurl(), 'test', 'default endpoint after mode switch');
+expect($client->get_access_token('101'), 'token-101', 'explicit live token in test mode');
+$gateway->settings['merchantSerialNumber_test'] = '';
+expect($gateway->apiurl(), 'test', 'missing test MSN keeps default test endpoint');
+try {
+    $client->get_access_token();
+    throw new RuntimeException('expected missing test credentials');
+} catch (VippsAPIConfigurationException $e) {
+    expect($gateway->apiurl('101'), 'live', 'explicit live endpoint remains available');
+}
+echo "Default token and endpoint selection passed.\n";
+
+check_incomplete_test_settings();

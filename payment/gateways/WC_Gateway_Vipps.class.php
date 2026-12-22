@@ -362,7 +362,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     // These abstraction gets the correct client id and so forth based on whether or not test mode is on
     // "test mode" is now per MSN, so we accept that as an argument IOK 2023-12-19
     public function apiurl ($msn="") {
-       $msn = $msn ?? $this->get_merchant_serial();
+       if (!$msn) $msn = $this->get_merchant_serial();
        $keyset = $this->get_keyset();
        $entry  = $keyset ? ($keyset[$msn] ?? null) : null;
        if (!$entry) {
@@ -377,10 +377,19 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     // This returns the *current* merchant serial number. There may be more than one, for instance if the test mode is on.
     // IOK 2023-12-19
     public function get_merchant_serial() {
-        $merch = $this->get_option('merchantSerialNumber');
-        $testmerch = @$this->get_option('merchantSerialNumber_test');
-        if (!empty($testmerch) && $this->is_test_mode()) return $testmerch;
-        return $merch;
+        $live = $this->get_option('merchantSerialNumber');
+        if (!$this->is_test_mode()) return $live;
+
+        // A forced test mode can bypass the settings screen. Never fall back to
+        // live credentials, even if a previous test keyset is cached. Return an
+        // empty MSN so the settings screen can still load. CDX 2026-12-22
+        $test = $this->get_option('merchantSerialNumber_test');
+        if (!$test || (string) $test === (string) $live ||
+            !$this->get_option('clientId_test') || !$this->get_option('secret_test') ||
+            !$this->get_option('Ocp_Apim_Key_eCommerce_test')) {
+            return '';
+        }
+        return !empty($this->get_keyset()[$test]['testmode']) ? $test : '';
     }
 
     // Returns a table of all the keydata of this instance, keyed on MSN. IOK 2023-12-19
@@ -2953,6 +2962,9 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
     public function check_connection ($msn = null) {
         if (!$msn) {
             $msn = $this->get_merchant_serial();
+            if (!$msn && $this->is_test_mode()) {
+                return [false, __('Test mode requires a separate test MSN and complete test API keys.', 'woo-vipps')];
+            }
         }
         $at = $this->get_key($msn);
         $s = $this->get_secret($msn);
