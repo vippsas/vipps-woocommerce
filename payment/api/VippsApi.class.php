@@ -36,6 +36,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 require_once(dirname(__FILE__) . "/VippsAPIException.class.php");
 
+/**
+ * Translate Payment's Woo orders and prepared attempts into Vipps requests.
+ * Each gateway supplies its settings and credentials. The client selects the
+ * endpoint for the merchant serial number (MSN) and interprets HTTP replies.
+ *
+ * Start in payment/api/README.md for caller responsibilities and errors.
+ * VippsPaymentLifecycle owns ePayment attempts. VippsOperations decides
+ * which funds to capture, refund or release. Hosted Checkout still prepares
+ * its own session here, before a payment necessarily exists. CDX 2026-12-22
+ */
 class VippsApi {
     public $gateway;
 
@@ -74,7 +84,9 @@ class VippsApi {
         return $keys[$msn];
     }
 
-    // Only older orders lack an MSN. Never write a guessed MSN back to the order. CDX 2026-12-15
+    // An existing payment belongs to the merchant that started it. For orders
+    // predating MSN storage, prefer a supplied merchant over today's setting.
+    // Never persist that guess. CDX 2026-12-15, clarified CDX 2026-12-22
     public function get_payment_msn($order, $fallback = '') {
         $msn = (string) $order->get_meta('_vipps_msn');
         if ($msn === '') return $fallback ?: $this->get_merchant_serial();
@@ -111,7 +123,12 @@ class VippsApi {
         return $this->gateway->log($what,$type);
     }
 
-    // All methods get these headers, adding meta info, access token etc
+    /**
+     * Build authenticated headers for one merchant. The token request itself
+     * uses client credentials. Hosted Checkout also adds those credentials
+     * to its session requests. Returns null if required values are missing.
+     * Token lookup can throw before that check. CDX 2026-12-22
+     */
     public function get_headers($msn="") {
         if (!$msn) $msn =$this->get_merchant_serial();
         $date = gmdate('c');
@@ -168,6 +185,8 @@ class VippsApi {
         if (!$msn) $msn = $this->get_merchant_serial();
         $headers = $this->get_headers($msn);
         // We want the authorized event, and all the "no longer relevant" events. IOK 2023-12-19
+        // Aborted, expired and terminated all close the current attempt without
+        // authorization. A shopper may still retry the Woo order. CDX 2026-12-22
         if (!$events) {
              $events = ['epayments.payment.authorized.v1', 'epayments.payment.aborted.v1', 'epayments.payment.expired.v1', 'epayments.payment.terminated.v1'];
         }
@@ -195,8 +214,13 @@ class VippsApi {
         }
     }
 
-    // Get an App access token if neccesary. Returns this or throws an error. IOK 2018-04-18
+    // Get an app access token if necessary. IOK 2018-04-18
     // IOK 2023-12-19 changed this so the system could use several MSNs in the future.
+    /**
+     * Reuse this MSN's unexpired token unless the caller forces a refresh.
+     * The transient expires halfway through the provider lifetime. An empty
+     * successful response returns null. Request failures throw. CDX 2026-12-22
+     */
     public function get_access_token($msn="",$force=0) {
         if (!$msn) $msn = $this->get_merchant_serial();
         $transientname = '_vipps_app_token' . '_' . sanitize_title($msn);
@@ -236,7 +260,8 @@ class VippsApi {
     }
 
     # Order Management API functions
-    // 200, 400, 401, 404, 409, 409 invalid params also
+    // Use the current merchant for new uploads. For an existing payment,
+    // add_image_for_merchant() can target its recorded MSN. CDX 2026-12-22
     public function add_image ($image, $is_bytes=false){
         return $this->add_image_for_merchant($this->get_merchant_serial(), $image, $is_bytes);
     }
@@ -265,7 +290,8 @@ class VippsApi {
 
         $headers = $this->get_headers($msn);
 
-        // imageid =  ^[0-9A-Za-z-_\.] - 128 chars
+        // Identical bytes produce the same 128-character image ID. A duplicate
+        // upload can therefore return the ID we already know. CDX 2026-12-22
         $imageid = hash('sha512',$bytes); // Yields 128 hex chars
         $base64 = base64_encode($bytes);
         $args = ['imageId'=>$imageid,'src'=>$base64,'type'=>'base64'];
@@ -299,8 +325,8 @@ class VippsApi {
                 strpos($e->getMessage(), 'size') !== false);
     }
 
-    // Used by the add_receipt API call as well as epayment_initiate_payment. The latter will use this
-    // if we have the shipping information - that is, we are using the normal woo checkout flow. IOK 2023-12-13
+    // Shared by add_receipt and epayment_initiate_payment. IOK 2023-12-13
+    // Include at initiation for ordinary payments and Express without shipping. CDX 2026-12-22
     /**
      * Build the receipt from the Woo order lines in minor units. Products show
      * the pre-discount unit price and the discount for the whole line. Fees
@@ -434,6 +460,11 @@ class VippsApi {
         return $receiptdata;
     }
 
+    /**
+     * Send the order lines after payment if initiation did not include them.
+     * True also covers an existing submission. It says nothing about whether
+     * the app displayed the receipt. See payment/api/README.md. CDX 2026-12-22
+     */
     public function add_receipt ($order) {
         if ($order->get_meta('_vipps_receipt_sent')) {
             return true;
@@ -524,7 +555,9 @@ class VippsApi {
     # End Order Management API functions
 
     // Initiate payment via the epayment API; Express Checkout will still use Ecomm/v2 IOK 2023-12-13
-    // Not any more: Express Checkout is started if the logistics parameters are set. IOK 2025-06-19
+    // Express moved to ePayment with logistics support. IOK 2025-06-19
+    // Express without shipping requests contact details via profile.scope
+    // and omits shipping altogether. CDX 2026-12-22
     /**
      * Send a wallet, card or Express payment prepared by VippsPaymentLifecycle.
      * The order supplies the amount, currency and receipt. The attempt supplies
@@ -575,16 +608,16 @@ class VippsApi {
         $data['amount'] = ['currency' => $order->get_currency(), 'value' => round(wc_format_decimal($order->get_total(),'') * 100)]; 
         $data['returnUrl'] = $attempt['return_url'];
 
-        $data['customer'] = [];
-
         // Allow filters to use CUSTOMER_PRESENT if using in store situation with the user physically present IOK 2023-12-13
-        $data['customer']['customerInteraction'] = apply_filters('woo_vipps_customerInteraction', 'CUSTOMER_NOT_PRESENT', $orderid);
+        // Presence describes the payment even when no customer is identified. CDX 2026-12-22
+        $data['customerInteraction'] = apply_filters('woo_vipps_customerInteraction', 'CUSTOMER_NOT_PRESENT', $orderid);
         if ($phone) {
             $phonenr = Vipps::normalizePhoneNumber($phone, $order->get_billing_country());
-            if ($phonenr) {
-                $data['customer']['phoneNumber']  = $phonenr;
+            $customer = $phonenr ? ['phoneNumber' => $phonenr] : [];
+            $customer = apply_filters('woo_vipps_payment_customer_data', $customer, $orderid);
+            if (!empty($customer)) {
+                $data['customer'] = $customer;
             }
-            $data['customer'] = apply_filters('woo_vipps_payment_customer_data',$data['customer'],$orderid);
         }
 
         // We will not normally ask for user info, but if this is an express checkout order, we do want name, email, phone and maybe address.
@@ -596,13 +629,14 @@ class VippsApi {
         // we need name, email and maybe address for the new express. LP 2025-05-26
         $scope = array();
         if ($express) {
-            // The old "explicit shipping" option which is now the only option - if set to "yes", always ask for address
+            // Older shops can still have useExplicitCheckoutFlow enabled.
+            // Like expresscheckout_always_address, it requests an address
+            // even for an order that needs no delivery. CDX 2026-12-22
             $explicit_option = ($this->gateway->get_option('useExplicitCheckoutFlow') == "yes");
             // Merchant may always need the address, so if so chosen, ask for it
             $always_address = ($this->gateway->get_option('expresscheckout_always_address') == "yes");
             $ask_for_address = apply_filters('woo_vipps_express_checkout_ask_for_address', ($needs_shipping || $always_address || $explicit_option), $order);
 
-            // Otherwise we are going for name, email, phone.
             if ($ask_for_address) {
                 $scope = ["name", "email", "phoneNumber", "address"]; 
             } else {
@@ -629,7 +663,8 @@ class VippsApi {
         $data['minimumUserAge'] = $minage; 
 
 
-        // Some control over the QR
+        // A QR for this payment is separate from the reusable merchant
+        // redirects managed by the QR admin screen. CDX 2026-12-22
         if ($data['userFlow'] == 'QR') {
             // Formats are IMAGE/SVG+XML, TEXT/TARGETURL, IMAGE/PNG
             $data['qrFormat'] = ['format' => apply_filters('woo_vipps_payment_qr_format', 'IMAGE/SVG+XML', $orderid),
@@ -729,7 +764,8 @@ class VippsApi {
         $this->log(sprintf("Initiating %s epayment session for $vippsorderid" . ($express ? ' (express)' : ''), Vipps::CompanyName()), 'debug');
         $data = apply_filters('woo_vipps_epayment_initiate_payment_data', $data);
 
-        // Now for QR, this value will be an URL to the QR code, or the target URL. If the flow is PUSH_MESSAGE, nothing will be returned.
+        // The QR and push flows need no browser redirect. Callers must allow
+        // the legacy url field to be false when redirectUrl is absent. CDX 2026-12-22
         $res = $this->http_call($msn,$command,$data,'POST',$headers,'json');
 
         // Report what the final payload included only after the POST succeeds.
@@ -768,6 +804,12 @@ class VippsApi {
 
     // This is Checkout IOK 2021-06-19
     // Updated for V3 2023-01-09
+    /**
+     * Create a hosted Checkout session for a partial order. Save its reference,
+     * MSN and Woo transaction ID before the request so callbacks can find it.
+     * The optional summary also sets the receipt marker before the final filter
+     * and POST. Neither write confirms that a session exists. CDX 2026-12-22
+     */
     public function initiate_checkout($customerinfo,$order,$returnurl,$authtoken,$idempotency_key=null) {
         $command = 'checkout/v3/session';
         $static_shipping = $order->get_meta('_vipps_static_shipping');
@@ -843,9 +885,11 @@ class VippsApi {
         }
 
 
-        ## Checkout Shipping
+        // Hosted Checkout follows the eCom v2 convention of passing the
+        // reference in the callback URL. VippsExpressShipping reads it from
+        // the callback query parameter. Express sends it in JSON. CDX 2026-12-22
         $shippingcallback = $this->gateway->shipping_details_callback_url($authtoken, $orderid);
-        $shippingcallback .= "/v3/checkout/" . $vippsorderid . "/shippingDetails"; # because this is how eCom v2 does it.
+        $shippingcallback .= "/v3/checkout/" . $vippsorderid . "/shippingDetails";
         $gw = $this->gateway;
         if ($needs_shipping) {
             $logistics = array();
@@ -897,7 +941,8 @@ class VippsApi {
             $data['prefillCustomer'] = $customerinfo;
         }
 
-        # This have to exist, but we'll not check it now.
+        // A missing Woo helper stops setup. A missing terms page only logs
+        // a warning and leaves its URL out of the request. CDX 2026-12-22
         if (! function_exists("wc_terms_and_conditions_page_id")) {
             $msg = sprintf(__('You need a newer version of WooCommerce to use %1$s!', 'woo-vipps'), Vipps::CheckoutName());
             $this->log($msg, 'error');;
@@ -916,7 +961,8 @@ class VippsApi {
         $configuration['elements'] = "Full";
         $configuration['customerInteraction'] = apply_filters('woo_vipps_checkout_customerInteraction', 'CUSTOMER_NOT_PRESENT', $orderid);
         $configuration['userFlow'] = "WEB_REDIRECT"; // Change to NATIVE_REDIRECT for apps in below filter
-        // Require consent of email and openid sub - really for login
+        // Hosted Checkout can request consent to share email and the OpenID
+        // subject identifier (sub) for login integrations. CDX 2026-12-22
         $configuration['requireUserInfo'] = (bool) apply_filters('woo_vipps_checkout_requireUserInfo', $gw->get_option('requireUserInfo_checkout') == 'yes' , $orderid);
 
 
@@ -1007,7 +1053,8 @@ class VippsApi {
         $bottomline['terminalId'] = $bottomline['posId'];
         unset($bottomline['paymentSources'], $bottomline['posId']);
 
-        // Don't finalize the receipt number - we just want to show this rn.
+        // This summary previews an order the shopper can still change.
+        // Leave the receipt number out of the preview. CDX 2026-12-22
         unset($bottomline['receiptNumber']);
         $summary['orderBottomLine'] = $bottomline;
         unset($summary['bottomLine']);
@@ -1074,7 +1121,12 @@ class VippsApi {
         return $res;
     }
 
-    // Returns same data as session poll; we've changed it so 404s and so returns as words
+    /**
+     * Read the hosted session. Return EXPIRED for SessionExpired or HTTP 404.
+     * ERROR means the lookup failed and the session state is unknown.
+     * Merchant and token lookup happen before the try block and can throw.
+     * CDX 2026-12-22
+     */
     public function checkout_get_session_info($order) {
         $command = 'checkout/v3/session';
         $vippsid = $order->get_meta('_vipps_orderid');
@@ -1102,21 +1154,20 @@ class VippsApi {
                 return 'EXPIRED';
             } else {
                 $this->log(sprintf(__("Error polling status - error message %1\$s", 'woo-vipps'), $e->getMessage()));
-                // We can't do much more than this so just return ERROR
                 return 'ERROR';
             }
         } catch (Exception $e) {
             $this->log(sprintf(__("Error polling status - error message %1\$s", 'woo-vipps'), $e->getMessage()));
-            // We can't dom uch more than this so just return ERROR
             return 'ERROR';
         }
         return $res;
     }
 
 
-    // Support for then new epayment API, which is also used by Checkout
     // Cancel a reserved but not captured payment IOK 2018-05-07
-    // Currently must cancel the entire amount, but partial cancel will be possible.
+    // Once capture is finished, release the entire unused reservation.
+    // No amount is sent. Money already captured requires a refund.
+    // See payment/operations/README.md. CDX 2026-12-22
     public function epayment_cancel_payment($order,$requestid=1) {
         $orderid = $order->get_meta('_vipps_orderid');
         $command = 'epayment/v1/payments/'.$orderid.'/cancel';
@@ -1142,8 +1193,10 @@ class VippsApi {
         return $res;
     }
 
-    // Support for then new epayment API, which is also used by Checkout
     // Capture (a part of) reserved but not captured payment IOK 2018-05-07
+    // The caller supplies minor units. A successful response can precede
+    // settlement and carries no updated balances. See the gateway's
+    // capture_payment() for the local accounting update. CDX 2026-12-22
     public function epayment_capture_payment($order, $amount, $requestid=1) {
         $orderid = $order->get_meta('_vipps_orderid');
         $command = 'epayment/v1/payments/'.$orderid.'/capture';
@@ -1171,7 +1224,6 @@ class VippsApi {
         return $res;
     }
 
-    // Support for then new epayment API, which is also used by Checkout
     // Refund (a part of) captured payment IOK 2018-05-07
     /**
      * Refund a positive number of minor units against the captured payment.
@@ -1201,8 +1253,11 @@ class VippsApi {
         return $this->http_call($msn, $command, $data, 'POST', $headers, 'json');
     }
 
-    // For the new epayment API, also used by checkout, return payment details (but not the payment log). Equivalent to the old get-status + metainfo.
-    // Takes either an order object or the Vipps orderid as argument.
+    /**
+     * Fetch the current payment snapshot. A Woo order supplies its reference
+     * and recorded MSN. A webhook can supply the reference and verified MSN
+     * directly before the Woo order has been located. CDX 2026-12-22
+     */
     public function epayment_get_payment ($order, $msn='') {
         if (is_a($order, 'WC_Order')) {
             $msn = $this->get_payment_msn($order, $msn);
@@ -1233,8 +1288,8 @@ class VippsApi {
         return $res;
     }
 
-    // For the new epayment API, also used by checkout, return payment log (as for old payment_details. Will be used for debugging.
-    // epayment api.
+    // Fetch the event history for diagnostics. Use epayment_get_payment()
+    // for the current state and aggregate amounts. CDX 2026-12-22
     public function epayment_get_payment_log ($order) {
         $orderid = $order->get_meta('_vipps_orderid');
         $command = 'epayment/v1/payments/'.$orderid . "/events";
@@ -1257,11 +1312,16 @@ class VippsApi {
         return $res;
     }
 
-    // Implement part of the userInfo api, just to be able to get  user data from Express Orders that aren't express
-    // orders (because they didn't need shipping). 
-    // If a user has a sub, it is because we've added a scope to the epayment call, or because of integration with login.
-    // This is not used as of 2026-08-18, because we do not need to call this to retreive user details any more with ecom -
-    // we get that by just calling the payment details. Still may be useful in the future without depending on login integration. IOK 2026-08-18
+    /**
+     * Look up a subject identifier (sub) using the current merchant account.
+     * Originally Express orders without shipping used profile scope to get
+     * a sub and needed this separate lookup for contact details. IOK noted
+     * on 2026-08-18 that the lookup was no longer necessary.
+     *
+     * Express now reads userDetails from ePayment. Keep this entry point for
+     * integrations that need UserInfo directly. Its address fields differ
+     * from ePayment and hosted Checkout. CDX 2026-12-22
+     */
     public function get_userinfo($sub) {
         $command = "vipps-userinfo-api/userinfo" . "/" . $sub;
         $msn = $this->get_merchant_serial();
@@ -1283,7 +1343,9 @@ class VippsApi {
     }
 
 
-    // the QR api 2022-04-13. PUT is update (on id), DELETE is deletion (of id), GET is get the .. thing. Arguments would be Accept for image/png or image/svg+xml
+    // Merchant redirects (introduced 2022-04-13) have a stable ID. Look up
+    // the destination by ID before changing it. The Accept header selects
+    // the target URL or an image representation. CDX 2026-12-22
     public function get_merchant_redirect_qr_entry ($id,$accept="text/targetUrl") {
         return $this->call_qr_merchant_redirect("GET", $id, null, $accept);
     }
@@ -1327,8 +1389,9 @@ class VippsApi {
         return $res;
     }
 
-    // This isn't really neccessary since we can do this using just the fetch apis, but we'll do it anyway. 
-    // The URLs here are valid for just one hour, so this should be called right after an update.
+    // Download the QR image using the provider URL returned after creation
+    // or update. The original integration allowed one hour to fetch it, so
+    // the admin controller downloads it immediately. CDX 2026-12-22
     public function get_merchant_redirect_qr ($url, $accept = "image/svg+xml") {
         $msn= $this->get_merchant_serial();
         $subkey = $this->get_key($msn);
@@ -1347,7 +1410,12 @@ class VippsApi {
         return $res;
     }
 
-    // Conveniently call Vipps IOK 2018-04-18
+    /**
+     * Send one request via WordPress. Resolve relative paths against this
+     * MSN's API server. The QR image download supplies an absolute URL.
+     * A transport error leaves the outcome unknown. The workflow that knows
+     * the reference and request ID decides how to recover. CDX 2026-12-22
+     */
     private function http_call($msn,$command,$data,$verb='GET',$headers=null,$encoding='url'){
         $url = "";
         if (preg_match("/^http/i", $command)) {
@@ -1406,6 +1474,8 @@ class VippsApi {
         if ($contenttext) {
             $content = @json_decode($contenttext,true);
             // Assume we always get json, except for when we don't. IOK 2022-04-22.
+            // The QR controller reads raw SVG from message. Plain text errors
+            // use the same wrapper for the exception message. CDX 2026-12-22
             if (!$content && !empty($contenttext) && !preg_match("!json!i", $headers['content-type'])){
                 $content = array('message' => $contenttext);
             }
@@ -1415,11 +1485,12 @@ class VippsApi {
         return $this->handle_http_response($msn, $response,$headers,$content);
     }
 
-    // Read the response from Vipps - if any - and convert errors (null results, results over 299)
-    // to Exceptions IOK 2018-05-11
+    // Convert HTTP failures to exceptions. IOK 2018-05-11
+    // An absent HTTP status is a failure. A successful request can have
+    // an empty body, in which case the caller receives null. CDX 2026-12-22
     private function handle_http_response ($msn, $response, $headers, $content) {
-        // This would be an error in the URL or something - or a network outage IOK 2018-04-24
-        // we will assume it is temporary (ie, no response).
+        // A missing status gives no evidence that the request succeeded
+        // or failed at Vipps. IOK 2018-04-24, clarified CDX 2026-12-22
         if (!$response) {
             $msg = __('No response from Vipps', 'woo-vipps');
             throw new TemporaryVippsAPIException($msg);
@@ -1435,7 +1506,7 @@ class VippsApi {
 
         // Sometimes we get one type of error, sometimes another, depending on which layer explodes. IOK 2018-04-24
         if ($content) {
-            // can't happen, but be sure
+            // A JSON string decodes to a PHP string. CDX 2026-12-22
             if (is_string($content)) {
                 $msg .= " " . $content;
             // From initiate payment, at least some times. IOK 2018-06-18
@@ -1464,12 +1535,13 @@ class VippsApi {
                 if (isset($content['detail'])) $msg .= " - " . $content['detail'];
                 if (isset($content['extraDetails'])) $msg .= " - " . print_r($content['extraDetails'], true);
             } else {
-                // Otherwise, we get a simple array of objects with error messages.  Grab them all.
+                // Collect messages from list-shaped error responses. CDX 2026-12-22
                 $msg .= '';
                 if (is_array($content)) {
                     foreach($content as $entry) {
                         if (is_string($entry)) {
-                            // This started happening august 2023. 
+                            // Since August 2023 some error lists contain plain messages
+                            // instead of objects with an errorMessage field. CDX 2026-12-22
                             $msg .= $entry . "\n";
                         } elseif (is_array($entry)) {
                             $msg .= $response  . ' ' .   @$entry['errorMessage'] . "\n";
@@ -1478,13 +1550,15 @@ class VippsApi {
                         }
                     }
                 } else {
-                    // At this point, we have no idea what we have got, so just stringify it IOK 2021-11-04
+                    // For other scalar bodies this fallback repeats the status message. CDX 2026-12-22
                     $msg .=  print_r($msg, true);
                 }
             }
         }
 
-        // 502's are Bad Gateway which means that Vipps is busy. IOK 2018-05-11
+        // Treat 502 as temporary, historically associated with a busy Vipps
+        // service (IOK 2018-05-11). A 409 means a conflict in the operation
+        // being attempted, which can also be an image upload. CDX 2026-12-22
         if (intval($response) == 502) {
             $exception = new TemporaryVippsAPIException($msg);
         } else if (intval($response) == 409) {

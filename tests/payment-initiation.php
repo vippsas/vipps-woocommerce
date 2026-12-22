@@ -39,6 +39,7 @@ class WC_Order {
     public function set_status($status) { $this->status = $status; }
     public function update_status($status, $note) { $this->set_status($status); $this->add_order_note($note); $this->save(); }
     public function get_currency() { return 'NOK'; }
+    public function get_billing_country() { return 'NO'; }
     public function get_total() { return '120.00'; }
     public function get_meta($name) { return $this->meta[$name] ?? ''; }
     public function update_meta_data($name, $value) { $this->meta[$name] = $value; }
@@ -103,6 +104,7 @@ function is_checkout_pay_page() { return true; }
 function get_query_var($key) { return 42; }
 function absint($id) { return abs((int) $id); }
 function wc_clean($value) { return $value; }
+function sanitize_text_field($value) { return trim($value); }
 function wc_terms_and_conditions_page_id() { return 10; }
 function wc_get_product($id) { return $id === 123 ? new stdClass() : false; }
 function get_permalink($id) { return $id === 123 ? 'https://shop.test/product' : 'https://shop.test/terms'; }
@@ -126,6 +128,15 @@ function add_query_arg($key, $value, $url = null) {
 function has_filter($hook) { return $hook === 'woo_vipps_lock_order'; }
 function has_action($hook) { return $hook === 'woo_vipps_unlock_order'; }
 function apply_filters($hook, $value, ...$args) {
+    if ($hook === 'woo_vipps_customerInteraction') {
+        expect([$value, ...$args], ['CUSTOMER_NOT_PRESENT', 42], 'interaction filter default and order ID');
+        return $GLOBALS['interaction'] ?? $value;
+    }
+    if ($hook === 'woo_vipps_payment_customer_data') {
+        expect($args, [42], 'customer filter order ID');
+        $GLOBALS['customer_input'] = $value;
+        return $GLOBALS['customer_override'] ?? $value;
+    }
     if ($hook === 'woo_vipps_order_giftcard_amount') return $GLOBALS['gift_card'] ?? $value;
     if ($hook === 'woo_vipps_order_terminalid') return $GLOBALS['terminal'] ?? $value;
     if ($hook === 'woo_vipps_checkout_countries' && isset($GLOBALS['exclude_country'])) {
@@ -266,10 +277,31 @@ foreach (['vipps' => 'WALLET', 'vipps_card' => 'CARD'] as $method => $type) {
     expect(isset($order->saved_meta['_vipps_sessiondata']), false, 'ordinary payment skips shipping session');
     expect($woo->session->get('express_customer_id'), null, 'ordinary payment leaves Express customer untouched');
     $data = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+    expect($data['customerInteraction'] ?? null, 'CUSTOMER_NOT_PRESENT', 'online interaction at request root');
+    expect(array_key_exists('customer', $data), false, 'omit customer without a phone');
     parse_str(parse_url($data['returnUrl'], PHP_URL_QUERY), $return_args);
     expect($order->saved_meta['_vipps_limited_session'], wp_hash_password($return_args['ls']), 'browser return token retained');
 }
 echo "Fresh wallet and card starts passed.\n";
+
+$interaction = 'CUSTOMER_PRESENT';
+foreach (['91234567', 'invalid'] as $phone) {
+    setup_payment(new WC_Order());
+    $_POST['vippsphone'] = $phone;
+    $gateway->process_payment(42);
+    $data = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+    expect($data['customerInteraction'], 'CUSTOMER_PRESENT', 'in-store override at request root');
+    $expected_customer = $phone === 'invalid' ? [] : ['phoneNumber' => '4791234567'];
+    expect($customer_input, $expected_customer, 'customer filter receives only identity data');
+    expect($data['customer'] ?? null, $expected_customer ?: null, 'omit empty customer after normalization');
+}
+$customer_override = ['phoneNumber' => '4798765432'];
+setup_payment(new WC_Order());
+$_POST['vippsphone'] = '91234567';
+$gateway->process_payment(42);
+$data = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+expect($data['customer'], $customer_override, 'customer filter can replace the normalized number');
+unset($interaction, $customer_override, $customer_input);
 
 // Custom fields cannot displace the Woo ID. The final payload filter
 // retains control over the entire request. CDX 2026-12-22

@@ -33,20 +33,30 @@ SOFTWARE.
 if ( ! defined( 'ABSPATH' ) ) {
     exit; // Exit if accessed directly
 }
+/**
+ * Base exception for Payment API failures and gateway checks. The HTTP
+ * response handler sets responsecode on rejected requests. It can be null
+ * for transport failures, local checks and rewrapped token errors. Use
+ * responsecode for HTTP status, not Exception::getCode(). CDX 2026-12-22
+ */
 class VippsAPIException extends Exception {
     public $responsecode = null;
 }
 
-// This is for 502 bad gateway, timeouts and other errors we can expect to recover from
+// WordPress transport errors, missing HTTP status and HTTP 502.
 // A transport failure has no HTTP status. A persistent firewall block can
 // look like a timeout, and retrying a payment may be unsafe. CDX 2026-12-22
 class TemporaryVippsAPIException extends VippsAPIException {
 }
 
-// This is for non-temporary problems with the keys and so forth
+// Check the selected merchant, environment and credentials. Token acquisition
+// also wraps other non-temporary exceptions here, so the class alone cannot
+// establish that the keys are wrong. CDX 2026-12-22
 class VippsAPIConfigurationException extends VippsAPIException {
 }
 
+// Historical name for HTTP 409 across all endpoints. Interpret the conflict
+// in context. For example, an identical image can be reused. CDX 2026-12-22
 class VippsAPIDuplicateOrderId extends VippsAPIException {
 }
 
