@@ -301,12 +301,17 @@ class VippsApi {
 
     // Used by the add_receipt API call as well as epayment_initiate_payment. The latter will use this
     // if we have the shipping information - that is, we are using the normal woo checkout flow. IOK 2023-12-13
+    /**
+     * Build the receipt from the Woo order lines in minor units. Products show
+     * the pre-discount unit price and the discount for the whole line. Fees
+     * have no unit breakdown. Each shipping method gets its own shipping line
+     * with quantity one. See payment/api/README.md for timing. CDX 2026-12-22
+     */
     public function get_receipt_data($order) {
         $receiptdata =  [];
         try {
             $orderlines = [];
-            $bottomline = ['tipAmount'=>0, 'giftCardAmount'=>0, 'terminalId'=>'woocommerce'];
-            $bottomline['currency'] = $order->get_currency();
+            $bottomline = ['currency' => $order->get_currency()];
 
             // 'receipt.bottomLine.giftCardAmount' is deprecated in epayment: https://developer.vippsmobilepay.com/api/epayment/#tag/CreatePayments 
             // and same for 'bottomLine.giftCardAmount' in order management api: https://developer.vippsmobilepay.com/api/order-management/#tag/Orderlines/operation/post-receipt-v2
@@ -314,13 +319,13 @@ class VippsApi {
             $giftcardamount = apply_filters('woo_vipps_order_giftcard_amount', 0, $order);
             $tipamount = apply_filters('woo_vipps_order_tip_amount', 0, $order);
             $bottomline['tipAmount'] = round($tipamount*100);
-            $bottomline['giftCardAmount'] = round($giftcardamount*100);
+            $bottomline['paymentSources'] = ['giftCard' => round($giftcardamount*100)];
 
             // 'receipt.bottomLine.terminalId' is deprecated in epayment: https://developer.vippsmobilepay.com/api/epayment/#tag/CreatePayments/operation/createPayment
             // and same for 'bottomLine.terminalId' in order management api: https://developer.vippsmobilepay.com/api/order-management/#tag/Orderlines/operation/post-receipt-v2
             // ----> use 'posId' instead. 
             // LP 2025-07-10 
-            $bottomline['terminalId'] = apply_filters('woo_vipps_order_terminalid', 'woocommerce', $order);
+            $bottomline['posId'] = apply_filters('woo_vipps_order_terminalid', 'woocommerce', $order);
             $bottomline['receiptNumber'] = strval($order->get_id());
 
             foreach ($order->get_items() as $key => $order_item) {
@@ -347,8 +352,6 @@ class VippsApi {
                     $taxpercentageraw = (($subtotal - $subtotalNoTax) / $subtotalNoTax)*100;
                 }
                 $taxrate = abs(round(100*$taxpercentageraw));
-                $taxpercentage = abs(round($taxpercentageraw));
-                $unitInfo = [];
                 $orderline['name'] = strip_tags($order_item->get_name());
                 $orderline['id'] = strval($prodid);
                 $orderline['totalAmount'] = round($total*100);
@@ -356,10 +359,11 @@ class VippsApi {
                 $orderline['totalTaxAmount'] = round($tax*100);
 
                 $orderline['taxRate'] = $taxrate;
-                $unitinfo['unitPrice'] = round($unitprice*100);
-                $unitinfo['quantity'] = strval($quantity);
-                $unitinfo['quantityUnit'] = 'PCS';
-                $orderline['unitInfo'] = $unitinfo;
+                $orderline['unitInfo'] = [
+                    'unitPrice' => round($unitprice*100),
+                    'quantity' => strval($quantity),
+                    'quantityUnit' => 'PCS',
+                ];
                 $orderline['discount'] = $discount;
                 $orderline['productUrl'] = $url;
                 $orderline['isShipping'] = false;
@@ -371,14 +375,11 @@ class VippsApi {
                 $totalNoTax = $order_item->get_total() ?: "0";
                 $tax = $order_item->get_total_tax() ?: "0";
                 $total = $tax+$totalNoTax;
-                $quantity = 1;
                 $taxpercentageraw = 0;
                 if ($totalNoTax > 0) { 
                     $taxpercentageraw = (($total - $totalNoTax) / $totalNoTax)*100;
                 }
                 $taxrate = abs(round(100*$taxpercentageraw));
-                $taxpercentage = abs(round($taxpercentageraw));
-                $unitInfo = [];
                 $orderline['name'] = strip_tags($order_item->get_name());
                 $orderline['id'] = substr(sanitize_title($orderline['name']), 0, 254);
                 $orderline['totalAmount'] = round($total*100);
@@ -393,7 +394,7 @@ class VippsApi {
 
             // Handle shipping
             foreach( $order->get_items( 'shipping' ) as $item_id => $order_item ){
-                $shippingline =  [];
+                $orderline = [];
                 $orderline['name'] = strip_tags($order_item->get_name());
                 $orderline['id'] = strval($order_item->get_method_id());
                 if (method_exists($order_item, 'get_instance_id')) {
@@ -403,30 +404,23 @@ class VippsApi {
                 $totalNoTax = $order_item->get_total() ?: "0";
                 $tax = $order_item->get_total_tax() ?: "0";
                 $total = $tax+$totalNoTax;
-                $subtotalNoTax =$totalNoTax;
-                $subtotalTax = $tax;
-                $subtotal = $subtotalNoTax + $subtotalTax;
-
                 $taxpercentageraw = 0;
-                if ($subtotalNoTax > 0) {
-                    $taxpercentageraw = (($subtotal - $subtotalNoTax) / $subtotalNoTax)*100;
+                if ($totalNoTax > 0) {
+                    $taxpercentageraw = (($total - $totalNoTax) / $totalNoTax)*100;
                 }
-                $taxpercentage = abs(round($taxpercentageraw));
-                $taxrate= abs(round($taxpercentageraw * 100));
+                $taxrate = abs(round($taxpercentageraw * 100));
 
                 $orderline['totalAmount'] = round($total*100);
                 $orderline['totalAmountExcludingTax'] = round($totalNoTax*100);
                 $orderline['totalTaxAmount'] = round($tax*100);
                 $orderline['taxRate'] = $taxrate;
 
-                $unitinfo  = [];
-
-                $unitinfo['unitPrice'] = round($total*100);
-                $unitinfo['quantity'] = strval(1);
-                $unitinfo['quantityUnit'] = 'PCS';
-                $orderline['unitInfo'] = $unitinfo;
-                $discount = 0;
-                $orderline['discount'] = $discount;
+                $orderline['unitInfo'] = [
+                    'unitPrice' => round($total*100),
+                    'quantity' => '1',
+                    'quantityUnit' => 'PCS',
+                ];
+                $orderline['discount'] = 0;
                 $orderline['isShipping'] = true;
                 $orderlines[] = $orderline;
             }
@@ -929,13 +923,7 @@ class VippsApi {
         // IOK 2023-12-22 and we can add an order summary, so do so by default
         $summarize = apply_filters('woo_vipps_checkout_show_order_summary', true, $order);
         if ($summarize) {
-            $ordersummary = $this->get_receipt_data($order);
-            // This is different in the receipt api, the epayment api and in checkout.
-            $ordersummary['orderBottomLine'] = $ordersummary['bottomLine'];
-            unset($ordersummary['bottomLine']);
-
-            // Don't finalize the receipt number - we just want to show this rn.
-            unset($ordersummary['orderBottomLine']['receiptNumber']);
+            $ordersummary = $this->checkout_order_summary($order);
             if (!empty($ordersummary)) {
                 $transaction['orderSummary'] = $ordersummary;
                 $configuration['showOrderSummary'] = true;
@@ -1005,6 +993,27 @@ class VippsApi {
         return $res;
     }
 
+    /**
+     * Keep the hosted Checkout v3 summary format for session creation and
+     * updates. Checkout still uses terminalId and accepts giftCardAmount.
+     * See refactor/docs/checkout.yaml, OrderBottomLine. CDX 2026-12-22
+     */
+    private function checkout_order_summary($order) {
+        $summary = $this->get_receipt_data($order);
+        if (!$summary) return [];
+
+        $bottomline = $summary['bottomLine'];
+        $bottomline['giftCardAmount'] = $bottomline['paymentSources']['giftCard'];
+        $bottomline['terminalId'] = $bottomline['posId'];
+        unset($bottomline['paymentSources'], $bottomline['posId']);
+
+        // Don't finalize the receipt number - we just want to show this rn.
+        unset($bottomline['receiptNumber']);
+        $summary['orderBottomLine'] = $bottomline;
+        unset($summary['bottomLine']);
+        return $summary;
+    }
+
     // If an order materially changes, we need to call this to change the sum total and order description at Vipps. IOK 2025-04-11
     public function checkout_modify_session($order, $updated_shipping=null) {
         $command = 'checkout/v3/session';
@@ -1035,13 +1044,7 @@ class VippsApi {
         $transaction['paymentDescription'] = apply_filters('woo_vipps_transaction_text', $transactionText, $order);
         $summarize = apply_filters('woo_vipps_checkout_show_order_summary', true, $order);
         if ($summarize) {
-            $ordersummary = $this->get_receipt_data($order);
-            // This is different in the receipt api, the epayment api and in checkout.
-            $ordersummary['orderBottomLine'] = $ordersummary['bottomLine'];
-            unset($ordersummary['bottomLine']);
-
-            // Don't finalize the receipt number - we just want to show this rn.
-            unset($ordersummary['orderBottomLine']['receiptNumber']);
+            $ordersummary = $this->checkout_order_summary($order);
             if (!empty($ordersummary)) {
                 $transaction['orderSummary'] = $ordersummary;
             }

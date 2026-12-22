@@ -20,7 +20,11 @@ class WC_Order {
     public array $saved_meta;
     public array $notes = [];
     public array $shipping = [];
-    public function get_items($type = 'line_item') { return $type === 'shipping' ? $this->shipping : []; }
+    public array $products = [];
+    public function get_items($type = 'line_item') {
+        if ($type === 'line_item') return $this->products;
+        return $type === 'shipping' ? $this->shipping : [];
+    }
     public string $transaction_id = '';
 
     public function __construct(public string $status = 'pending', private string $method = 'vipps', array $meta = []) {
@@ -100,7 +104,8 @@ function get_query_var($key) { return 42; }
 function absint($id) { return abs((int) $id); }
 function wc_clean($value) { return $value; }
 function wc_terms_and_conditions_page_id() { return 10; }
-function get_permalink($id) { return 'https://shop.test/terms'; }
+function wc_get_product($id) { return $id === 123 ? new stdClass() : false; }
+function get_permalink($id) { return $id === 123 ? 'https://shop.test/product' : 'https://shop.test/terms'; }
 function WC() { return $GLOBALS['woo']; }
 function wc_get_order($id) {
     expect($id, $GLOBALS['order']->get_id(), 'order fetched');
@@ -121,6 +126,8 @@ function add_query_arg($key, $value, $url = null) {
 function has_filter($hook) { return $hook === 'woo_vipps_lock_order'; }
 function has_action($hook) { return $hook === 'woo_vipps_unlock_order'; }
 function apply_filters($hook, $value, ...$args) {
+    if ($hook === 'woo_vipps_order_giftcard_amount') return $GLOBALS['gift_card'] ?? $value;
+    if ($hook === 'woo_vipps_order_terminalid') return $GLOBALS['terminal'] ?? $value;
     if ($hook === 'woo_vipps_checkout_countries' && isset($GLOBALS['exclude_country'])) {
         expect($args, [42], 'country filter receives the order ID');
         return array_diff($value, [$GLOBALS['exclude_country']]);
@@ -283,6 +290,8 @@ foreach ([
 }
 unset($custom_metadata, $payload_metadata);
 
+$gift_card = '12.34';
+$terminal = 'test-pos';
 $expiry = time() + 3600;
 foreach ([true, false] as $needs_shipping) {
     setup_payment(new WC_Order('pending', 'vipps', ['_vipps_express_checkout' => 1, '_vipps_needs_shipping' => $needs_shipping]));
@@ -294,6 +303,15 @@ foreach ([true, false] as $needs_shipping) {
     expect(isset($body['expiresAt']), !$needs_shipping, 'custom expiry requires an initial receipt');
     expect($body['shipping']['allowedCountries'] ?? null, $needs_shipping ? ['NO', 'DK'] : null, 'Express shipping destinations');
     if ($needs_shipping) {
+        $order->products[] = new class {
+            public function get_product_id() { return 123; }
+            public function get_name() { return 'Product'; }
+            public function get_quantity() { return 2; }
+            public function get_subtotal() { return '80.00'; }
+            public function get_subtotal_tax() { return '20.00'; }
+            public function get_total() { return '76.00'; }
+            public function get_total_tax() { return '19.00'; }
+        };
         $order->shipping[] = new class {
             public function get_name() { return 'Delivery'; }
             public function get_method_id() { return 'flat_rate'; }
@@ -302,10 +320,19 @@ foreach ([true, false] as $needs_shipping) {
         };
         $gateway->payment_complete_at_shutdown(42, 'order-key');
         expect(str_ends_with($requests[1][0], '/order-management/v2/ecom/receipts/' . $reference), true, 'deferred receipt endpoint');
-        $line = json_decode($requests[1][1]['body'], true, 512, JSON_THROW_ON_ERROR)['orderLines'][0];
+        [$product, $line] = json_decode($requests[1][1]['body'], true, 512, JSON_THROW_ON_ERROR)['orderLines'];
+        expect($product['productUrl'], 'https://shop.test/product', 'product receipt link');
+        expect([$product['unitInfo']['unitPrice'], $product['discount']], [5000, 500], 'product price and discount');
+        expect(array_key_exists('productUrl', $line), false, 'shipping never inherits the product link');
+        expect([$line['unitInfo']['quantity'], $line['taxRate'], $line['discount']], ['1', 2500, 0], 'shipping unit, VAT rate and discount');
         expect([$line['isShipping'], $line['totalAmount'], $line['totalTaxAmount']], [true, 2500, 500], 'selected shipping with VAT');
         expect($order->saved_meta['_vipps_receipt_sent'], true, 'deferred receipt saved');
     }
+    $receipt = $needs_shipping ? json_decode($requests[1][1]['body'], true, 512, JSON_THROW_ON_ERROR) : $body['receipt'];
+    $bottom = $receipt['bottomLine'];
+    expect($bottom['paymentSources']['giftCard'], 1234, 'gift card in minor units');
+    expect($bottom['posId'], 'test-pos', 'filtered POS ID');
+    expect(array_key_exists('terminalId', $bottom) || array_key_exists('giftCardAmount', $bottom), false, 'no deprecated receipt fields');
 }
 foreach ([['no', null], ['yes', false]] as [$setting, $receipt_override]) {
     setup_payment(new WC_Order());
@@ -316,7 +343,7 @@ foreach ([['no', null], ['yes', false]] as [$setting, $receipt_override]) {
     $gateway->payment_complete_at_shutdown(42, 'order-key');
     expect(count($requests), 1, 'disabled receipts stay disabled after payment');
 }
-unset($expiry, $receipt_override);
+unset($expiry, $receipt_override, $gift_card, $terminal);
 setup_payment(new WC_Order());
 $strip_receipt = true;
 $gateway->process_payment(42);
@@ -554,12 +581,20 @@ expect(count($requests), 2, 'no additional POST across environments');
 
 setup_payment(new WC_Order());
 $api = $gateway->api;
+$gift_card = '12.34';
+$terminal = 'test-pos';
 $api->initiate_checkout([], $order, 'https://shop.test/return', 'auth');
 $hosted = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
 expect($hosted['configuration']['countries']['supported'], ['NO', 'DK', 'SE'], 'hosted Checkout keeps selling countries');
 $gateway->selected = '222222';
 $api->checkout_get_session_info($order);
 $api->checkout_modify_session($order);
+$modified = json_decode($requests[2][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+foreach ([$hosted, $modified] as $session) {
+    $bottom = $session['transaction']['orderSummary']['orderBottomLine'];
+    expect($bottom, ['currency'=>'NOK', 'tipAmount'=>0, 'giftCardAmount'=>1234, 'terminalId'=>'test-pos'], 'hosted summary preserves Checkout fields');
+}
+unset($gift_card, $terminal);
 $api->checkout_expire_session($order);
 expect(count($requests), 4, 'hosted session operations');
 foreach ($requests as $request) {

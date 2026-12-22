@@ -51,6 +51,14 @@ The gateway checks **Send receipt to app** and `woo_vipps_send_receipt` before i
 
 The plugin only applies `woo_vipps_payment_expires_at` when including an initial receipt. [Long-lived requests](https://developer.vippsmobilepay.com/docs/APIs/epayment-api/api-guide/features/long-living-payments/) extend the customer's approval window. Capture deadlines are separate. Hosted Checkout retains its own order summary and receipt handling.
 
+ePayment and Order Management use `bottomLine.paymentSources.giftCard` and `bottomLine.posId`. The existing filters keep their inputs. `woo_vipps_order_giftcard_amount` supplies major units, which the builder converts to minor units. `woo_vipps_order_terminalid` supplies the POS identifier. Hosted Checkout still receives `giftCardAmount` and `terminalId` under `orderBottomLine` when creating or updating a session.
+
+### Payment succeeded but the app shows no order details
+
+For receipts sent at initiation, [ePayment checks the order lines](https://developer.vippsmobilepay.com/docs/APIs/epayment-api/api-guide/features/pre-built-order-management-api-integration/#order-details-not-shown-when-accepting-the-payment). A payment can succeed even if Vipps omits the receipt. `_vipps_receipt_sent` records submission, not confirmation of display.
+
+Compare the sum of the submitted `orderLines[].totalAmount` values with `amount.value`, then check each line’s net amount, VAT and tax rate. Use the actual request amounts. In the [shipping VAT example](../operations/README.md#example-2-rounding-the-reservation), Woo displayed 11.88 NOK in shipping VAT but stored 11.87 NOK. That can make the displayed lines add up to 60.38 NOK on a 60.37 NOK order. The display discrepancy alone does not establish what Vipps received.
+
 
 ### Payment metadata
 
