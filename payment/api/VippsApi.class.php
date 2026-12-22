@@ -671,10 +671,13 @@ class VippsApi {
                 $shippingoptions = ['callbackUrl' => $shippingcallback, 'callbackAuthorizationToken' => $authtoken];
                 $data['shipping']['dynamicOptions'] = $shippingoptions;
             }
-            // ISO-3166 Alpha 2 country list
-           $countries = array_keys((new WC_Countries())->get_allowed_countries());
-           $allowed_countries = apply_filters('woo_vipps_checkout_countries', $countries, $orderid);
-           $shipping['allowedCountries'] = $allowed_countries;
+            // Express asks for a shipping destination. Woo can sell to more
+            // countries than it ships to. Keep a JSON list after filters remove entries. CDX 2026-12-22
+            $countries = array_keys((new WC_Countries())->get_shipping_countries());
+            $allowed_countries = apply_filters('woo_vipps_checkout_countries', $countries, $orderid);
+            if (is_array($allowed_countries)) {
+                $data['shipping']['allowedCountries'] = array_values($allowed_countries);
+            }
         }
 
         if ($data['receipt'] ?? false) {

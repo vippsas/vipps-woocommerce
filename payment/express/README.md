@@ -122,6 +122,8 @@ Plan for one reliable restoration per request. We discovered this when a single 
 
 ## Calculating shipping offers
 
+For Express orders requiring shipping, the [ePayment request](../api/VippsApi.class.php) sends Woo’s shipping destinations in `shipping.allowedCountries` for both fixed and dynamic rates. The `woo_vipps_checkout_countries` filter can narrow the list sent to Vipps. The quote handler independently checks Woo’s `get_shipping_countries()` before saving the address. Hosted Checkout continues to use selling countries for both the session and quotes.
+
 The [HTTP callback](VippsExpressShipping.class.php#L1086) handles the request and session restoration. [Static shipping](VippsExpressShipping.class.php#L632) starts with the shop's base address. Hosted Checkout can also request new offers using the address already on the order. All three enter through [Vipps::vipps_shipping_details_callback_handler()](../Vipps.class.php#L2475).
 
 1. [calculate_shipping_options()](VippsExpressShipping.class.php#L30) checks the destination, updates the order for a new address and sets the Woo customer location. It preserves the session's chosen methods across totals calculation. If the cart is empty, [maybe_reconstruct_cart()](VippsExpressShipping.class.php#L387) attempts to rebuild it from order lines.

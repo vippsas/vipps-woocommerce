@@ -47,7 +47,8 @@ class WC_Countries {
     public function get_base_city() { return 'Oslo'; }
     public function get_base_postcode() { return '0001'; }
     public function get_base_address() { return 'Shop'; }
-    public function get_allowed_countries() { return ['NO' => 'Norway']; }
+    public function get_allowed_countries() { return ['NO' => 'Norway', 'SE' => 'Sweden']; }
+    public function get_shipping_countries() { return ['NO' => 'Norway']; }
 }
 class WC_Session {
     public $data = ['chosen_shipping_methods' => ['flat_rate:2']];
@@ -111,6 +112,12 @@ $order = new class {
 $vipps = new QuoteVipps();
 $legacy = false;
 $address = ['streetAddress' => 'Gate 1', 'country' => 'NO', 'postalCode' => '1430', 'region' => 'Ås'];
+$restricted = new class extends QuoteVipps {
+    public function log($what, $type='info') { $this->errors[] = $what; }
+};
+$outside = ['country' => 'SE'] + $address;
+expect($restricted->vipps_shipping_details_callback_handler($order, $outside, 'shop42', false), [], 'no Express rates for a selling-only country');
+expect($order->address, [], 'reject before updating the order address');
 $groups = $vipps->vipps_shipping_details_callback_handler($order, $address, 'shop42', false);
 expect($wc->shipping->packages[0]['destination']['postcode'], '1430', 'package destination');
 expect($wc->session->get('chosen_shipping_methods'), ['flat_rate:2'], 'preserve choice across totals');

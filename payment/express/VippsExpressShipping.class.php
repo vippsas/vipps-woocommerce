@@ -46,7 +46,9 @@ final class VippsExpressShipping {
         // First, check if we support selling to this country at all IOK 2026-10-14
         if (class_exists('WC_Countries')) {
             $countries = new WC_Countries();
-            $allowed = $countries->get_allowed_countries();
+            // Hosted Checkout uses selling countries for its address form.
+            // Express checks Woo's shipping destinations before quoting rates. CDX 2026-12-22
+            $allowed = $ischeckout ? $countries->get_allowed_countries() : $countries->get_shipping_countries();
             if (! array_key_exists($vippsdata['country'], $allowed)) {
                $vipps->log(sprintf(__("Order $vippsorderid wants shipping options for disallowed country %1\$s - allowed countries are %2\$s. Shipping will fail.", 'woo-vipps'), $vippsdata['country'], join(", ", array_keys($allowed))));
 

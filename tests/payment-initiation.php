@@ -46,7 +46,8 @@ class WC_Order {
 }
 
 class WC_Countries {
-    public function get_allowed_countries() { return ['NO' => 'Norway']; }
+    public function get_allowed_countries() { return ['NO' => 'Norway', 'DK' => 'Denmark', 'SE' => 'Sweden']; }
+    public function get_shipping_countries() { return ['NO' => 'Norway', 'DK' => 'Denmark']; }
 }
 
 class WC_Session_Handler {
@@ -120,6 +121,10 @@ function add_query_arg($key, $value, $url = null) {
 function has_filter($hook) { return $hook === 'woo_vipps_lock_order'; }
 function has_action($hook) { return $hook === 'woo_vipps_unlock_order'; }
 function apply_filters($hook, $value, ...$args) {
+    if ($hook === 'woo_vipps_checkout_countries' && isset($GLOBALS['exclude_country'])) {
+        expect($args, [42], 'country filter receives the order ID');
+        return array_diff($value, [$GLOBALS['exclude_country']]);
+    }
     if ($hook === 'woo_vipps_send_receipt') return $GLOBALS['receipt_override'] ?? $value;
     if ($hook === 'woo_vipps_payment_expires_at') return $GLOBALS['expiry'] ?? $value;
     if ($hook === 'woo_vipps_epayment_initiate_payment_data' && !empty($GLOBALS['strip_receipt'])) {
@@ -287,6 +292,7 @@ foreach ([true, false] as $needs_shipping) {
     $body = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
     expect(isset($body['receipt']), !$needs_shipping, 'wait for selected shipping before sending receipt');
     expect(isset($body['expiresAt']), !$needs_shipping, 'custom expiry requires an initial receipt');
+    expect($body['shipping']['allowedCountries'] ?? null, $needs_shipping ? ['NO', 'DK'] : null, 'Express shipping destinations');
     if ($needs_shipping) {
         $order->shipping[] = new class {
             public function get_name() { return 'Delivery'; }
@@ -332,10 +338,12 @@ $reference_filter = function ($value, $prefix, $order) use ($reference) {
     expect([$value, $prefix, $order], [$reference, 'test', $GLOBALS['order']], 'reference filter input');
     return 'custom-' . $value;
 };
+$exclude_country = 'NO';
 expect($gateway->process_payment(42)['result'], 'success', 'filtered Express start');
-unset($reference_filter);
+unset($reference_filter, $exclude_country);
 expect_new_payment($requests[1], 'custom-' . $reference . '-1', 'order-key-1');
 $body = json_decode($requests[1][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+expect($body['shipping']['allowedCountries'], ['DK'], 'filtered destinations remain a list for fixed rates');
 expect($body['shipping']['fixedOptions'], $fixed, 'preserve fixed shipping in request');
 expect(isset($order->saved_meta['_vipps_receipt_sent']), false, 'previous receipt belongs to the old reference');
 expect(isset($order->saved_meta['_vipps_static_shipping']), false, 'consume fixed shipping');
@@ -547,6 +555,8 @@ expect(count($requests), 2, 'no additional POST across environments');
 setup_payment(new WC_Order());
 $api = $gateway->api;
 $api->initiate_checkout([], $order, 'https://shop.test/return', 'auth');
+$hosted = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+expect($hosted['configuration']['countries']['supported'], ['NO', 'DK', 'SE'], 'hosted Checkout keeps selling countries');
 $gateway->selected = '222222';
 $api->checkout_get_session_info($order);
 $api->checkout_modify_session($order);
