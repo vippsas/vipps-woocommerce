@@ -71,6 +71,6 @@ Test a 99-Ã¸re NOK capture, a final instalment below the minimum, an exact 100-Ã
 
 ## Shipping rounding regression
 
-Iver verified this case on 2026-12-15. With a 1.00 NOK item including VAT and 47.50 NOK shipping before 25% VAT, Vipps reserved 60.38 NOK. WooCommerce captured 60.37 NOK and the plugin cancelled the remaining 0.01 NOK on completion. The shipping quote takes the larger of rounding the combined amount and adding separately rounded cost and VAT.
+Iver verified this Express case on 2026-12-15. With a 1.00 NOK item including VAT and 47.50 NOK shipping before 25% VAT, Vipps reserved 60.38 NOK. WooCommerce captured 60.37 NOK and the plugin cancelled the remaining 0.01 NOK on completion. The shipping quote takes the larger of rounding the combined amount and adding separately rounded cost and VAT.
 
-Repeat under the same Woo tax settings. Check the reservation, captured total and release independently. For partial fulfilments, distinguish a rounding remainder from funds still required for undelivered items. Also test release after items are removed.
+Repeat under the same Woo tax settings. Compare the [three checkout paths](../../payment/operations/README.md#example-2-rounding-the-reservation) before expecting a surplus. The Checkout Block reserved exactly 60.37 NOK in the December retest. Check the reservation, captured total and release independently. For partial fulfilments, distinguish a rounding remainder from funds still required for undelivered items. Also test release after items are removed.

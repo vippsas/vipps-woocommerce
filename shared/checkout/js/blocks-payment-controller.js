@@ -147,9 +147,10 @@ function setSubmitting(busy) {
 }
 
 /**
- * Open the widget for an order Woo has already processed. Woo completes
- * checkout as soon as our success observer returns, so dismissing the dialog
- * without navigating must reload checkout to enable another try. CDX 2026-12-18
+ * Open payment only after Woo supplies the URL. The success observer returns
+ * an empty redirect without awaiting this function. Woo then considers checkout
+ * complete even while payment is pending, so closing the dialog without a
+ * redirect must reload checkout to enable another try. CDX 2026-12-22
  */
 async function openPayment(paymentUrl) {
         checkoutHandoff.mark();
@@ -199,9 +200,10 @@ async function openPayment(paymentUrl) {
 
 /**
  * Render the description and subscribe to Blocks checkout events. Payment setup
- * supplies request metadata; checkout success hands off the URL and suppresses
- * WooCommerce navigation only for an active widget attempt. Refs keep subscriptions
- * using current props; effect cleanup removes observers when Blocks unmounts content.
+ * supplies request metadata. Only the submitting method handles checkout success.
+ * Woo follows a merchant return URL directly. For a new payment, openPayment()
+ * takes over navigation. Keep the observers on Content even if the description
+ * is empty, since Woo mounts the submit button separately. CDX 2026-12-22
  */
 const Content = (props) => {
 	const { eventRegistration, emitResponse } = props;

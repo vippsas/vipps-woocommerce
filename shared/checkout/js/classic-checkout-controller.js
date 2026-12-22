@@ -210,8 +210,10 @@ window.initializeVippsClassicCheckout = ($, methods, bindPaymentButton) => {
             }
         }
 
-        // The SDK can both emit an error and reject open(). Follow an existing
-        // payment URL once, without submitting the order again. CDX 2026-12-18
+        // Before we have a URL, release the form and show a notice. Once Woo
+        // supplies a payment URL, follow it directly without resubmitting.
+        // The leaving phase prevents a second redirect if the SDK both emits
+        // an error and rejects open(). CDX 2026-12-22
         function orderPayError(current) {
             if (attempt !== current || current.phase === 'leaving') return;
             if (current.paymentUrl) {

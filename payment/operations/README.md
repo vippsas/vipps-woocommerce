@@ -119,7 +119,17 @@ Woo records a 100 NOK refund. The provider refund amount is zero. Deleting the W
 
 ### Example 2. Rounding the reservation
 
-An Express order totals 60.37 NOK. Vipps reserved 60.38 NOK because shipping was rounded up. Capture 60.37 NOK and release 0.01 NOK. The extra øre is neither a refund nor a noncapturable order item. A reservation of one øre on its own says nothing about whether capture is finished.
+In the December 2026 tests, a 1.00 NOK product including VAT and 47.50 NOK shipping before 25% VAT gave exactly 11.875 NOK shipping VAT. Product prices included VAT and tax rounding at subtotal level was off. Woo displayed 11.88 on the shipping line but stored 11.87 as the shipping tax in the Blocks and Express orders.
+
+| Checkout | Woo order total | Vipps reservation | What accounts for the difference |
+| --- | ---: | ---: | --- |
+| Checkout Block | 60.37 | 60.37 | The cart displayed 60.38. The Store API recalculated the order before payment. |
+| Express | 60.37 | 60.38 | Vipps reserved the higher shipping quote before the plugin added the shipping line to the order. |
+| Classic | 60.38 | — | Classic copied the cart total. Only the Woo order total is recorded here. |
+
+For Express, capture 60.37 NOK and release 0.01 NOK. There is no surplus to release on the Blocks order. A reservation of one øre on its own says nothing about whether capture is finished.
+
+For either 60.37 NOK order, refunding the displayed shipping of 59.38 leaves 0.99 NOK for the product. Vipps rejected that final refund in testing. Check the stored shipping tax and Woo tax settings before investigating the refund calculation. See [`VippsExpressShipping::apply_shipping_line()`](../express/VippsExpressShipping.class.php) for how we apply the selected rate.
 
 ## When capture fails or the button is missing
 

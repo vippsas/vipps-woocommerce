@@ -21,7 +21,7 @@ final class VippsStoreApiPaymentBridge {
 	 * calling the gateway. Later filters can adapt the result, URL and payment details. CDX 2026-12-18
 	 * Exceptions are surfaced by WooCommerce as checkout errors. A successful result
 	 * means payment initiation succeeded, not that payment has been captured.
-	 * The browser suppresses the normal redirect only after accepting the widget handoff.
+	 * Blocks decides whether to suppress Woo's redirect. Pay-for-order reads the URL directly. CDX 2026-12-22
 	 */
 	public function process( $context, $result ) {
 

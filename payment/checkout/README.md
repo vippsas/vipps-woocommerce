@@ -17,7 +17,7 @@ The [shared controllers](../../shared/checkout/README.md) also serve Recurring. 
 ## Vipps (`vipps`)
 
 `Vipps.class.php` registers the Blocks integration and supplies `vipps_data`.
-`js/wc-payment-method-vipps.js` passes that data to the [shared Blocks controller](../../shared/checkout/README.md), which registers the label, description/event subscriber, and custom place-order button. The button and subscriber share a controller because WooCommerce renders them as separate components.
+`js/wc-payment-method-vipps.js` passes that data to the [shared Blocks controller](../../shared/checkout/README.md), which registers the label, description/event subscriber, and custom place-order button. Woo renders the button and event subscriber separately. They share the `submitting` flag for this method.
 
 The wallet adapter registers `process_gutenberg_checkout_payment()` on
 `woocommerce_rest_checkout_process_payment_with_context` and delegates to
@@ -42,7 +42,7 @@ WooCommerce's legacy fallback skip a second payment call.
    calls the gateway's normal `process_payment()` unless its pre-process filter
    supplies a result. The bridge puts the result in payment details and sets
    the status to success so Woo's legacy fallback skips a second gateway call.
-5. For an active widget attempt, `onCheckoutSuccess` decides who navigates.
+5. For the submitting method, `onCheckoutSuccess` clears the flag and decides who navigates.
    Unrelated success events return `true` and leave Woo in control.
 
 **Existing payment.** Check `vippsMerchantReturnUrl` first. It takes precedence
@@ -112,7 +112,10 @@ for the SDK UI; unmounting the checkout button also releases its overlay owner.
 The button exposes `aria-busy` while its attempt is pending.
 Missing payment URLs return a retryable checkout error; checkout failures
 release the button without opening the SDK. If the SDK is unavailable at handoff, the controller
-uses full-page navigation directly.
+uses full-page navigation directly. If the SDK is present but opening the widget
+fails, `openPayment()` clears the history marker and logs the error. The observer returns an empty redirect
+without waiting for the SDK outcome. Woo therefore has no automatic redirect
+to fall back on and the shopper may need to reload manually.
 
 A session-storage handoff marker lets the Blocks controller refresh a checkout page restored from browser history. A per-path guard prevents repeated reloads. A fresh page load clears the marker. Tab switches leave the active checkout page in place. The marker stores only the creation time and the paths already refreshed.
 
@@ -219,17 +222,18 @@ to cart checkout AJAX.
 Before sending a Vipps request, it checks the same `terms-field` marker and
 `terms` checkbox used by WooCommerce's native pay-for-order handler. Missing
 terms are displayed using standard WooCommerce error-notice markup, and the page
-scrolls to the notice. Store API failures, missing payment URLs, and SDK startup
-failures use the same notice path. The notice container is refreshed and focused
-so the customer can correct the form and retry.
+scrolls to the notice. Once the controller takes over submission, recovery
+depends on whether it already has a usable URL.
 
-The order-pay form remains native when this configuration or the SDK is missing.
-Its existing submit handler is prevented only for an active Vipps SDK attempt.
-A payment URL opens the widget. A merchant return URL goes straight to the
-store. Cancellation follows the supplied redirect when available. Closing
-without a redirect returns to the current order-pay page. If the SDK fails
-after receiving a payment URL, the controller can navigate to that URL directly.
-It never automatically resubmits an uncertain request.
+- Before a URL is available, a Store API error, missing URL or SDK setup failure
+  releases the form and focuses the notice so the shopper can retry.
+- A merchant return URL goes straight to the store. A payment URL opens the
+  widget. If opening fails, the controller follows that payment URL once,
+  even if the SDK both emits an error and rejects `open()`.
+- Cancellation follows the supplied redirect when available. Closing without
+  a redirect returns to the current order-pay page.
+
+The controller never automatically resubmits an uncertain request.
 
 ## Loading and dependencies
 
@@ -238,6 +242,21 @@ including pay-for-order on shops whose main checkout uses Blocks. Its version
 comes from `filemtime()` of its own script. The entry depends on the shared classic
 controller, which loads `jquery`, `wc-checkout`, and the shared SDK runtime before
 the customer submits.
+
+## Checking the Checkout Block
+
+Run `node tests/blocks-widget.js` for wallet and Recurring. In a browser, check
+that validation failures leave the button usable. Close the desktop dialog
+before entering a phone number and verify that checkout reloads once and allows
+another payment method. On mobile, check that the app opens after the Store API
+response and that returning to the store reaches the right order. A tab switch
+alone should leave the original checkout intact.
+
+If the amount shown before submission differs from the reservation, compare the
+saved Woo order total with the amount sent by
+[`epayment_initiate_payment()`](../api/VippsApi.class.php) first.
+The [shipping VAT example](../operations/README.md#example-2-rounding-the-reservation)
+shows why a difference of one øre can appear before the gateway runs.
 
 ## Checking the classic forms
 

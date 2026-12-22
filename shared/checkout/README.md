@@ -6,10 +6,10 @@ This module shares browser code between one-time payments and Recurring. Start w
 
 | Flow | Where the payment URL comes from | When the SDK opens |
 | --- | --- | --- |
-| Wallet and Recurring in the Checkout Block | [Blocks controller](js/blocks-payment-controller.js) and Woo’s Store API success event | After Woo returns a payment or agreement URL. An existing payment goes straight back to the store. |
+| Wallet and Recurring in the Checkout Block | [Blocks controller](js/blocks-payment-controller.js) and Woo’s Store API success event | After Woo returns a payment or agreement URL. For an already successful payment, Woo follows the merchant return URL. |
 | Classic checkout and pay-for-order | [Classic controller](js/classic-checkout-controller.js) submits the checkout form or requests payment for an existing order | After Woo returns a payment URL. Validation errors stay on the form. |
 | [One-time Express](../../payment/express/js/express-checkout.js) | Payment’s Express REST routes | After any confirmation and a successful URL response. |
-| [Recurring Express](../../recurring/assets/js/vipps-recurring-express.js) | Recurring’s own REST routes | The SDK resolver runs the request and waits for any confirmation. Closing can leave an agreement available to resume. |
+| [Recurring Express](../../recurring/assets/js/vipps-recurring-express.js) | Recurring’s own REST routes | Recurring calls `trigger.open()` first. The SDK then calls the resolver, which requests the URL and waits for any confirmation. Closing can leave an agreement available to resume. |
 | Card | Woo’s gateway redirect | The card adapter leaves navigation to Woo. |
 
 An Express button in a block still follows its own Express flow. For the Store API bridge, checkout validation and redirect handling see [Payment’s checkout guide](../../payment/checkout/README.md).
@@ -29,7 +29,7 @@ The [classic controller](js/classic-checkout-controller.js) owns WooCommerce's c
 | Script handle | Purpose |
 | --- | --- |
 | `vipps-checkout-config` | Prints the existing `VippsConfig` and `VippsLocale` globals. Card Blocks, the order-status checker, and hosted Checkout use it directly. |
-| `vipps-checkout-runtime` | Loads the [shared runtime](js/checkout-runtime.js) after configuration and the Widget SDK. It owns the SDK host, dialogs, validation, overlays, and handoff helper, and is used by Blocks, classic checkout, and Recurring Express. |
+| `vipps-checkout-runtime` | Loads the [shared runtime](js/checkout-runtime.js) after configuration and the Widget SDK. It owns the SDK host, dialogs, validation, overlays, and handoff helper, and is used by Blocks, both classic forms and both Express flows. |
 | `vipps-widget-sdk` | Loads the remote Widget SDK after the bundled button component. PHP adds `data-vipps-widget-sdk` to its script tag. |
 | `vipps-express-checkout` | Loads [`express-checkout.js`](../../payment/express/js/express-checkout.js) after the runtime and starts one-time Express. It is enqueued when the gateway offers Express. Purchase landing pages also declare it explicitly so older links can reach the existing unavailable-checkout response. |
 | `vipps-gw` | Transitional backwards-compatibility alias for the former single gateway script handle. An explicit request loads Express, the runtime, and configuration. The plugin's own scripts use the specific handles above. |
@@ -55,13 +55,13 @@ These globals are shared by all checkout methods on the page. Keep gateway-speci
 
 ## Tracing a Checkout Block submission
 
-Each call to [`registerVippsWidgetPaymentMethod()`](js/blocks-payment-controller.js) creates a separate controller for one payment method. Woo mounts the submit button and the description (`Content`) separately. The button starts an attempt, but the description subscribes to the Woo events that finish it. Keep those subscriptions when changing the description.
+Each call to [`registerVippsWidgetPaymentMethod()`](js/blocks-payment-controller.js) keeps a separate `submitting` flag for that payment method. Woo mounts the submit button and the description (`Content`) separately. The button starts an attempt, but the description subscribes to the Woo events that finish it. Keep those subscriptions when changing the description.
 
 | Symptom | Where to look |
 | --- | --- |
 | Button remains busy | `VippsCheckoutPlaceOrderButton` checks Woo’s processing and redirect flags as well as local state. `setSubmitting(true)` locks the method before calling Woo. Check that `onCheckoutSuccess` or `onCheckoutFail` runs for the submission. |
 | Wallet works but Recurring gets no URL | `getVippsCheckoutPaymentUrl()` accepts both wallet payment details and Woo’s redirect. The [wallet bridge](../../payment/checkout/VippsStoreApiPaymentBridge.class.php) handles only `vipps`. The [Recurring gateway](../../recurring/includes/wc-gateway-vipps-recurring.php) returns the agreement URL in `redirect`. Preserve the redirect fallback. |
-| Woo navigates away from the widget | Check the active attempt and the [empty redirect returned by the success observer](../../payment/checkout/README.md#why-the-empty-redirect-is-required). A merchant return URL takes precedence for a payment that already succeeded. |
+| Woo navigates away from the widget | Check which method set `submitting` and the [empty redirect returned by the success observer](../../payment/checkout/README.md#why-the-empty-redirect-is-required). A merchant return URL takes precedence for a payment that already succeeded. |
 | An Express customization affects both gateways | The [Recurring entry](../../recurring/assets/js/vipps-recurring-payment-method-block.js) remaps the description, label and ordinary payment visibility filters. Both methods still use `woo_vipps_checkout_block_express_button` and `woo_vipps_checkout_block_show_express_checkout`. Check the method settings passed to the filter. |
 
 ## One host, separate payment attempts
@@ -88,7 +88,7 @@ The confirmation form belongs to the plugin. `createVippsMobilepayDialog()` crea
 
 When the SDK supplies a return URL, `vippsParentRedirectUrl()` adds `pw=1` to identify the parent window. Each controller decides where to go if the URL is missing. See [the iframe workaround](../../payment/checkout/README.md#sdk-lifecycle-and-recovery).
 
-A shopper can switch to the app and return in another browser. Going back to the original page may reveal an old dialog or disabled controls. A handoff marker records that the browser passed control to payment. It cannot tell us whether the shopper paid, restore a Woo cart or communicate with another browser.
+A shopper can switch to the app and return in another browser. Going back to the original page may reveal an old dialog or disabled controls. A handoff marker records that a payment URL was available for navigation. It cannot tell us whether the shopper paid, restore a Woo cart or communicate with another browser.
 
 | Flow | Where to look for stale page handling |
 | --- | --- |
@@ -105,7 +105,7 @@ One-time Express keeps its own attempt locked after the spinner stops. If a seco
 
 ## Checks
 
-Run `node tests/blocks-widget.js`, `node tests/checkout-runtime.js`, `node tests/express-widget.js` and `node tests/classic-widget.js` from the plugin root. These simulate the SDK. Verify real browser behaviour with wallet only, Recurring only and both enabled.
+Run `node tests/blocks-widget.js`, `node tests/checkout-runtime.js`, `node tests/express-widget.js` and `node tests/classic-widget.js` from the plugin root. These cover the shared runtime and simulate Woo and SDK events. Verify real browser behaviour with wallet only, Recurring only and both enabled.
 
 1. On a page with both methods, check that each registers once and both use one desktop host. Cancel one attempt and start another. Verify that the spinner clears and the second method can submit.
 2. Leave terms unchecked, correct the form and retry. Check for a single payment request on the successful submission. Verify card checkout still follows Woo’s redirect.
