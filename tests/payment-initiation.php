@@ -19,6 +19,8 @@ class WC_Order {
     public array $meta;
     public array $saved_meta;
     public array $notes = [];
+    public array $shipping = [];
+    public function get_items($type = 'line_item') { return $type === 'shipping' ? $this->shipping : []; }
     public string $transaction_id = '';
 
     public function __construct(public string $status = 'pending', private string $method = 'vipps', array $meta = []) {
@@ -73,14 +75,15 @@ class TestPaymentGateway extends WC_Gateway_Vipps {
     public function get_secret($msn = '') { return 'secret-' . $msn; }
     public function payment_callback_url($token = '', $reference = 0) { return 'https://shop.test/callback'; }
     public function shipping_details_callback_url($token = '', $reference = 0) { return 'https://shop.test/shipping'; }
-    public function get_option($key, $empty_value = null) { return $empty_value; }
+    public $receipts = 'yes';
+    public function get_option($key, $empty_value = null) { return $key === 'sendreceipts' ? $this->receipts : $empty_value; }
+    public function order_add_vipps_categories($order) {}
     public function get_payment_method_name() { return 'Vipps'; }
     public function log($what, $type = 'info') {}
 }
 
 class TestPaymentApi extends VippsApi {
     public function get_access_token($msn = '', $force = 0) { return 'token-' . $msn; }
-    public function get_receipt_data($order) { return ['bottomLine'=>[]]; }
 }
 
 class TestPaymentFacade extends Vipps {
@@ -94,6 +97,7 @@ class VippsCheckout {
 function is_checkout_pay_page() { return true; }
 function get_query_var($key) { return 42; }
 function absint($id) { return abs((int) $id); }
+function wc_clean($value) { return $value; }
 function wc_terms_and_conditions_page_id() { return 10; }
 function get_permalink($id) { return 'https://shop.test/terms'; }
 function WC() { return $GLOBALS['woo']; }
@@ -116,6 +120,21 @@ function add_query_arg($key, $value, $url = null) {
 function has_filter($hook) { return $hook === 'woo_vipps_lock_order'; }
 function has_action($hook) { return $hook === 'woo_vipps_unlock_order'; }
 function apply_filters($hook, $value, ...$args) {
+    if ($hook === 'woo_vipps_send_receipt') return $GLOBALS['receipt_override'] ?? $value;
+    if ($hook === 'woo_vipps_payment_expires_at') return $GLOBALS['expiry'] ?? $value;
+    if ($hook === 'woo_vipps_epayment_initiate_payment_data' && !empty($GLOBALS['strip_receipt'])) {
+        unset($value['receipt']);
+    }
+    if ($hook === 'woo_vipps_payment_metadata') {
+        $GLOBALS['metadata_calls'][] = [$value, ...$args];
+        return $GLOBALS['custom_metadata'] ?? $value;
+    }
+    if ($hook === 'woo_vipps_epayment_initiate_payment_data' && isset($GLOBALS['payload_metadata'])) {
+        $value['metadata'] = $GLOBALS['payload_metadata'];
+    }
+    if ($hook === 'woo_vipps_orderid' && isset($GLOBALS['reference_filter'])) {
+        return ($GLOBALS['reference_filter'])($value, ...$args);
+    }
     if ($hook === 'woo_vipps_lock_order') {
         expect([$value, ...$args], [42, 10, 5000], 'order lock argument contract');
         if ($GLOBALS['lock_held']) {
@@ -206,7 +225,10 @@ foreach (['vipps' => 'WALLET', 'vipps_card' => 'CARD'] as $method => $type) {
     expect($gateway->process_payment(42), ['result' => 'success', 'redirect' => 'https://pay.test/' . $reference], 'fresh result');
     expect(count($requests), 1, 'one fresh request');
     expect_new_payment($requests[0], $reference, 'order-key', $type);
+    expect($order->saved_meta['_vipps_receipt_sent'], true, 'receipt sent at initiation');
     expect(array_column($actions, 0), ['woo_vipps_before_process_payment', 'woo_vipps_before_redirect_to_vipps', 'woo_vipps_unlock_order'], 'fresh hook order');
+    $gateway->payment_complete_at_shutdown(42, 'order-key');
+    expect(count($requests), 1, 'no duplicate receipt after payment');
     expect($woo->session->get('_vipps_session_orders'), [42 => 1], 'order available to session status checks');
     expect(isset($order->saved_meta['_vipps_sessiondata']), false, 'ordinary payment skips shipping session');
     expect($woo->session->get('express_customer_id'), null, 'ordinary payment leaves Express customer untouched');
@@ -216,13 +238,88 @@ foreach (['vipps' => 'WALLET', 'vipps_card' => 'CARD'] as $method => $type) {
 }
 echo "Fresh wallet and card starts passed.\n";
 
+// Custom fields cannot displace the Woo ID. The final payload filter
+// retains control over the entire request. CDX 2026-12-22
+$four_fields = ['a'=>'one', 'b'=>'two', 'c'=>'three', 'd'=>'four'];
+$invalid_fields = [str_repeat('x', 101)=>'long key', 'long value'=>str_repeat('x', 501)];
+foreach ([
+    [[], null, []],
+    [$invalid_fields, null, []],
+    [['orderid'=>'wrong'] + $invalid_fields + $four_fields + ['e'=>'five'], null, $four_fields],
+    [['a'=>'one'], ['b'=>'two'], []],
+] as [$custom_metadata, $payload_metadata, $expected_fields]) {
+    setup_payment(new WC_Order());
+    $metadata_calls = [];
+    $gateway->process_payment(42);
+    expect($metadata_calls, [[[], 42]], 'one metadata filter call with empty fields and Woo ID');
+    $body = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+    expect($body['metadata'], $payload_metadata ?? (['orderid'=>42] + $expected_fields), 'reserved Woo ID or explicit payload override');
+}
+unset($custom_metadata, $payload_metadata);
+
+$expiry = time() + 3600;
 foreach ([true, false] as $needs_shipping) {
     setup_payment(new WC_Order('pending', 'vipps', ['_vipps_express_checkout' => 1, '_vipps_needs_shipping' => $needs_shipping]));
     expect($gateway->process_payment(42)['result'], 'success', 'Express start');
     expect(json_decode($order->saved_meta['_vipps_sessiondata'], true), $woo->session->get_session_cookie(), 'Express session saved for finalization');
     expect($woo->session->get('express_customer_id'), 0, 'Express guest customer recorded');
+    $body = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+    expect(isset($body['receipt']), !$needs_shipping, 'wait for selected shipping before sending receipt');
+    expect(isset($body['expiresAt']), !$needs_shipping, 'custom expiry requires an initial receipt');
+    if ($needs_shipping) {
+        $order->shipping[] = new class {
+            public function get_name() { return 'Delivery'; }
+            public function get_method_id() { return 'flat_rate'; }
+            public function get_total() { return '20.00'; }
+            public function get_total_tax() { return '5.00'; }
+        };
+        $gateway->payment_complete_at_shutdown(42, 'order-key');
+        expect(str_ends_with($requests[1][0], '/order-management/v2/ecom/receipts/' . $reference), true, 'deferred receipt endpoint');
+        $line = json_decode($requests[1][1]['body'], true, 512, JSON_THROW_ON_ERROR)['orderLines'][0];
+        expect([$line['isShipping'], $line['totalAmount'], $line['totalTaxAmount']], [true, 2500, 500], 'selected shipping with VAT');
+        expect($order->saved_meta['_vipps_receipt_sent'], true, 'deferred receipt saved');
+    }
 }
-echo "Express session storage with and without physical shipping passed.\n";
+foreach ([['no', null], ['yes', false]] as [$setting, $receipt_override]) {
+    setup_payment(new WC_Order());
+    $gateway->receipts = $setting;
+    $gateway->process_payment(42);
+    $body = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+    expect(isset($body['receipt']) || isset($body['expiresAt']), false, 'disabled receipts omit expiry too');
+    $gateway->payment_complete_at_shutdown(42, 'order-key');
+    expect(count($requests), 1, 'disabled receipts stay disabled after payment');
+}
+unset($expiry, $receipt_override);
+setup_payment(new WC_Order());
+$strip_receipt = true;
+$gateway->process_payment(42);
+unset($strip_receipt);
+expect(isset($order->saved_meta['_vipps_receipt_sent']), false, 'final filter removed the receipt');
+setup_payment(new WC_Order());
+$interrupt = true;
+$gateway->process_payment(42);
+$interrupt = false;
+expect(isset($order->saved_meta['_vipps_receipt_sent']), false, 'timeout does not confirm receipt submission');
+echo "Receipt timing, shipping, expiry and merchant preferences passed.\n";
+// The reference filter sees the padded ID before the retry suffix. Shipping
+// options are consumed by this POST, even though preparation clears the meta. CDX 2026-12-22
+$fixed = [['id'=>'pickup', 'amount'=>['currency'=>'NOK', 'value'=>100]]];
+setup_payment(new WC_Order('pending', 'vipps', $existing + [
+    '_vipps_express_checkout'=>1, '_vipps_needs_shipping'=>true, '_vipps_static_shipping'=>$fixed, '_vipps_receipt_sent'=>true
+]), 'EXPIRED');
+$reference_filter = function ($value, $prefix, $order) use ($reference) {
+    expect([$value, $prefix, $order], [$reference, 'test', $GLOBALS['order']], 'reference filter input');
+    return 'custom-' . $value;
+};
+expect($gateway->process_payment(42)['result'], 'success', 'filtered Express start');
+unset($reference_filter);
+expect_new_payment($requests[1], 'custom-' . $reference . '-1', 'order-key-1');
+$body = json_decode($requests[1][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+expect($body['shipping']['fixedOptions'], $fixed, 'preserve fixed shipping in request');
+expect(isset($order->saved_meta['_vipps_receipt_sent']), false, 'previous receipt belongs to the old reference');
+expect(isset($order->saved_meta['_vipps_static_shipping']), false, 'consume fixed shipping');
+expect($order->saved_meta['_vipps_prefix'], 'test', 'save original prefix');
+echo "Express session storage, fixed shipping and filtered reference passed.\n";
 
 // Moving a paid order backwards must not offer a fresh payment, even if the
 // previous session looks reusable or its start timestamp is missing. CDX 2026-12-16
@@ -255,6 +352,39 @@ expect(count($requests), 1, 'reuse only polls');
 expect($requests[0][1]['method'], 'GET', 'reuse request method');
 expect($order->saved_meta, $existing, 'attempt metadata unchanged on reuse');
 expect($lock_held, false, 'reuse releases lock');
+
+// Vipps can accept replacement B even if the POST times out. A poll of B
+// must never redirect the customer to expired attempt A. CDX 2026-12-22
+setup_payment(new WC_Order('failed', 'vipps', $existing + [
+    '_vipps_express_checkout'=>1, '_vipps_needs_shipping'=>true,
+    '_vipps_limited_session'=>'old-return', '_vipps_authtoken'=>'old-callback',
+    '_vipps_recovery_session'=>'old-recovery',
+]), 'EXPIRED');
+$interrupt = true;
+expect($gateway->process_payment(42), [], 'timeout starting replacement');
+$interrupt = false;
+$replacement = json_decode($requests[1][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+parse_str(parse_url($replacement['returnUrl'], PHP_URL_QUERY), $args);
+expect($order->saved_meta['_vipps_orderid'], $reference . '-1', 'replacement reference persisted');
+expect(isset($order->saved_meta['_vipps_orderurl']), false, 'discard expired URL');
+expect(isset($order->saved_meta['_vipps_recovery_session']), false, 'discard expired recovery token');
+expect($order->saved_meta['_vipps_init_timestamp'], 123, 'timeout does not advance initiation time');
+expect($order->saved_meta['_vipps_limited_session'], wp_hash_password($args['ls']), 'replacement return hash');
+expect($order->saved_meta['_vipps_authtoken'], wp_hash_password($replacement['shipping']['dynamicOptions']['callbackAuthorizationToken']), 'replacement shipping callback hash');
+$status_response['body'] = ['reference'=>$reference.'-1', 'state'=>'CREATED', 'aggregate'=>[], 'redirectUrl'=>'https://pay.test/replacement'];
+expect($gateway->process_payment(42), ['result'=>'success', 'redirect'=>'https://pay.test/replacement'], 'resume B from poll');
+expect(array_column(array_column($requests, 1), 'method'), ['GET','POST','GET'], 'no third payment');
+
+setup_payment(new WC_Order('pending', 'vipps', $existing));
+$status_response['body']['redirectUrl'] = 'https://pay.test/current';
+expect($gateway->process_payment(42)['redirect'], 'https://pay.test/current', 'prefer polled URL over stored URL');
+expect($order->saved_meta, $existing, 'poll does not replace saved attempt data');
+$status_response['body']['reference'] = 'another-attempt';
+expect($gateway->process_payment(42)['redirect'], $old_url, 'ignore URL for another reference');
+
+setup_payment(new WC_Order('pending', 'vipps', $existing + ['_vipps_checkout_session'=>['token'=>'session']]));
+$status_response['body']['redirectUrl'] = 'https://pay.test/unused';
+expect($gateway->process_payment(42)['redirect'], $old_url, 'hosted session keeps its own redirect');
 
 setup_payment(new WC_Order('failed', 'vipps', $existing + ['_vipps_retry_count' => 1, '_vipps_attempt_finalized' => true]), 'EXPIRED');
 expect($gateway->process_payment(42), ['result' => 'success', 'redirect' => 'https://pay.test/' . $reference . '-2'], 'expired attempt redirect');
@@ -382,9 +512,16 @@ expect($gateway->process_payment(42), [], 'interrupted initiation');
 $interrupt = false;
 expect(str_contains($notices[0][0], 'temporarily unavailable'), true, 'transport failure follows temporary initiation path');
 expect($order->saved_meta['_vipps_msn'], '111111', 'timeout retains MSN');
+expect(isset($order->saved_meta['_vipps_init_timestamp']), false, 'no timestamp for an interrupted first start');
+$before = $order->saved_meta;
+$interrupt = true;
+expect($gateway->process_payment(42), [], 'interrupted replay of same reference');
+$interrupt = false;
+expect($order->saved_meta['_vipps_limited_session'], $before['_vipps_limited_session'], 'failed replay keeps original return hash');
+expect($order->saved_meta['_vipps_authtoken'], $before['_vipps_authtoken'], 'failed replay keeps original callback hash');
 $gateway->selected = '222222';
 expect($gateway->process_payment(42), [], 'MSN protected even without an initiation timestamp');
-expect(count($requests), 1, 'no second POST across environments');
+expect(count($requests), 2, 'no additional POST across environments');
 
 setup_payment(new WC_Order());
 $api = $gateway->api;

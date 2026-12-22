@@ -458,7 +458,7 @@ class VippsApi {
 
         $receiptdata = $this->get_receipt_data($order);
         if (empty($receiptdata)) {
-            $this->log(__("Could not send receipt to Vipps: ", 'woo-vipps') . $order->getId(), 'error');
+            $this->log(__("Could not send receipt to Vipps: ", 'woo-vipps') . $order->get_id(), 'error');
             return false;
         }
         try {
@@ -531,43 +531,28 @@ class VippsApi {
 
     // Initiate payment via the epayment API; Express Checkout will still use Ecomm/v2 IOK 2023-12-13
     // Not any more: Express Checkout is started if the logistics parameters are set. IOK 2025-06-19
-    public function epayment_initiate_payment($phone,$order,$returnurl,$authtoken,$idempotency_key=null) {
+    /**
+     * Send a wallet, card or Express payment prepared by VippsPaymentLifecycle.
+     * The order supplies the amount, currency and receipt. The attempt supplies
+     * the merchant, reference, idempotency key, return URL, callback token,
+     * phone and any fixed shipping options. See payment/api/README.md. CDX 2026-12-22
+     */
+    public function epayment_initiate_payment($order, array $attempt) {
         $command = 'epayment/v1/payments';
-        $msn = $this->get_start_msn($order);
-        $subkey = $this->get_key($msn);
-        $prefix = $this->get_orderprefix();
-        $static_shipping = $order->get_meta('_vipps_static_shipping');
-        $needs_shipping = $order->get_meta('_vipps_needs_shipping');
-
-        if (!$subkey) {
+        $msn = $attempt['msn'];
+        $headers = $msn ? $this->get_headers($msn) : null;
+        if (!$headers) {
             throw new VippsAPIConfigurationException(__('The Vipps gateway is not correctly configured.','woo-vipps'));
-            $this->log(__('The Vipps gateway is not correctly configured.','woo-vipps'),'error');
         }
-        if (!$msn) {
-            throw new VippsAPIConfigurationException(__('The Vipps gateway is not correctly configured.','woo-vipps'));
-            $this->log(__('The Vipps gateway is not correctly configured.','woo-vipps'),'error');
-        }
-
-        if (!$idempotency_key) $idempotency_key = $order->get_order_key();
-        
-        // We now support two gateways: 'vipps' and 'vipps_card' for credit card payments.
+        $headers['Idempotency-Key'] = $attempt['idempotency_key'];
+        $vippsorderid = $attempt['reference'];
+        $phone = $attempt['phone'];
+        $authtoken = $attempt['callback_token'];
+        $static_shipping = $attempt['static_shipping'];
+        $orderid = $order->get_id();
         $gateway = $order->get_payment_method();
-
-        // Make sure to clean up old metas, since we now support restarting order payment with Vipps retry sesssions,
-        // so these may be set and cause conflicts. LP 2026-03-11
-        if (VippsExpress::is_order_populated($order)) {
-            $order->delete_meta_data('_vipps_checkout_session');
-            $order->delete_meta_data('_vipps_express_checkout'); // note: This is also set for Checkout. LP 2026-03-12
-            $order->delete_meta_data('_vipps_init_timestamp');
-            $order->delete_meta_data('_vipps_callback_timestamp');
-            $order->delete_meta_data('_vipps_capture_timestamp');
-            $order->delete_meta_data('_vipps_refund_timestamp');
-            $order->delete_meta_data('_vipps_cancel_timestamp');
-        }
-
-        $headers = $this->get_headers($msn);
-
         $express = $order->get_meta('_vipps_express_checkout');
+        $needs_shipping = $order->get_meta('_vipps_needs_shipping');
 
         // Make it easier to find express checkout orders in Vipps' backend IOK 2025-10-29
         if ($express) {
@@ -576,49 +561,7 @@ class VippsApi {
         // And credit card payments the same IOK 2026-05-27
         if ($gateway == 'vipps_card') {
             $headers['Vipps-System-Plugin-Name'] = 'woo-vipps-card';  
-        } 
-
-        // We will use this to retrieve the orders in the callback, since the prefix can change in the admin interface. IOK 2018-05-03
-        // This is really for the new epayment api only, but we do this to ensure we use the same logic. For short prefixes and order numbers.
-        // Pad orderid with 0 to the left so the entire vipps-orderid/reference is at least 8 chars long. IOK 2022-04-06
-        $orderid = $order->get_id();
-        $woovippsid = $prefix . $orderid;
-        $len = strlen($woovippsid);
-        if ($len < 8) { # max is 50 so that would probably not be an issue
-            $padwith =  8  - strlen($prefix);
-            $paddedid = str_pad("".$orderid, $padwith, "0", STR_PAD_LEFT);
-            $woovippsid = $prefix . $paddedid;
         }
-        $vippsorderid =  apply_filters('woo_vipps_orderid', $woovippsid, $prefix, $order);
-
-        // Retry sessions: add retry index to reference and idempotency key. Note: reusing idempotency key even 
-        // with a different reference will result in fail. We also dont want to regenerate the order key (which is used as idempotency key by default)
-        // since that may have unwanted effects (e.g. links in session/emails may stop working). LP 2026-03-13
-        // https://developer.vippsmobilepay.com/docs/knowledge-base/orderid/#handling-multiple-payment-attempts-for-the-same-order
-        $retrycount = intval($order->get_meta('_vipps_retry_count'));
-        if ($retrycount) {
-            $vippsorderid .= "-$retrycount";
-            $idempotency_key .= "-$retrycount";
-        }
-        $headers['Idempotency-Key'] = $idempotency_key;
-
-        // A callback for the previous reference tells us nothing about delivery
-        // for this attempt. Keep the receipt time if we reuse the reference. CDX 2026-12-17
-        if ($order->get_meta('_vipps_orderid') !== $vippsorderid) {
-            $order->delete_meta_data('_vipps_callback_received_at');
-            $order->delete_meta_data('_vipps_periodic_check_started');
-        }
-        $order->update_meta_data('_vipps_api', 'epayment');
-        $order->update_meta_data('_vipps_prefix',$prefix);
-        $order->update_meta_data('_vipps_orderid', $vippsorderid);
-        $order->update_meta_data('_vipps_msn', (string) $msn);
-        $order->set_transaction_id($vippsorderid); // The Vipps order id is probably the clossest we are getting to a transaction ID IOK 2019-03-04
-        $order->delete_meta_data('_vipps_static_shipping'); // Don't need this any more
-        $order->save();
-
-        $callback = $this->gateway->payment_callback_url($authtoken, $orderid);
-        $fallback = $returnurl;
-
 
         $data = [];
         $data['reference'] = $vippsorderid;
@@ -636,7 +579,7 @@ class VippsApi {
         }
 
         $data['amount'] = ['currency' => $order->get_currency(), 'value' => round(wc_format_decimal($order->get_total(),'') * 100)]; 
-        $data['returnUrl'] = $fallback;
+        $data['returnUrl'] = $attempt['return_url'];
 
         $data['customer'] = [];
 
@@ -649,12 +592,6 @@ class VippsApi {
             }
             $data['customer'] = apply_filters('woo_vipps_payment_customer_data',$data['customer'],$orderid);
         }
-
-        // Store the original orderid as metadata, so we can retrieve it if neccessary IOK 2023-12-21
-        $metadata = [];
-        $metadata['orderid'] = $orderid;
-        $metadata = apply_filters('woo_vipps_payment_metadata', $metadata, $orderid);
-        $data['metadata'] = $metadata;
 
         // We will not normally ask for user info, but if this is an express checkout order, we do want name, email, phone and maybe address.
         // A filter will allow advanced users to add scope for their own usage.
@@ -717,11 +654,11 @@ class VippsApi {
         }
 
         // Epayment can send the receipt already in the initiate call, so lets do it. IOK 2023-12-23
-        $receiptdata = $this->get_receipt_data($order);
-        if (!empty($receiptdata)) {
+        if ($attempt['include_receipt']) {
+            $receiptdata = $this->get_receipt_data($order);
+            if (!empty($receiptdata)) {
                 $data['receipt'] = $receiptdata;
-                $order->update_meta_data('_vipps_receipt_sent', true);
-                $order->save();
+            }
         }
 
         // The 'shipping' setting is to be set if and only if we are using Express Checkout *and* the order does in fact 
@@ -742,7 +679,8 @@ class VippsApi {
 
         if ($data['receipt'] ?? false) {
             // Please note: If expiresAt is added, a receipt must also be added.
-            // expiresAt -- control expiry of payment., must be more than 10 minutes, less than 28 days.
+            // expiresAt controls how long the customer can approve the request.
+            // It does not extend the capture deadline after authorization. CDX 2026-12-22
             // format is RFC 3339 so yyyy-mm-ddTH:i:sZ gmt. 
             // These are for payments that can wait for fullfillment for quite a while, not very well suited for normal Woo stores where stock is
             // an issue. IOK 2023-12-13
@@ -759,26 +697,8 @@ class VippsApi {
             if ($expiresAt) $data['expiresAt'] = $expiresAt;
         }
 
-        // Arbitrary metadata that will be retrieved in payment responses. Please note, key length is <= 100, value <= 500, max elements is 5
-        $metadata_raw = [];
-        $metadata_filtered = apply_filters('woo_vipps_payment_metadata', $metadata_raw, $orderid);
-        $metadata = [];
-        $i = 0;
-        foreach($metadata_filtered as $key => $value) {
-            if (strlen($key)>100 || strlen($value) > 500) {
-               $this->log(sprintf(__('Could not add key %1$s to payment metadata of order %2$s - key or value is too long (100, 500 respectively)', 'woo-vipps'), $key, $orderid));
-               continue;
-            }
-            $i++;
-            if ($i > 5) {
-               $this->log(sprintf(__('Could not add all keys to the payment metadata of order %1$s - only 5 items are allowed', 'woo-vipps'), $orderid));
-               break;
-            }
-            $metadata[$key] = $value;
-        }
-        if (!empty($metadata)) {
-           $data['metadata'] = $metadata;
-        }
+        $custom_metadata = apply_filters('woo_vipps_payment_metadata', [], $orderid);
+        $data['metadata'] = $this->payment_metadata($orderid, $custom_metadata);
 
         // terms of sale (+privacy) for express. LP 2026-10-20
         if ($express && 'app' == $this->gateway->get_option('expresscheckout_termscheckbox')) {
@@ -815,11 +735,39 @@ class VippsApi {
         // Now for QR, this value will be an URL to the QR code, or the target URL. If the flow is PUSH_MESSAGE, nothing will be returned.
         $res = $this->http_call($msn,$command,$data,'POST',$headers,'json');
 
+        // Report what the final payload included only after the POST succeeds.
+        // The lifecycle saves this with the payment URL. CDX 2026-12-22
+        $res['receipt_sent'] = !empty($data['receipt']);
+
         // Backwards compatibility: Previous API returned this as an URL. We also get a 'reference' back, the Vipps Order Id
         $res['url'] = $res['redirectUrl'] ?? false;
         return $res;
     }
 
+
+    /**
+     * Reserve one of the five ePayment metadata fields for the Woo order ID.
+     * Keep the first four valid custom fields in filter order. CDX 2026-12-22
+     */
+    private function payment_metadata($orderid, $fields) {
+        // Store the original orderid as metadata, so we can retrieve it if neccessary IOK 2023-12-21
+        $metadata = ['orderid' => $orderid];
+        if (!is_array($fields)) return $metadata;
+
+        foreach ($fields as $key => $value) {
+            if ($key === 'orderid' || !is_scalar($value)) continue;
+            if (strlen($key) > 100 || strlen((string) $value) > 500) {
+                $this->log(sprintf(__('Could not add key %1$s to payment metadata of order %2$s - key or value is too long (100, 500 respectively)', 'woo-vipps'), $key, $orderid));
+                continue;
+            }
+            if (count($metadata) >= 5) {
+                $this->log(sprintf(__('Could not add all keys to the payment metadata of order %1$s - only 5 items are allowed', 'woo-vipps'), $orderid));
+                break;
+            }
+            $metadata[$key] = $value;
+        }
+        return $metadata;
+    }
 
     // This is Checkout IOK 2021-06-19
     // Updated for V3 2023-01-09

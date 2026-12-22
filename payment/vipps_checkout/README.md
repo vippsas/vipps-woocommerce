@@ -24,7 +24,7 @@ The `checkoutcreateuser` setting allows customer creation. Hosted billing emails
 
 ## Stock hold
 
-When Woo proposes cancelling an unpaid order with a saved hosted session, [payment lifecycle](../lifecycle/README.md#when-woos-stock-hold-expires) loads the class on demand even if the activation option is absent. [can_cancel_unpaid_order()](VippsCheckout.class.php#L1666) protects `PaymentInitiated` and `PaymentSuccessful`. If the [session lookup](../api/VippsApi.class.php#L1116) returns `ERROR`, the store cannot tell whether payment succeeded, so it leaves the order for Woo’s next check. `EXPIRED` allows cancellation.
+When Woo proposes cancelling an unpaid order with a saved hosted session, [payment lifecycle](../lifecycle/README.md#when-woos-stock-hold-expires) loads the class on demand even if the activation option is absent. [can_cancel_unpaid_order()](VippsCheckout.class.php#L1666) protects `PaymentInitiated` and `PaymentSuccessful`. If the [session lookup](../api/VippsApi.class.php#L1067) returns `ERROR`, the store cannot tell whether payment succeeded, so it leaves the order for Woo’s next check. `EXPIRED` allows cancellation.
 
 When the cart changes, [abandonVippsCheckoutOrder()](VippsCheckout.class.php#L1345) clears the browser’s pending order ID and address hash. It uses the same session check before cancelling the old order. On `ERROR` or an exception, the shopper can start over while the old order stays pending for reconciliation. Only a cancelled order is marked for [scheduled cleanup](../express/README.md#abandoned-partial-orders).
 

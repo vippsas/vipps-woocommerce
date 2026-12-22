@@ -6,13 +6,13 @@
 
 | Symptom or change | Client and caller |
 | --- | --- |
-| Wrong reference, amount, payment method, customer scope or redirect | [epayment_initiate_payment()](VippsApi.class.php#L527) builds wallet, card and Express requests. The [lifecycle module](../lifecycle/README.md) decides whether to reuse an attempt or start another. |
-| Payment status or history | [epayment_get_payment() and epayment_get_payment_log()](VippsApi.class.php#L1248) read payment details and events. Follow the [gateway](../gateways/WC_Gateway_Vipps.class.php#L2119) for order updates and compatibility with older status formats. |
-| Cancel, capture or refund | [ePayment operations](VippsApi.class.php#L1153) use the stored reference and caller-supplied request IDs. Check the [gateway operations job](../../refactor/refactor-jobs/payment-operations.md) before changing amounts or retry behavior. |
-| Hosted session | [initiate_checkout()](VippsApi.class.php#L813) and [modify, expire and read](VippsApi.class.php#L1045) serve [hosted Vipps Checkout](../vipps_checkout/README.md). |
-| Webhook registration | [List, register and delete](VippsApi.class.php#L133) accept an MSN. The [gateway](../gateways/WC_Gateway_Vipps.class.php#L2719) manages local registrations. [Vipps](../Vipps.class.php#L2377) verifies incoming events. |
-| Receipt or image | [Image upload](VippsApi.class.php#L233), [receipt data](VippsApi.class.php#L297) and [receipt submission](VippsApi.class.php#L436) also affect order metadata. Check the [gateway caller](../gateways/WC_Gateway_Vipps.class.php#L2436). |
-| Merchant QR redirects | [Redirect operations and image download](VippsApi.class.php#L1329) serve the [QR admin module](../admin/qr-codes/README.md). Payment initiation has a separate QR flow. |
+| Wrong reference, amount, payment method, customer scope or redirect | [epayment_initiate_payment()](VippsApi.class.php#L540) builds wallet, card and Express requests. The [lifecycle module](../lifecycle/README.md) decides whether to reuse an attempt or start another. |
+| Payment status or history | [epayment_get_payment() and epayment_get_payment_log()](VippsApi.class.php#L1204) read payment details and events. Follow the [gateway](../gateways/WC_Gateway_Vipps.class.php#L2119) for order updates and compatibility with older status formats. |
+| Cancel, capture or refund | [ePayment operations](VippsApi.class.php#L1109) use the stored reference and caller-supplied request IDs. Check the [gateway operations job](../../refactor/refactor-jobs/payment-operations.md) before changing amounts or retry behavior. |
+| Hosted session | [initiate_checkout()](VippsApi.class.php#L769) and [modify, expire and read](VippsApi.class.php#L1001) serve [hosted Vipps Checkout](../vipps_checkout/README.md). |
+| Webhook registration | [List, register and delete](VippsApi.class.php#L143) accept an MSN. The [gateway](../gateways/WC_Gateway_Vipps.class.php#L2719) manages local registrations. [Vipps](../Vipps.class.php#L2377) verifies incoming events. |
+| Receipt or image | [Image upload](VippsApi.class.php#L240), [receipt data](VippsApi.class.php#L304) and [receipt submission](VippsApi.class.php#L443) also affect order metadata. Check the [gateway caller](../gateways/WC_Gateway_Vipps.class.php#L2519). |
+| Merchant QR redirects | [Redirect operations and image download](VippsApi.class.php#L1285) serve the [QR admin module](../admin/qr-codes/README.md). Payment initiation has a separate QR flow. |
 
 ## Merchant selection and authentication
 
@@ -26,14 +26,38 @@ Test mode, including `VIPPS_TEST_MODE`, requires a separate test MSN, client ID,
 
 ## Order writes and retries
 
-[Request construction](VippsApi.class.php#L585) applies `woo_vipps_orderid` before adding the retry suffix to both the reference and idempotency key. Both ePayment and hosted Checkout save `_vipps_msn`, `_vipps_orderid` and the Woo transaction ID **before sending the request**. A saved reference alone cannot establish whether the provider accepted the attempt. Preserve that ordering, the [final payload filter](VippsApi.class.php#L800) and the legacy `url` response field when changing initiation. See the [initiation baseline](../../refactor/refactor-jobs/payment-initiation-baseline.md).
+Start through `WC_Gateway_Vipps::process_payment()`. The [lifecycle](../lifecycle/README.md#one-order-several-attempts) decides whether to reuse, recover or replace a payment. It saves the reference, transaction ID, MSN and new attempt’s token hashes before calling the client. A saved reference alone cannot establish whether Vipps accepted the request.
+
+The PHP signature changed in 7.0. `epayment_initiate_payment($order, array $attempt)` replaces the old positional arguments. The lifecycle supplies these fields:
+
+| Field | Purpose |
+| --- | --- |
+| `msn`, `reference`, `idempotency_key` | Identify the merchant, payment and creation request. Send these values unchanged. |
+| `return_url`, `callback_token` | Send the browser back to the store and authenticate dynamic shipping requests. Keep both out of logs. |
+| `phone`, `static_shipping` | Supply optional customer input and any fixed Express rates removed from the order during preparation. |
+| `include_receipt` | Include order lines when the merchant permits receipts and the order has all its shipping information. |
+
+The client assembles the payload from the attempt and Woo order, applies the [final payload filter](VippsApi.class.php#L733), sends the request and exposes `redirectUrl` under the legacy `url` key too. Hosted Checkout still prepares its own session reference in `initiate_checkout()`. See the [API follow-ups](../../refactor/refactor-jobs/api.md) and [initiation tests](../../tests/payment-initiation.php).
+
+### When does the app get the receipt?
+
+[Vipps order details are immutable](https://developer.vippsmobilepay.com/docs/APIs/order-management-api/order-management-api-guide/). Wallet, card and Express payments without outstanding shipping choices can include the receipt at initiation. For Express with shipping, even a fixed list of rates leaves the choice to the customer. Wait until the partial order has been populated. The existing `payment_complete_at_shutdown()` request then sends the receipt through Order Management with the selected shipping line and VAT.
+
+The gateway checks **Send receipt to app** and `woo_vipps_send_receipt` before including a receipt and again at payment completion. A filter may therefore run twice. The unrestricted final payload filter can still change the request. On successful creation, the client reports whether the final payload included a receipt as `receipt_sent`. The lifecycle saves `_vipps_receipt_sent` with the payment URL and clears it for a new reference. The later `add_receipt()` skips a marked payment and otherwise sets the marker after successful submission. Delivery remains best effort. A timeout can leave delivery uncertain.
+
+The plugin only applies `woo_vipps_payment_expires_at` when including an initial receipt. [Long-lived requests](https://developer.vippsmobilepay.com/docs/APIs/epayment-api/api-guide/features/long-living-payments/) extend the customer's approval window. Capture deadlines are separate. Hosted Checkout retains its own order summary and receipt handling.
+
+
+### Payment metadata
+
+`woo_vipps_payment_metadata` runs once per ePayment creation request. It receives an empty array and the Woo order ID. Return custom fields in priority order. The plugin adds the original Woo ID as `orderid` after the filter, even when the payment reference has a retry suffix. That leaves four of the five fields for extensions. The client keeps the first four valid custom entries and enforces the existing key and value limits of 100 and 500 bytes. The final `woo_vipps_epayment_initiate_payment_data` filter can still override the entire request. Use the dedicated metadata filter to add fields without accidentally dropping `orderid`.
 
 ## Transport and errors
 
-[http_call()](VippsApi.class.php#L1399) uses WordPress HTTP, accepts absolute URLs and wraps non-JSON content such as SVG in `message`.
+[http_call()](VippsApi.class.php#L1349) uses WordPress HTTP, accepts absolute URLs and wraps non-JSON content such as SVG in `message`.
 
 - If WordPress returns `WP_Error`, the client throws `TemporaryVippsAPIException` with the MSN and the WordPress message. There is no HTTP status, so `responsecode` stays null. For repeated timeouts, check whether the merchant’s firewall allows outbound requests to the selected API endpoint.
-- [handle_http_response()](VippsApi.class.php#L1468) treats a missing response code and HTTP 502 as temporary. An actual HTTP 500 remains a general `VippsAPIException`. HTTP 409 maps to `VippsAPIDuplicateOrderId`.
+- [handle_http_response()](VippsApi.class.php#L1418) treats a missing response code and HTTP 502 as temporary. An actual HTTP 500 remains a general `VippsAPIException`. HTTP 409 maps to `VippsAPIDuplicateOrderId`.
 - Token retrieval propagates temporary failures. The admin connection check reports the diagnostic and still marks the check unsuccessful. Other token exceptions are wrapped in `VippsAPIConfigurationException`.
 
 A timeout does not tell us whether Vipps processed a request. The client does not automatically resend it. Check the existing payment before starting another attempt.

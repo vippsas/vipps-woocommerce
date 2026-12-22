@@ -5,7 +5,7 @@
 ## From a local post to a merchant redirect
 
 1. [save_post()](VippsQRCodeController.class.php#L394) records the destination type in `_vipps_qr_urltype` and the product or page ID in `_vipps_qr_pid`. It resolves a permalink or accepts a literal URL. **Write `_vipps_qr_url` last.** Its metadata filter starts synchronization before WordPress stores the URL.
-2. [synch_url()](VippsQRCodeController.class.php#L484) uses `_vipps_qr_id` to identify the remote redirect. New IDs default to the gateway prefix, `-qr-` and the post slug, filtered by `woo_vipps_qr_id`. Imported posts retain the remote ID. When `_vipps_qr_stored` is set, the controller looks up the existing redirect through [VippsApi](../../api/VippsApi.class.php#L1329).
+2. [synch_url()](VippsQRCodeController.class.php#L484) uses `_vipps_qr_id` to identify the remote redirect. New IDs default to the gateway prefix, `-qr-` and the post slug, filtered by `woo_vipps_qr_id`. Imported posts retain the remote ID. When `_vipps_qr_stored` is set, the controller looks up the existing redirect through [VippsApi](../../api/VippsApi.class.php#L1285).
 3. The controller creates missing redirects or updates existing ones. An unchanged URL with an existing redirect and cached image skips the update. The downloaded SVG lives in `_vipps_qr_img`. Returning false from the metadata filter prevents the URL write on failure. Check the log and `_vipps_qr_errors` for edit-screen feedback.
 4. [Trash and permanent deletion](VippsQRCodeController.class.php#L446) attempt to delete the remote redirect and clear its local ID, image and stored flag. Restoring a post uses its saved URL to recreate the redirect. Use a disposable code when testing this path.
 

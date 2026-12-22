@@ -2476,6 +2476,14 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $order->payment_complete();
     }
 
+    /**
+     * Check the merchant's receipt preference for this order. The filter can
+     * run at payment initiation and again after payment. CDX 2026-12-22
+     */
+    public function should_send_receipt($order) {
+        return apply_filters('woo_vipps_send_receipt', $this->get_option('sendreceipts') == 'yes', $order);
+    }
+
     // Hook run by Woo after order is complete (authorized or sale). We'll add receipt info etc here.
     public function order_payment_complete ($orderid) {
         $order = wc_get_order($orderid);
@@ -2516,8 +2524,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         }
         try {
  
-            $sendreceipt = apply_filters('woo_vipps_send_receipt', ($this->get_option('sendreceipts') == 'yes'), $order);
-            if ($sendreceipt) {
+            if ($this->should_send_receipt($order)) {
                 $this->api->add_receipt($order);
                 $this->order_add_vipps_categories($order);
             }

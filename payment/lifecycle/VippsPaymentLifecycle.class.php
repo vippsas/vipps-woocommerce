@@ -107,24 +107,7 @@ final class VippsPaymentLifecycle {
                     $order->set_status('pending', __('Setting order status to pending to start payment', 'woo-vipps'));
                 }
 
-                $authtoken = $gateway->generate_authtoken();
-
-                // IOK 2019-11-19 We have to do this because even though we actually store the order ID in the
-                // session, we can a) be redirected to another browser than the one with
-                // the session, and b) some plugins wipe the session for guest purchases.
-                // So we might need to restore (enough of the) session to get to the thank you page, even if the session is gone
-                // or in another castle.
-                // IOK 2023-01-23 store the limited session in the order instead and separated it from the authtoken
-                // IOK 2026-12-02 Now replaces the _vipps_pending_order entirely
-                $limited_session = $gateway->generate_authtoken();
-                $returnurl = add_query_arg('ls',$limited_session,$returnurl);
-                $returnurl = add_query_arg('id', $order_id, $returnurl);
-
-                // The requestid is actually for replaying the request, but I get 402 if I retry with the same Orderid.
-                // Still, if we want to handle transient error conditions, then that needs to be extended here (timeouts, etc)
-                // Update: replaced requestid with new idempotency key, moved this into epayment_initiate_payment. LP 2026-03-13
-                $content =  $gateway->api->epayment_initiate_payment($phone,$order,$returnurl,$authtoken);
-
+                $content = self::initiate_payment_attempt($gateway, $order, $msn, $phone, $returnurl);
                 $url = $content['url'];
                 $vippstamp = time();
 
@@ -133,12 +116,6 @@ final class VippsPaymentLifecycle {
                 $sessionorders[$order_id] = 1;
                 WC()->session->set('_vipps_session_orders',$sessionorders);
 
-                if ($authtoken) {
-                    $order->update_meta_data('_vipps_authtoken',wp_hash_password($authtoken));
-                }
-                if ($limited_session) {
-                    $order->update_meta_data('_vipps_limited_session',wp_hash_password($limited_session));
-                }
                 // Store the "session URL" for restarts of the order in the same session context. IOK 2022-11-02
                 $order->update_meta_data('_vipps_init_timestamp',$vippstamp);
                 $order->update_meta_data('_vipps_orderurl', $url);
@@ -195,6 +172,135 @@ final class VippsPaymentLifecycle {
     }
 
     /**
+     * Keep the reference, payment URL and both authentication tokens together.
+     * A new reference can be recovered by polling after a timeout, so its tokens
+     * must already be saved. A failed POST for the same reference must leave
+     * the existing payment's tokens usable. CDX 2026-12-22
+     */
+    private static function initiate_payment_attempt($gateway, $order, $msn, $phone, $returnurl) {
+        $order_id = $order->get_id();
+        $authtoken = $gateway->generate_authtoken();
+
+        // IOK 2019-11-19 We have to do this because even though we actually store the order ID in the
+        // session, we can a) be redirected to another browser than the one with
+        // the session, and b) some plugins wipe the session for guest purchases.
+        // So we might need to restore (enough of the) session to get to the thank you page, even if the session is gone
+        // or in another castle.
+        // IOK 2023-01-23 store the limited session in the order instead and separated it from the authtoken
+        // IOK 2026-12-02 Now replaces the _vipps_pending_order entirely
+        $limited_session = $gateway->generate_authtoken();
+        $returnurl = add_query_arg('ls',$limited_session,$returnurl);
+        $returnurl = add_query_arg('id', $order_id, $returnurl);
+
+        $previous_reference = $order->get_meta('_vipps_orderid');
+        $attempt = self::prepare_payment_attempt($gateway, $order, $msn);
+        $attempt['phone'] = $phone;
+        $attempt['return_url'] = $returnurl;
+        $attempt['callback_token'] = $authtoken;
+
+        $new_reference = $previous_reference !== $attempt['reference'];
+        if ($new_reference) {
+            // Each payment reference has its own receipt. CDX 2026-12-22
+            $order->delete_meta_data('_vipps_receipt_sent');
+            $order->delete_meta_data('_vipps_orderurl');
+            $order->delete_meta_data('_vipps_recovery_session');
+            self::set_attempt_tokens($order, $authtoken, $limited_session);
+
+            // A callback for the previous reference tells us nothing about delivery
+            // for this attempt. Keep the receipt time if we reuse the reference. CDX 2026-12-17
+            $order->delete_meta_data('_vipps_callback_received_at');
+            $order->delete_meta_data('_vipps_periodic_check_started');
+        }
+        $order->save();
+
+        // Vipps receipts cannot be replaced. When the customer chooses shipping
+        // in the app, wait until payment_complete_at_shutdown() can include the
+        // selected shipping line and its tax in the receipt. CDX 2026-12-22
+        $awaiting_shipping = $order->get_meta('_vipps_express_checkout') && $order->get_meta('_vipps_needs_shipping');
+        $attempt['include_receipt'] = !$awaiting_shipping && $gateway->should_send_receipt($order);
+        $content = $gateway->api->epayment_initiate_payment($order, $attempt);
+        if ($content['receipt_sent']) {
+            $order->update_meta_data('_vipps_receipt_sent', true);
+        }
+        if (!$new_reference) {
+            // process_payment saves these with the returned URL. CDX 2026-12-22
+            self::set_attempt_tokens($order, $authtoken, $limited_session);
+        }
+        return $content;
+    }
+
+    private static function set_attempt_tokens($order, $authtoken, $limited_session) {
+        $order->update_meta_data('_vipps_authtoken', wp_hash_password($authtoken));
+        $order->update_meta_data('_vipps_limited_session', wp_hash_password($limited_session));
+    }
+
+    /**
+     * Build the ePayment identity for a start already approved under the order
+     * lock. Stage order changes for the caller to save with the attempt tokens.
+     * Fixed shipping options travel with this request only. CDX 2026-12-22
+     */
+    private static function prepare_payment_attempt($gateway, $order, $msn): array {
+        if (!$msn || !$gateway->api->get_key($msn)) {
+            throw new VippsAPIConfigurationException(__('The Vipps gateway is not correctly configured.','woo-vipps'));
+        }
+        $static_shipping = $order->get_meta('_vipps_static_shipping');
+
+        // Make sure to clean up old metas, since we now support restarting order payment with Vipps retry sesssions,
+        // so these may be set and cause conflicts. LP 2026-03-11
+        if (VippsExpress::is_order_populated($order)) {
+            $order->delete_meta_data('_vipps_checkout_session');
+            $order->delete_meta_data('_vipps_express_checkout'); // note: This is also set for Checkout. LP 2026-03-12
+            $order->delete_meta_data('_vipps_init_timestamp');
+            $order->delete_meta_data('_vipps_callback_timestamp');
+            $order->delete_meta_data('_vipps_capture_timestamp');
+            $order->delete_meta_data('_vipps_refund_timestamp');
+            $order->delete_meta_data('_vipps_cancel_timestamp');
+        }
+
+        // We will use this to retrieve the orders in the callback, since the prefix can change in the admin interface. IOK 2018-05-03
+        // Pad orderid with 0 to the left so the entire vipps-orderid/reference is at least 8 chars long. IOK 2022-04-06
+        $orderid = $order->get_id();
+        $prefix = $gateway->get_orderprefix();
+        $woovippsid = $prefix . $orderid;
+        $len = strlen($woovippsid);
+        if ($len < 8) { # max is 50 so that would probably not be an issue
+            $padwith =  8  - strlen($prefix);
+            $paddedid = str_pad("".$orderid, $padwith, "0", STR_PAD_LEFT);
+            $woovippsid = $prefix . $paddedid;
+        }
+        $vippsorderid =  apply_filters('woo_vipps_orderid', $woovippsid, $prefix, $order);
+
+        // The requestid is actually for replaying the request, but I get 402 if I retry with the same Orderid.
+        // Still, if we want to handle transient error conditions, then that needs to be extended here (timeouts, etc)
+        // Update: replaced requestid with new idempotency key, moved this into epayment_initiate_payment. LP 2026-03-13
+        // The lifecycle now chooses the key together with the reference. CDX 2026-12-22
+        // Retry sessions: add retry index to reference and idempotency key. Note: reusing idempotency key even
+        // with a different reference will result in fail. We also dont want to regenerate the order key (which is used as idempotency key by default)
+        // since that may have unwanted effects (e.g. links in session/emails may stop working). LP 2026-03-13
+        // https://developer.vippsmobilepay.com/docs/knowledge-base/orderid/#handling-multiple-payment-attempts-for-the-same-order
+        $idempotency_key = $order->get_order_key();
+        $retrycount = intval($order->get_meta('_vipps_retry_count'));
+        if ($retrycount) {
+            $vippsorderid .= "-$retrycount";
+            $idempotency_key .= "-$retrycount";
+        }
+
+        $order->update_meta_data('_vipps_api', 'epayment');
+        $order->update_meta_data('_vipps_prefix',$prefix);
+        $order->update_meta_data('_vipps_orderid', $vippsorderid);
+        $order->update_meta_data('_vipps_msn', (string) $msn);
+        $order->set_transaction_id($vippsorderid); // The Vipps order id is probably the clossest we are getting to a transaction ID IOK 2019-03-04
+        $order->delete_meta_data('_vipps_static_shipping'); // Don't need this any more
+
+        return [
+            'msn' => $msn,
+            'reference' => $vippsorderid,
+            'idempotency_key' => $idempotency_key,
+            'static_shipping' => $static_shipping,
+        ];
+    }
+
+    /**
      * Decide what a repeated process_payment() call should do under the lock.
      * Return a redirect for reuse or recovery, [] to stop, or null to let the
      * caller create a payment. Only an approved retry advances the retry count.
@@ -210,7 +316,8 @@ final class VippsPaymentLifecycle {
             // Poll status at VMP here to verify session is still open. LP 2026-02-27
             $status = null;
             try {
-                $status = $gateway->get_payment_details($order)['status'] ?? null;
+                $details = $gateway->get_payment_details($order);
+                $status = $details['status'] ?? null;
             } catch (VippsAPIConfigurationException $e) {
                 throw $e;
             } catch (Exception $e) {
@@ -242,6 +349,15 @@ final class VippsPaymentLifecycle {
 
             // Recovery above does not start a charge. Check before reusing a URL or changing the retry count. CDX 2026-12-15
             $gateway->api->get_start_msn($order);
+
+            // A retry POST may have timed out after Vipps created the payment.
+            // Prefer the URL from the poll of this reference. Hosted Checkout
+            // uses its own session and has no ePayment landing URL. CDX 2026-12-22
+            if ($status === 'CREATED' && !$order->get_meta('_vipps_checkout_session')
+                && !empty($details['redirectUrl']) && is_string($details['redirectUrl'])
+                && ($details['reference'] ?? '') === $order->get_meta('_vipps_orderid')) {
+                $oldurl = $details['redirectUrl'];
+            }
 
             // Do we have an active session we can redirect to? LP 2026-02-27
             if ($vipps_status === 'initiated' && $oldurl) {

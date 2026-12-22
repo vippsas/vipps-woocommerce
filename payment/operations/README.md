@@ -72,7 +72,7 @@ Use one payment reference, merchant and currency throughout a calculation. The [
 | Refunded | `_vipps_refunded` | Total returned through Vipps |
 | Cancelled | `_vipps_cancelled` | Total released from the reservation without capture |
 
-These are local copies of provider amounts. [Normalization](../lifecycle/VippsPaymentLifecycle.class.php#L985) calculates balances from the payment details. [The gateway](../gateways/WC_Gateway_Vipps.class.php#L2314) stores them and also updates local amounts after successful operations. Check freshness and payment state before using them. An amount on a newly created payment alone does not establish authorization.
+These are local copies of provider amounts. [Normalization](../lifecycle/VippsPaymentLifecycle.class.php#L1091) calculates balances from the payment details. [The gateway](../gateways/WC_Gateway_Vipps.class.php#L2314) stores them and also updates local amounts after successful operations. Check freshness and payment state before using them. An amount on a newly created payment alone does not establish authorization.
 
 | Question | Calculation |
 | --- | --- |
@@ -205,9 +205,9 @@ Choose the lookup according to what the caller knows about this payment attempt.
 | `get_or_refresh_accounting($order, $gateway)` | Local amounts are sufficient if consistent. Recover incomplete or contradictory metadata on older orders. | One if the local snapshot fails |
 | `refresh_accounting($order, $gateway)` | A merchant may have captured or refunded money elsewhere. Use this in place of an existing required lookup. | One |
 
-Accounting reads the [ePayment endpoint](../api/VippsApi.class.php#L1248) directly. Hosted wallet and card payments use the same merchant credentials and payment reference, even while a Checkout session exists. See the [Checkout guide](https://developer.vippsmobilepay.com/docs/APIs/checkout-api/checkout-api-guide/) and [local API specifications](../../refactor/docs/README.md). The refresh verifies the reference, a recognized payment state, four explicit amounts, supplied currencies and accounting consistency before saving. It passes only financial details to the compatibility normalizer. Session polling, customer information and shipping remain in the payment lifecycle.
+Accounting reads the [ePayment endpoint](../api/VippsApi.class.php#L1204) directly. Hosted wallet and card payments use the same merchant credentials and payment reference, even while a Checkout session exists. See the [Checkout guide](https://developer.vippsmobilepay.com/docs/APIs/checkout-api/checkout-api-guide/) and [local API specifications](../../refactor/docs/README.md). The refresh verifies the reference, a recognized payment state, four explicit amounts, supplied currencies and accounting consistency before saving. It passes only financial details to the compatibility normalizer. Session polling, customer information and shipping remain in the payment lifecycle.
 
-**Legacy Finnish bank transfers** bypass ePayment. The [Checkout lifecycle](../lifecycle/VippsPaymentLifecycle.class.php#L985) builds the captured balances for a successful transfer. A local snapshot remains available when those amounts are present. A forced refresh raises `VippsAccountingException` before making a request. Review historical orders before removing this exception with Checkout.
+**Legacy Finnish bank transfers** bypass ePayment. The [Checkout lifecycle](../lifecycle/VippsPaymentLifecycle.class.php#L1091) builds the captured balances for a successful transfer. A local snapshot remains available when those amounts are present. A forced refresh raises `VippsAccountingException` before making a request. Review historical orders before removing this exception with Checkout.
 
 A failed lookup or invalid response stops recovery. The caller must report the error and stop the operation. Never retry a failed refresh by falling back to the previous local balances.
 
@@ -220,7 +220,7 @@ The four provider amounts in order metadata already represent minor units. The r
 | `get_remaining_capturable_amount($order_total, $noncapturable)` | Outstanding capture on an open payment, checked against the reservation |
 | `VippsAccounting::calculate_refund($amount, $capturable, $refundable)` | An array with the **increase** in `noncapturable` and the **new** provider `refund` amount |
 
-The calculator can split a refund across both balances. The [current gateway](refunds.md#starting-with-a-refund) supplies only one eligible balance at a time. If that amount is zero, skip the provider refund call. The current [API client](../api/VippsApi.class.php#L1209-L1214) substitutes the order total for a zero amount.
+The calculator can split a refund across both balances. The [current gateway](refunds.md#starting-with-a-refund) supplies only one eligible balance at a time. If that amount is zero, skip the provider refund call. The current [API client](../api/VippsApi.class.php#L1165-L1170) substitutes the order total for a zero amount.
 
 Invalid inputs to `VippsAccounting` (including strings, floats and negative amounts) raise `InvalidArgumentException`. Impossible balances or requests raise [VippsAccountingException](VippsAccountingException.class.php), a subclass of `DomainException`. Catch this specific exception to handle accounting discrepancies separately from other domain errors. The caller must validate and convert stored values before use and decide how to handle errors. For example, a payment can have valid provider balances even when the reservation falls short of an edited order total. The capture calculation then fails while the provider balances remain available.
 

@@ -4,7 +4,7 @@ Future lifecycle job after [hosted Vipps Checkout retirement](hosted-checkout.md
 
 ## Before
 
-The [delayed worker](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L581) builds payment details from the event name and amount, including a synthetic aggregate. The return poll and periodic failsafe already fetch payment details from Vipps. Maintaining both representations makes it harder to tell whether the three paths will reach the same decision.
+The [delayed worker](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L687) builds payment details from the event name and amount, including a synthetic aggregate. The return poll and periodic failsafe already fetch payment details from Vipps. Maintaining both representations makes it harder to tell whether the three paths will reach the same decision.
 
 ## After
 
@@ -25,6 +25,6 @@ Agree on storage, retention and access before implementation, including how to h
 
 - Recheck the ePayment and webhook documentation against sandbox responses, especially event timing, available Express fields and retry guidance.
 - Cover ordinary and Express payments with and without a return, missing callbacks, terminal failures, delayed provider updates, failed lookups, duplicate events and a new attempt started while a job is running.
-- Compare the [callback receipt hook](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L545) and [Express status hook](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L418) before and after the change. Preserve field names, values, argument positions and timing. Remove synthetic fields only where no external contract needs them.
+- Compare the [callback receipt hook](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L651) and [Express status hook](../../payment/lifecycle/VippsPaymentLifecycle.class.php#L524) before and after the change. Preserve field names, values, argument positions and timing. Remove synthetic fields only where no external contract needs them.
 - Verify one shipping line, correct VAT, one confirmation and financial metadata available before WooCommerce completion. For any remaining direct sales, reuse fresh poll results where possible.
 - Verify the original payload is available after processing and that a stale worker cannot clear a newer event or process a retained event twice.
