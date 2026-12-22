@@ -1436,28 +1436,26 @@ class VippsApi {
         }
 
         $return = wp_remote_request($url,$args);
-        $headers = array();
-        $content=NULL;
-        $response=0;
+        if (is_wp_error($return)) {
+            // WordPress received no usable HTTP response. Keep its diagnostic
+            // (for example, a timeout caused by an outbound firewall rule).
+            // We cannot tell whether Vipps processed the request. CDX 2026-12-22
+            throw new TemporaryVippsAPIException("MSN $msn " . $return->get_error_message());
+        }
 
-        if (is_wp_error($return))  {
-            $headers['status'] = "500 " . $return->get_error_message();
-            $response = 500;
-        } else {
-            $response = wp_remote_retrieve_response_code($return);
-            $message =  wp_remote_retrieve_response_message($return);
+        $content = null;
+        $response = wp_remote_retrieve_response_code($return);
+        $message =  wp_remote_retrieve_response_message($return);
 
+        $headers = wp_remote_retrieve_headers($return);
+        $headers['status'] = "$response $message";
+        $contenttext = wp_remote_retrieve_body($return);
 
-            $headers = wp_remote_retrieve_headers($return);
-            $headers['status'] = "$response $message";
-            $contenttext = wp_remote_retrieve_body($return);
-
-            if ($contenttext) {
-                $content = @json_decode($contenttext,true);
-                // Assume we always get json, except for when we don't. IOK 2022-04-22. 
-                if (!$content && !empty($contenttext) && !preg_match("!json!i", $headers['content-type'])){
-                    $content = array('message' => $contenttext);
-                }
+        if ($contenttext) {
+            $content = @json_decode($contenttext,true);
+            // Assume we always get json, except for when we don't. IOK 2022-04-22.
+            if (!$content && !empty($contenttext) && !preg_match("!json!i", $headers['content-type'])){
+                $content = array('message' => $contenttext);
             }
         }
 

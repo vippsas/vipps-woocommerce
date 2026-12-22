@@ -38,6 +38,8 @@ class VippsAPIException extends Exception {
 }
 
 // This is for 502 bad gateway, timeouts and other errors we can expect to recover from
+// A transport failure has no HTTP status. A persistent firewall block can
+// look like a timeout, and retrying a payment may be unsafe. CDX 2026-12-22
 class TemporaryVippsAPIException extends VippsAPIException {
 }
 

@@ -90,7 +90,11 @@ function wc_get_order($id) { return $GLOBALS['pending']; }
 class HostedResume extends VippsCheckout {
     public function gateway() { return $GLOBALS['gateway']; }
     public function log($what, $type='info') { $this->gateway()->log($what, $type); }
-    public function get_vipps_checkout_status($order) { return ['sessionState'=>'SessionCreated']; }
+    public $timeout = false;
+    public function get_vipps_checkout_status($order) {
+        if ($this->timeout) throw new TemporaryVippsAPIException('Token request timed out');
+        return ['sessionState'=>'SessionCreated'];
+    }
     public function resume() { return $this->vipps_checkout_current_pending_session(); }
 }
 class WC_Order {
@@ -113,6 +117,10 @@ expect(isset($result['error']), true, 'refuse hosted restart across environments
 expect($result['session'], false, 'withhold live iframe token');
 $gateway->settings['testmode'] = 'no';
 expect($hosted->resume()['session']['token'], 'live-session', 'same-environment hosted resume');
+$hosted->timeout = true;
+expect(isset($hosted->resume()['error']), true, 'token timeout stops hosted resume');
+$hosted->timeout = false;
+expect($hosted->resume()['session']['token'], 'live-session', 'retry after timeout retains hosted session');
 $pending->completed = new DateTime();
 expect($hosted->resume()['session'], false, 'reopened order cannot reuse hosted iframe');
 $pending->completed = null;

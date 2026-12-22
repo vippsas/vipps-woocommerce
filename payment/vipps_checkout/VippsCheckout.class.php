@@ -949,7 +949,9 @@ jQuery(document).ready(function () {
             // Both the shortcode and AJAX can reopen an existing payment iframe. CDX 2026-12-15
             if ($session && !$redirect) $this->gateway()->api->get_start_msn($order);
             $session_status = $session ? $this->get_vipps_checkout_status($order) : null;
-        } catch (VippsAPIConfigurationException $e) {
+        // Token retrieval can fail before we can check the hosted session.
+        // Keep the saved session available for a later visit. CDX 2026-12-22
+        } catch (VippsAPIConfigurationException | TemporaryVippsAPIException $e) {
             $this->log($e->getMessage(), 'error');
             if ($redirect) return ['order'=>$current_pending, 'session'=>false, 'redirect'=>$redirect];
             return ['order'=>$current_pending, 'session'=>false, 'redirect'=>'',

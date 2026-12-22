@@ -2981,7 +2981,10 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 }
 
             } catch (Exception $e) {
-                $msg = __("Your client key or secret is wrong.", 'woo-vipps');
+                // A token request without a response tells us nothing about the keys. CDX 2026-12-22
+                $msg = $e instanceof TemporaryVippsAPIException
+                    ? $e->getMessage()
+                    : __("Your client key or secret is wrong.", 'woo-vipps');
                 update_option('woo-vipps-configured', 0, true);
                 return array(false, $msg);
             }

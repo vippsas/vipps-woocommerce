@@ -28,7 +28,15 @@ The [gateway](../gateways/WC_Gateway_Vipps.class.php#L399) resolves the current 
 
 ## Transport and errors
 
-[http_call()](VippsApi.class.php#L1393) uses WordPress HTTP, accepts absolute URLs and wraps non-JSON content such as SVG in `message`. [handle_http_response()](VippsApi.class.php#L1464) maps 409 to `VippsAPIDuplicateOrderId` and 502 to `TemporaryVippsAPIException`. A missing response code also takes the temporary path. A WordPress `WP_Error` is first mapped to 500, which takes the general `VippsAPIException` path. Inspect the operation wrapper before relying on a thrown exception. For example, `get_webhooks()` catches errors while `get_webhooks_raw()` propagates them.
+[http_call()](VippsApi.class.php#L1399) uses WordPress HTTP, accepts absolute URLs and wraps non-JSON content such as SVG in `message`.
+
+- If WordPress returns `WP_Error`, the client throws `TemporaryVippsAPIException` with the MSN and the WordPress message. There is no HTTP status, so `responsecode` stays null. For repeated timeouts, check whether the merchant’s firewall allows outbound requests to the selected API endpoint.
+- [handle_http_response()](VippsApi.class.php#L1468) treats a missing response code and HTTP 502 as temporary. An actual HTTP 500 remains a general `VippsAPIException`. HTTP 409 maps to `VippsAPIDuplicateOrderId`.
+- Token retrieval propagates temporary failures. The admin connection check reports the diagnostic and still marks the check unsuccessful. Other token exceptions are wrapped in `VippsAPIConfigurationException`.
+
+A timeout does not tell us whether Vipps processed a request. The client does not automatically resend it. Check the existing payment before starting another attempt.
+
+Inspect the operation wrapper before relying on a thrown exception. For example, `get_webhooks()` catches errors while `get_webhooks_raw()` propagates them.
 
 ## Checks
 

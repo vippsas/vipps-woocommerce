@@ -133,7 +133,13 @@ function do_action($hook, ...$args) {
     }
 }
 
-function is_wp_error($result) { return false; }
+class WP_Error {
+    public function get_error_message() { return 'Connection timed out'; }
+}
+function is_wp_error($result) { return $result instanceof WP_Error; }
+function sanitize_title($value) { return $value; }
+function get_transient($name) { return false; }
+function update_option($name, $value, $autoload) { $GLOBALS['options'][$name] = $value; }
 function wp_remote_retrieve_response_code($result) { return $result['status']; }
 function wp_remote_retrieve_response_message($result) { return 'test response'; }
 function wp_remote_retrieve_headers($result) { return ['content-type' => 'application/json']; }
@@ -148,7 +154,7 @@ function wp_remote_request($url, $args) {
     $body = json_decode($args['body'], true, 512, JSON_THROW_ON_ERROR);
     expect($GLOBALS['order']->saved_meta['_vipps_orderid'], $body['reference'], 'reference saved before the POST');
     expect($GLOBALS['order']->saved_meta['_vipps_msn'], $args['headers']['Merchant-Serial-Number'], 'MSN saved with reference before POST');
-    if (!empty($GLOBALS['interrupt'])) throw new TemporaryVippsAPIException('timeout');
+    if (!empty($GLOBALS['interrupt'])) return new WP_Error();
     if ($GLOBALS['overlap']) {
         $GLOBALS['overlap'] = false;
         expect($GLOBALS['gateway']->process_payment(42), [], 'second start with a busy lock');
@@ -374,6 +380,7 @@ setup_payment(new WC_Order());
 $interrupt = true;
 expect($gateway->process_payment(42), [], 'interrupted initiation');
 $interrupt = false;
+expect(str_contains($notices[0][0], 'temporarily unavailable'), true, 'transport failure follows temporary initiation path');
 expect($order->saved_meta['_vipps_msn'], '111111', 'timeout retains MSN');
 $gateway->selected = '222222';
 expect($gateway->process_payment(42), [], 'MSN protected even without an initiation timestamp');
@@ -395,3 +402,34 @@ foreach ($requests as $request) {
 $api->epayment_get_payment($reference, '222222');
 expect_merchant($requests[4], '222222', 'live.test');
 echo "Merchant selection, environment restrictions and hosted Checkout passed.\n";
+
+// Exercise the real token request as well as an order lookup with a cached token. CDX 2026-12-22
+setup_payment(new WC_Order());
+$client = new VippsApi($gateway);
+$status_response = new WP_Error();
+try {
+    $client->get_access_token('111111');
+    throw new RuntimeException('expected a token transport failure');
+} catch (TemporaryVippsAPIException $e) {
+    expect($e->responsecode, null, 'no synthetic HTTP status');
+    expect(str_contains($e->getMessage(), 'Connection timed out'), true, 'retain WordPress diagnostic');
+}
+foreach ([[new WP_Error(), TemporaryVippsAPIException::class, null],
+          [['status'=>500, 'body'=>[]], VippsAPIException::class, 500],
+          [['status'=>502, 'body'=>[]], TemporaryVippsAPIException::class, 502]] as [$status_response, $type, $code]) {
+    try {
+        $gateway->api->get_webhooks_raw('111111');
+        throw new RuntimeException('expected a webhook lookup failure');
+    } catch (VippsAPIException $e) {
+        expect(get_class($e), $type, 'transport or provider exception');
+        expect($e->responsecode, $code, 'actual HTTP status');
+    }
+}
+$gateway->api = $client;
+$status_response = new WP_Error();
+[$ok, $message] = $gateway->check_connection();
+expect($ok, false, 'connection check fails');
+expect(str_contains($message, 'Connection timed out'), true, 'connection check reports transport failure');
+$status_response = ['status'=>401, 'body'=>[]];
+expect($gateway->check_connection(), [false, 'Your client key or secret is wrong.'], 'credential rejection unchanged');
+echo "API transport and authentication errors passed.\n";
