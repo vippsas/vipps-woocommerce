@@ -39,6 +39,10 @@ The PHP signature changed in 7.0. `epayment_initiate_payment($order, array $atte
 
 The client assembles the payload from the attempt and Woo order, applies the [final payload filter](VippsApi.class.php#L733), sends the request and exposes `redirectUrl` under the legacy `url` key too. Hosted Checkout still prepares its own session reference in `initiate_checkout()`. See the [API follow-ups](../../refactor/refactor-jobs/api.md) and [initiation tests](../../tests/payment-initiation.php).
 
+### Which amount does the refund endpoint receive?
+
+`epayment_refund_payment($order, $requestid, $amount)` sends a positive integer in minor units unchanged. The optional legacy fourth argument must be truthy if supplied. Passing `false` used to request conversion from major units and now raises `InvalidArgumentException` before any HTTP request. Use the [gateway refund helper](../operations/refunds.md#starting-with-a-refund) for major units or the legacy order-total default.
+
 ### When does the app get the receipt?
 
 [Vipps order details are immutable](https://developer.vippsmobilepay.com/docs/APIs/order-management-api/order-management-api-guide/). Wallet, card and Express payments without outstanding shipping choices can include the receipt at initiation. For Express with shipping, even a fixed list of rates leaves the choice to the customer. Wait until the partial order has been populated. The existing `payment_complete_at_shutdown()` request then sends the receipt through Order Management with the selected shipping line and VAT.

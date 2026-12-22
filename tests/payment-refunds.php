@@ -205,8 +205,8 @@ $gateway = new class extends WC_Gateway_Vipps {
             public function epayment_cancel_payment($order, $requestid) {
                 $this->cancelled = 25838 - $this->captured;
             }
-            public function epayment_refund_payment($order, $requestid, $amount, $cents) {
-                check($cents, 'Expected refund in minor units');
+            public function epayment_refund_payment($order, $requestid, $amount) {
+                check(is_int($amount) && $amount > 0, 'Expected positive refund in minor units');
                 $this->refunded += $amount;
             }
         };

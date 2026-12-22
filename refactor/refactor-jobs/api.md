@@ -14,7 +14,7 @@ The lifecycle now owns ePayment attempt preparation, including the retry suffix,
 
 - Hosted Checkout still constructs and saves a session reference and MSN. Its session can exist before a payment does. Consider the planned sunset before extracting this logic.
 - [ePayment receipt timing](../../payment/api/README.md#when-does-the-app-get-the-receipt) now follows shipping selection and successful submission. Hosted Checkout still marks its order summary before the remote request. Keep that distinction in mind until retirement.
-- `epayment_refund_payment()` substitutes the Woo order total for a falsey amount. With `$cents = true`, it treats that total as minor units while the gateway’s local accounting treats it as major units. The normal refund path skips zero. Review the public direct-call convention before moving amount selection to operations.
+- The gateway resolves the legacy order-total default before calling [the refund endpoint](../../payment/api/README.md#which-amount-does-the-refund-endpoint-receive). The request and local balances now use the same integer in minor units.
 
 ## Follow-up
 

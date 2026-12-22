@@ -220,7 +220,7 @@ The four provider amounts in order metadata already represent minor units. The r
 | `get_remaining_capturable_amount($order_total, $noncapturable)` | Outstanding capture on an open payment, checked against the reservation |
 | `VippsAccounting::calculate_refund($amount, $capturable, $refundable)` | An array with the **increase** in `noncapturable` and the **new** provider `refund` amount |
 
-The calculator can split a refund across both balances. The [current gateway](refunds.md#starting-with-a-refund) supplies only one eligible balance at a time. If that amount is zero, skip the provider refund call. The current [API client](../api/VippsApi.class.php#L1165-L1170) substitutes the order total for a zero amount.
+The calculator can split a refund across both balances. The [current gateway](refunds.md#starting-with-a-refund) supplies only one eligible balance at a time. If that amount is zero, skip the provider refund call. The [legacy gateway helper](refunds.md#starting-with-a-refund) substitutes the order total for zero. The API client requires a positive integer in minor units.
 
 Invalid inputs to `VippsAccounting` (including strings, floats and negative amounts) raise `InvalidArgumentException`. Impossible balances or requests raise [VippsAccountingException](VippsAccountingException.class.php), a subclass of `DomainException`. Catch this specific exception to handle accounting discrepancies separately from other domain errors. The caller must validate and convert stored values before use and decide how to handle errors. For example, a payment can have valid provider balances even when the reservation falls short of an edited order total. The capture calculation then fails while the provider balances remain available.
 

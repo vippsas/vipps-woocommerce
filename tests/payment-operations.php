@@ -64,8 +64,8 @@ class OperationsApi {
         $this->calls[] = ['capture', $amount, $requestid];
         if ($this->capture_error) throw $this->capture_error;
     }
-    public function epayment_refund_payment($order, $requestid, $amount, $cents) {
-        $this->calls[] = ['refund', $amount, $cents, $requestid];
+    public function epayment_refund_payment($order, $requestid, $amount) {
+        $this->calls[] = ['refund', $amount, $requestid];
         if ($this->refund_error) throw $this->refund_error;
     }
     public function epayment_cancel_payment($order, $requestid) {
@@ -177,8 +177,8 @@ foreach ([
 
     expect($gateway->refund_payment($order, '1.25'), true, 'refund in NOK');
     expect($gateway->refund_payment($order, 200, true), true, 'refund in øre');
-    expect($gateway->api->calls[1], ['refund', '1.25', false, '0:test-key'], 'first refund request');
-    expect($gateway->api->calls[2], ['refund', 200, true, '1:test-key'], 'second refund request');
+    expect($gateway->api->calls[1], ['refund', 125, '0:test-key'], 'first refund request');
+    expect($gateway->api->calls[2], ['refund', 200, '1:test-key'], 'second refund request');
     $after = $operations->get_accounting($order);
     expect($after->get_remaining_reserved_amount(), $release, 'refund preserves reservation');
     expect($after->get_remaining_refundable_amount(), $captured + $capture - 325, 'two refunds');
@@ -435,7 +435,7 @@ expect($order->saved['_vipps_refunded'], 5000, 'failed request leaves provider t
 $gateway->api->refund_error = null;
 expect($gateway->process_refund(42, '150.00'), true, 'retry succeeds');
 expect($gateway->api->lookups, 5, 'one financial lookup per request');
-expect($gateway->api->calls, array_fill(0, 2, ['refund', 15000, true, '0:test-key']), 'reuse request ID after failure');
+expect($gateway->api->calls, array_fill(0, 2, ['refund', 15000, '0:test-key']), 'reuse request ID after failure');
 expect($order->saved['_vipps_refund_transid'], 1, 'advance refund ID on success');
 expect($order->saved['_vipps_refunded'], 20000, 'local refund total after retry');
 expect($order->saved['_vipps_refund_remaining'], 0, 'nothing left to refund');

@@ -1036,7 +1036,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             return true;
         }
 
-        // Specialcase zero, because Vipps treats this as the entire amount IOK 2021-09-14
+        // Specialcase zero, because refund_payment() treats this as the entire order total. IOK 2021-09-14, clarified CDX 2026-12-22
         if ($amounts['refund'] === 0) {
             $order->add_order_note($amount . ' ' . $currency . ' ' . sprintf(__(" refunded through %1\$s:",'woo-vipps'), Vipps::CompanyName()) . ' ' . $reason);
             return true;
@@ -2090,10 +2090,17 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
             $msg = sprintf(__("Cannot refund bank transfer order %1\$d", 'woo-vipps'), $order->get_id());
             $this->log($msg, 'error');
             throw new Exception($msg);
-        } else {
-            // api is now 'epayment' IOK 2026-08-18
-            $content =  $this->api->epayment_refund_payment($order,$requestid,$amount,$cents);
-        } 
+        }
+
+        // The legacy default always refers to the Woo total in major units,
+        // even when the caller normally supplies øre. Resolve it before the
+        // request so the local balances use exactly what we send. CDX 2026-12-22
+        if (!$amount) {
+            $amount = wc_format_decimal($order->get_total(), '');
+            $cents = false;
+        }
+        $minor_units = (int) round($cents ? $amount : $amount * 100);
+        $this->api->epayment_refund_payment($order, $requestid, $minor_units);
 
         $currency = $order->get_currency();
 
@@ -2101,18 +2108,7 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
         // so we have to do dead reckoning. IOK 2025-08-12
         //  We simply have to keep track: There is no way of knowing what the correct values are here yet, as we only get these values async, after
         // the fact. 
-        $captured = intval($order->get_meta('_vipps_captured'));
-
-        if (!$amount) {
-            $amount = wc_format_decimal($order->get_total(),'');
-            $cents = false;
-        }
-        if ($amount && !$cents) {
-            $amount = round($amount * 100);
-        }
-
-        $refunded_now  = $amount;
-        $refunded = intval($order->get_meta('_vipps_refunded')) + $amount;
+        $refunded = intval($order->get_meta('_vipps_refunded')) + $minor_units;
         $remaining = $captured - $refunded; 
 
         $order->update_meta_data('_vipps_refunded', $refunded);

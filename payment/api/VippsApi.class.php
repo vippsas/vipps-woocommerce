@@ -1167,13 +1167,17 @@ class VippsApi {
 
     // Support for then new epayment API, which is also used by Checkout
     // Refund (a part of) captured payment IOK 2018-05-07
-    public function epayment_refund_payment($order, $requestid, $amount, $cents) {
+    /**
+     * Refund a positive number of minor units against the captured payment.
+     * Reject old calls that specify major units. PHP would silently ignore a
+     * fourth argument if we simply removed $cents. CDX 2026-12-22
+     */
+    public function epayment_refund_payment($order, $requestid, $amount, $cents = true) {
+        if (!$cents || !is_int($amount) || $amount <= 0) {
+            throw new InvalidArgumentException('Expected a positive integer refund amount in minor units.');
+        }
         $orderid = $order->get_meta('_vipps_orderid');
         $command = 'epayment/v1/payments/'.$orderid.'/refund';
-
-        # null amount means the entire thing
-        $amount = $amount ? $amount : wc_format_decimal($order->get_total(),'');
-
         $msn = $this->get_payment_msn($order);
         $subkey = $this->get_key($msn);
         if (!$subkey) {
@@ -1187,21 +1191,8 @@ class VippsApi {
 
         $headers = $this->get_headers($msn);
         $headers['Idempotency-Key'] = $requestid;
-        
-        // If we have passed the value as 'øre' we don't need to calculate any more, but woo is weird so we might need to
-        $modificationAmount = round($amount);
-        if ($cents) {
-            $modificationAmount = round($amount);
-        } else { 
-            $modificationAmount = round($amount * 100); 
-        }
-        $modificationCurrency = $order->get_currency();
-
-        $data = array();
-        $data['modificationAmount'] =  array('value'=>$modificationAmount, 'currency'=>$modificationCurrency);
-
-        $res = $this->http_call($msn,$command,$data,'POST',$headers,'json'); 
-        return $res;
+        $data = ['modificationAmount' => ['value' => $amount, 'currency' => $order->get_currency()]];
+        return $this->http_call($msn, $command, $data, 'POST', $headers, 'json');
     }
 
     // For the new epayment API, also used by checkout, return payment details (but not the payment log). Equivalent to the old get-status + metainfo.

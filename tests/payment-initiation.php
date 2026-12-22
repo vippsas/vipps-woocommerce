@@ -220,6 +220,27 @@ $reference = 'test0042';
 $old_url = 'https://pay.test/original';
 $existing = ['_vipps_orderid' => $reference, '_vipps_init_timestamp' => 123, '_vipps_callback_received_at' => 124, '_vipps_periodic_check_started' => 125, '_vipps_orderurl' => $old_url];
 
+// Exercise the real gateway and API client together. The Woo order total is
+// 120 NOK even when direct callers normally supply øre. CDX 2026-12-22
+foreach ([[0, true, 12000], [null, false, 12000], ['1.25', false, 125], [125, true, 125]] as [$amount, $cents, $expected]) {
+    setup_payment(new WC_Order('processing', 'vipps', $existing + ['_vipps_captured' => 12000]));
+    expect($gateway->refund_payment($order, $amount, $cents), true, 'direct refund succeeds');
+    $body = json_decode($requests[0][1]['body'], true, 512, JSON_THROW_ON_ERROR);
+    expect($body['modificationAmount'], ['value' => $expected, 'currency' => 'NOK'], 'refund sent in øre');
+    expect($order->saved_meta['_vipps_refunded'], $expected, 'saved refund matches request');
+    expect($order->saved_meta['_vipps_refund_remaining'], 12000 - $expected, 'remaining refundable balance');
+}
+setup_payment(new WC_Order('processing', 'vipps', $existing));
+foreach ([[0], [-1], [1.25], [125, false]] as $args) {
+    try {
+        $gateway->api->epayment_refund_payment($order, 'refund', ...$args);
+        throw new RuntimeException('Invalid API refund accepted');
+    } catch (InvalidArgumentException $expected_error) {
+        expect($requests, [], 'invalid refund rejected before HTTP');
+    }
+}
+echo "Gateway refund defaults and API amounts passed.\n";
+
 foreach (['vipps' => 'WALLET', 'vipps_card' => 'CARD'] as $method => $type) {
     setup_payment(new WC_Order('pending', $method));
     expect($gateway->process_payment(42), ['result' => 'success', 'redirect' => 'https://pay.test/' . $reference], 'fresh result');

@@ -24,12 +24,16 @@ For a gateway refund Woo saves a provisional refund and passes the requested amo
 | --- | --- |
 | Capture open, nothing captured, ePayment | Check the amount against the outstanding capture after earlier reductions. Add it to `_vipps_noncapturable`. No refund request goes to Vipps. |
 | Some money captured | Use cumulative captured less cumulative refunded. Send only a positive, covered amount to `refund_payment()` in minor units. A fully refunded capture still counts as a previous capture. |
-| Zero amount | Keep the Woo note and avoid sending zero to Vipps, where it can mean the entire amount. |
+| Zero amount | Keep the Woo note and skip the request. The legacy gateway helper interprets zero as the entire order total. |
 | Hosted Checkout bank transfer | The gateway cannot refund this payment method. |
 
 For example, refunding NOK 20 before capture on a NOK 100 reservation leaves NOK 80 to collect. After capturing NOK 100, the same refund sends NOK 20 back through Vipps. Both leave NOK 80 in Woo. Only the first leaves a reservation to release.
 
 A partial capture in the portal does not tell us which items the merchant shipped. Until we have line allocations, an unrelated backorder must never absorb a refund for a shipped item. A request exceeding the captured balance after any capture therefore fails. See the [future fulfilment examples](../../refactor/refactor-jobs/payment-operations.md#partial-capture-by-order-line).
+
+Direct callers of `WC_Gateway_Vipps::refund_payment()` can supply major units or pass `true` as the third argument for minor units. Omitting the amount, passing `null` or passing numeric zero requests the original Woo order total in either case. This legacy shortcut does not calculate the remaining refundable balance. Use `process_refund()` for Woo refunds.
+
+The gateway resolves the amount once. For example, `refund_payment($order, 0, true)` on a 120 NOK order sends 12,000 øre and adds 12,000 øre to the local refunded amount. See the [request and balance regression test](../../tests/payment-initiation.php).
 
 After a successful provider request, `refund_payment()` advances the request counter and updates local totals by adding the amount sent. ePayment can process refunds asynchronously and does not supply updated balances in the response. A failed request leaves the counter unchanged for a retry.
 
