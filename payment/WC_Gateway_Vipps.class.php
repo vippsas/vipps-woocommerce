@@ -1932,6 +1932,8 @@ class WC_Gateway_Vipps extends WC_Payment_Gateway {
                 } catch (Exception $e) {
                     /* translators: company name, order id */
                     $this->log(sprintf(__('Retry-branch: error getting payment details from %1$s for order id %2$s:','woo-vipps'), $this->get_payment_method_name(), $order->get_id()) . "\n" . $e->getMessage(), 'error');
+                    wc_add_notice(sprintf(__('Unfortunately, the %1$s payment method is temporarily unavailable. Please wait or choose another method.','woo-vipps'), $this->get_payment_method_name()), 'error');
+                    return [];
                 }
 
                 if (in_array($vipps_status, ['authorized', 'complete'], true)) {
